@@ -10,7 +10,7 @@
 > 4. Commit the update: `docs: update progress`. Use real timestamps; never squash or rebase.
 > 5. **Advisor loop (DEC-050):** Claude Code is the only one that commits here. It ends each session with a HANDOFF block; Rehman pastes it to the planning chat (advisor), which sends back doc changes + the next prompt.
 
-**Last updated:** 26 Dec 2026, ninth session · by: Claude Code (**📄 DOCUMENTATION ONLY, $0, NO PAID CALL. The README is now a **1,499-word front page** against about 8,000 before: it opens with the result — three sentences and one table covering all three test sets — and every long section moved, unchanged, to a file it links to. New: `docs/RESULTS.md`, `docs/METHOD.md`, `docs/COST.md`, `docs/STATUS_HISTORY.md`, `docs/RELATED_WORK.md`. **Nothing was deleted, no result, frozen file or paper section was touched, and the two new prose files were added to `check_paper_consistency.py`'s FILES so moving text out of the README does not move it out of the checker's reach.** The abstract now states the negative result; the roadmap drops finished rows and the layout table drops an `app/` row the repository does not have; the interface prototype is shown with the caption that the dashboard is not built. The spend figures were refreshed from `agentdoctor budget` — the README's $8.6678 predated the third dataset.**) · *(previous session: **🔴 THE FROZEN ROUTER DOES NOT TRANSFER, AND A THIRD DATASET SAYS SO. Applied unchanged to 400 real human-labelled failures disjoint from both existing datasets, it escalates 90.0% of 280 held-out runs, costs 91% of always-strong, scores 1.1 points BELOW it, and its routing is worth +0.29 [-1.44, +2.06] points over escalating as many runs at random. Two benchmarks of natural failures, two failures of the same artefact. A rule fitted on that dataset's own calibration split reaches +2.81 [+0.01, +5.59] at two-thirds the cost and is reported as NOT ESTABLISHED, because +2.81 is below the 3.4-point effect the pre-registered power calculation said 280 runs could detect. Local tuning moved the number in the right direction and proved nothing. The Opus side comparison STOPPED at its cap and has no accuracy figure. All of it was fixed in DEC-099 before the first paid call.** · *(earlier in this session: A THIRD DATASET OF REAL FAILURES IS IN FLIGHT under DEC-099, committed before the first paid call. TrajErrBench's tau2 part, English, 400 human-labelled failures: USABLE, overlap with both existing datasets ZERO at every band (max cosine 0.61), 232 task groups, split 120 calibration / 280 test at seed 42 with no group in both, and the 280 test labels SEALED OUT OF THE DATABASE behind a committed sha256. All three tests, the choice rule, both tie-breaks, the recomputed 3.4–5.4-point detectable effect and the stop-if-it-fails clause were fixed in advance. 300 of 400 runs fit the prompt cap; 100 do not and lose context.**) · *(previous session: ⛔ THE SAME-APP PLANTED-VS-NATURAL EXPERIMENT IS DROPPED under DEC-098, whose five limits were committed before the trial ran. Four of them pass and the pair rate went from 1-in-40 to 18-in-40 at temperature 0.7 — but technical failures went 0% → 14.5%, because the same sampling re-opened the native-tool-call refusal that temperature 0 suppressed. Earlier in the session: the second pilot was measuring recall, not retrieval — 79 of its 120 runs never requested a paragraph and `READ:` was used zero times, because the prompt never listed the ten titles.** Earlier: **the pilot was re-run after two HARNESS faults were fixed — 0 technical failures, 0 provider 400s — but only 1 of 40 questions gives both outcomes, so the app is near-deterministic. And training a scorer on an OUTSIDE corpus that included natural failures did NOT fix transfer: 9.9 recall@1 against a 9.5 uniform ranking — a claim of ours is withdrawn. **(Corrected 25 Dec: that corpus is 482 planted runs to 215 natural, so the experiment does NOT separate fault origin from corpus, and the wording that said it did is itself now withdrawn.)**** Earlier: **🔒 ESCALATION POLICY FROZEN — `policy-freeze-v1`, cascade τ = 0.80**)*
+**Last updated:** 27 Dec 2026, tenth session · by: Claude Code (**🧊 SPENDING IS LOCKED BY A DATE, NOT ONLY BY A CAP, AND THE DASHBOARD'S FIRST TWO PAGES ARE BUILT ON REAL DATA. $0, no API call.** **DEC-100** adds a `spend_freeze:` setting that refuses every paid call to Groq and Anthropic before **11 January 2027**, enforced at the three places a provider SDK client can be built — so there is no route to either provider that avoids it — with cache replays deliberately still working and **no environment variable to switch it off**: lifting it early means editing a tracked file and committing that change. **18 tests.** There is **no AgentDoctor scheduled task on this laptop**; checked, and `docs/RUN_DAILY.md` now carries the read-only check and both ways to turn one off. **DEC-101** logs Rehman's four answers: the Opus 5.6 side comparison is **dropped**, the paper's budget **stays at 7,500 words** with the headroom coming from the appendix, DEC-099's **no-new-router** stop clause stands, and RQ3's paid runs are **Groq-only on or after 11 Jan 2027**. **The paper now tells one story in the abstract, the introduction and the conclusion** — works on planted errors, fails on two separate sets of real errors, local tuning not established — with §4.6's table and supporting prose moved to Appendix N (main text **7,495 → 7,329** of 7,500) and the third dataset's **one agent with tools, not a team** stated in all three places. **Three papers were read in full before being cited** (ModCue 2612.26013, CoLFA 2611.14980, the trajectory survey 2612.05702); none overturns a claim, two narrow one. New: **`docs/paper/REHMAN_REWRITE.md`**, the four sections Rehman must rewrite himself, each with its facts and where to check them, and no replacement prose. **DEC-102: the dashboard's Diagnosis and Agent room pages are built**, read-only, with `app.js` **generated** from the prototype so the reuse is checkable, 22 tests, and the page's step-exact accuracy asserted against `reports/m4_results.md` at **35.9%, 66 of 184**. ⛔ **The Streamlit host is BLOCKED and reported rather than worked around**, which is what 05b §3 asks for. **M7 0% → 15%, overall 67.0% → 68.5%.** 1,271 passed, ruff clean, freeze OK, both paper checkers green.**) · *(previous session: **📄 DOCUMENTATION ONLY, $0, NO PAID CALL. The README is now a **1,499-word front page** against about 8,000 before: it opens with the result — three sentences and one table covering all three test sets — and every long section moved, unchanged, to a file it links to. New: `docs/RESULTS.md`, `docs/METHOD.md`, `docs/COST.md`, `docs/STATUS_HISTORY.md`, `docs/RELATED_WORK.md`. **Nothing was deleted, no result, frozen file or paper section was touched, and the two new prose files were added to `check_paper_consistency.py`'s FILES so moving text out of the README does not move it out of the checker's reach.** The abstract now states the negative result; the roadmap drops finished rows and the layout table drops an `app/` row the repository does not have; the interface prototype is shown with the caption that the dashboard is not built. The spend figures were refreshed from `agentdoctor budget` — the README's $8.6678 predated the third dataset.**) · *(previous session: **🔴 THE FROZEN ROUTER DOES NOT TRANSFER, AND A THIRD DATASET SAYS SO. Applied unchanged to 400 real human-labelled failures disjoint from both existing datasets, it escalates 90.0% of 280 held-out runs, costs 91% of always-strong, scores 1.1 points BELOW it, and its routing is worth +0.29 [-1.44, +2.06] points over escalating as many runs at random. Two benchmarks of natural failures, two failures of the same artefact. A rule fitted on that dataset's own calibration split reaches +2.81 [+0.01, +5.59] at two-thirds the cost and is reported as NOT ESTABLISHED, because +2.81 is below the 3.4-point effect the pre-registered power calculation said 280 runs could detect. Local tuning moved the number in the right direction and proved nothing. The Opus side comparison STOPPED at its cap and has no accuracy figure. All of it was fixed in DEC-099 before the first paid call.** · *(earlier in this session: A THIRD DATASET OF REAL FAILURES IS IN FLIGHT under DEC-099, committed before the first paid call. TrajErrBench's tau2 part, English, 400 human-labelled failures: USABLE, overlap with both existing datasets ZERO at every band (max cosine 0.61), 232 task groups, split 120 calibration / 280 test at seed 42 with no group in both, and the 280 test labels SEALED OUT OF THE DATABASE behind a committed sha256. All three tests, the choice rule, both tie-breaks, the recomputed 3.4–5.4-point detectable effect and the stop-if-it-fails clause were fixed in advance. 300 of 400 runs fit the prompt cap; 100 do not and lose context.**) · *(previous session: ⛔ THE SAME-APP PLANTED-VS-NATURAL EXPERIMENT IS DROPPED under DEC-098, whose five limits were committed before the trial ran. Four of them pass and the pair rate went from 1-in-40 to 18-in-40 at temperature 0.7 — but technical failures went 0% → 14.5%, because the same sampling re-opened the native-tool-call refusal that temperature 0 suppressed. Earlier in the session: the second pilot was measuring recall, not retrieval — 79 of its 120 runs never requested a paragraph and `READ:` was used zero times, because the prompt never listed the ten titles.** Earlier: **the pilot was re-run after two HARNESS faults were fixed — 0 technical failures, 0 provider 400s — but only 1 of 40 questions gives both outcomes, so the app is near-deterministic. And training a scorer on an OUTSIDE corpus that included natural failures did NOT fix transfer: 9.9 recall@1 against a 9.5 uniform ranking — a claim of ours is withdrawn. **(Corrected 25 Dec: that corpus is 482 planted runs to 215 natural, so the experiment does NOT separate fault origin from corpus, and the wording that said it did is itself now withdrawn.)**** Earlier: **🔒 ESCALATION POLICY FROZEN — `policy-freeze-v1`, cascade τ = 0.80**)*
 
 ---
 
@@ -36,6 +36,9 @@
 | `docs/03_data_spec.md` | Data, splits, leakage rules, statistics (**§8 overrides earlier sections**) |
 | `docs/04_system_spec.md` | Scorer, router, Diagnoser/Fixer schemas, taxonomy, evaluation tables |
 | `docs/05_dashboard_design.md` | Streamlit pages + wireframes (May) |
+| `docs/05b_frontend_spec.md` | **The front-end spec, fifth version**, committed as the advisor wrote it (27 Dec). Replaces 05's look and wireframes; keeps its six pages, flows and safety rules. **Built under DEC-102**; where this text and the prototype differ on looks, the prototype wins |
+| `docs/paper/REHMAN_REWRITE.md` | **The four sections Rehman must rewrite in his own words** — abstract, introduction, discussion, conclusion — each with 3–5 facts and where to check them. **No replacement prose, on purpose** |
+| `reports/dashboard_step1.md` | What the dashboard's first two pages do, the measurements behind them, **why the Streamlit host is blocked**, and the five differences from the prototype |
 | `docs/06_technical_spec.md` | Stack, architecture, DB schema, CLI, repo layout, NFRs |
 | `docs/07_plan_risks.md` | Week-by-week plan (deadlines) + **⚡ fast-track targets at the top**, risks, definition of done |
 | `docs/09_claude_code_milestone1.md` | **Claude Code prompt for Milestone 1, v3 (fast-track)** |
@@ -52,11 +55,132 @@
 | `configs/pricing.yaml` | Dated list prices with their source URL and check date, standard and batch (DEC-014, DEC-047, DEC-064) |
 | `prompts/diagnoser_v0.md`, `prompts/fewshot_wwp_train.json` | The frozen prompt and its train-split examples. **Do not edit**: a change needs a new version, a new DEC and a new freeze |
 | `docs/RUN_DAILY.md` | **How Rehman runs the cheap arm** (DEC-070): the command, the `--status` view, and the Task Scheduler setup for `scripts/run_a1_daily.bat` |
+| `configs/models.yaml` → `spend_freeze:` | **DEC-100's date gate.** `until: 2027-01-11` refuses every paid Groq and Anthropic call before that day, enforced in `src/agentdoctor/llm/spend_freeze.py` at every provider-client constructor. Cache replays still work. **There is no environment variable: lifting it early means editing this file and committing the change** |
 | `results/arm_runs.md` | One row per finished arm run — cost, trimmed count, batch id, turnaround. Carries **no accuracy column** on purpose (DEC-060). The database holds the predictions but is not committed |
 
 > Dates, model names and prices inside `03`, `04`, `06` are from 6 Nov. Where they differ, `decisions.md` wins (DEC-045…070). `03`, `04`, `06`, `07` and `08` were synced to DEC-064…070 on 14 Dec, each changed line citing its DEC.
 
-## 3. Current status (26 Dec 2026, ninth session)
+## 3. Current status (27 Dec 2026, tenth session)
+
+### 27 Dec (tenth session) — A DATE NOW REFUSES EVERY PAID CALL, AND THE DASHBOARD HAS ITS FIRST TWO PAGES ON REAL DATA
+
+- 🧊 **TASK 0 — DEC-100: not one paid call to Groq or Anthropic before 11 January 2027, refused in
+  code.** The $20 cap answers *how much* is left — **$8.1864** — and has nothing to say about
+  *when*, so every per-purpose cap would have waved a call through today. The setting is a
+  `spend_freeze:` block in `configs/models.yaml`, read by the new `llm/spend_freeze.py` and
+  enforced at **the one action a paid call cannot happen without: building a provider SDK client**
+  — `GroqProvider.client`, `providers.anthropic_client` (which the whole Batch API shares) and
+  `scripts/groq_tier_probe.py`, which builds its own. A **structural test** enumerates every
+  `Groq(` and `anthropic.Anthropic(` in `src/` and `scripts/` and fails if a fourth appears, so
+  the freeze cannot be made partial by someone who never reads DEC-100.
+- 🔓 **Cache replays are deliberately NOT blocked**, the same rule the budget guard already
+  follows: a frozen session can still replay December's answers for $0.0000. **And there is no
+  environment variable and no flag** — lifting the freeze early means editing a tracked file and
+  committing it, so an early thaw leaves a name and a date on it. `SpendFrozen` subclasses
+  `BudgetExceeded`, so every driver stops on it as cleanly as on a cap while the distinct class
+  keeps "out of money" and "not yet" apart. **18 tests.** `agentdoctor budget` prints the freeze
+  next to the remaining headroom, which is the figure that otherwise reads as permission.
+- ⚠️ **Two consequences recorded rather than discovered in January:** `pytest -m live` now **fails**
+  instead of making its two smoke calls (deselected by default, so the suite is unaffected), and
+  **resuming an already-submitted batch would be refused too**. No batch is outstanding, checked.
+- 🖥️ **The scheduled task: there is none.** `Get-ScheduledTask` lists no AgentDoctor, `run_a1_daily`
+  or `Agent_Detector` task at any path on this laptop, so **nothing is calling on a timer and
+  nothing had to be switched off.** `docs/RUN_DAILY.md` now carries the read-only check and both
+  ways to turn one off, because "none exists" is only useful if the way it was checked is
+  repeatable.
+- ✅ **DEC-101 logs Rehman's four answers.** The **Opus 5.6 side comparison is dropped** — the
+  $2.25 cap is not raised and no accuracy figure for it exists or will be quoted. The paper's main
+  text **stays at 7,500 words**, with headroom coming from the appendix and **no caveat dropped to
+  get it**. **DEC-099's no-new-router stop clause stands**, and this is the dated confirmation it
+  said a further attempt would need: the answer is no. **RQ3's paid runs start on or after
+  11 January 2027 and are Groq only.** `docs/05b_frontend_spec.md`'s fifth version is committed as
+  written at `fb639de`.
+
+- 📄 **TASK 1 — the abstract, the introduction and the conclusion now tell ONE story, in the same
+  order.** The abstract claimed two benchmarks and stopped there; it now carries all three parts —
+  **works on planted errors, fails on two separate sets of real errors, local tuning on the second
+  not established** — and states that the third dataset has **one agent with tools and a simulated
+  user, not a multi-agent team**, as do §1.1 and §7. **No "first" claim**: the only occurrences are
+  the existing denials and the `always-first-step` baseline.
+- ✂️ **§4.6's table and supporting prose moved to Appendix N**, where the rest of that dataset
+  already lives, and §1.2's two quotations from the closest prior work moved to G.1. **Main text
+  7,495 → 7,329 of 7,500.** It is not the ~7,200 the brief asked for: the one-story edits put about
+  150 words back into the abstract, the intro and the conclusion, and reaching 7,200 exactly would
+  mean taking the interval estimates out of the statement of the result. **Nothing was dropped** —
+  the caveats, the 30%-both-wrong bound, the five limits and the second recomputation are all still
+  in the paper.
+- 📚 **Three papers read IN FULL before being cited, and none overturns a claim here.**
+  **ModCue** ([2612.26013](https://arxiv.org/abs/2612.26013), 16 Dec) attributes with **one** LLM
+  call plus term-suspiciousness scores and a Markov chain — 68.37% agent / 37.77% exact step on
+  Who&When at 84–85% fewer tokens — and **beats us in its own protocol, which cross-validates on
+  Who&When over 20 task-grouped splits where ours never trains on it**, so the two are not
+  comparable and that is stated wherever it is quoted. **CoLFA** ([2611.14980](https://arxiv.org/abs/2611.14980))
+  was already cited and gains its 97.6% best case, its 71–74% Cost-of-Pass figure and **its
+  observability limitation, which our filtered view shares.** The **survey**
+  ([2612.05702](https://arxiv.org/abs/2612.05702), 55 papers) corroborates the 25–52% step-accuracy
+  spread, names the **attribution-to-enhancement gap** that bears on RQ3 — across all 55, no repair
+  method consumes an attribution method's "responsible agent" output — and records a definitional
+  drift to the *earliest unrecoverable step* that **we do not follow and now say we do not follow**.
+  ⚠️ **These three have not been through `reports/reference_check.md`'s arXiv API sweep** and should
+  be before submission.
+- ✍️ **New: `docs/paper/REHMAN_REWRITE.md`.** The four sections Rehman must rewrite in his own words
+  — abstract, introduction, discussion, conclusion — each with **three to five plain facts and where
+  to check every one of them**, plus the trap in each. **It contains no replacement prose on
+  purpose.** Both checkers green: **63 of 63** claims, every restated fact agrees, no retracted
+  phrasing back.
+
+- 🖥️ **TASK 2 — DEC-102: the dashboard's Diagnosis and Agent room pages are BUILT, on real data,
+  read-only.** Diagnosis shows the run list with a suspicion sparkline each, the task, "It broke at
+  step *n*", the model's own stated reason, what the annotators marked, both arms' list prices and
+  **the router value as a sentence** — *"0.33 · router value: below 0.80, so this run went to the
+  strong model"*. The Agent room is the 3D room with one desk per agent and the task on the wall
+  screen. **The sidebar lists those two pages and nothing else.**
+- 🔁 **The reuse of the prototype is mechanical, not claimed.** `web/app.js` is **generated** by
+  `scripts/build_dashboard_js.py` from five named line ranges plus six explicit patches, and a test
+  regenerates it and compares byte for byte. `web/room.js` is **byte-identical** to the prototype's
+  (sha256 compared) with `LICENSE-three.txt` beside it.
+- 🔢 **The numbers agree with the reports, and a test says so rather than a comment:** step-exact on
+  Test A is **35.9%, 66 of 184**, parsed out of `reports/m4_results.md` and compared. **The
+  denominator is all 184 runs, not the 181 with a usable label** — that reads 36.5%, the flattering
+  direction. The router value comes from `eval.m4.load_frozen_policy`, never a JavaScript
+  re-implementation, and reproduces the reported **89.7%** escalation. ⚠️ **It is cached because
+  computing it live takes 198 seconds** against a 3-second budget; when the cache is absent the page
+  says **"not computed"** instead of showing a number.
+- 🛡️ **The five tests 05b §9 names, and two more.** The app **cannot** write — `mode=ro`, so
+  `UPDATE`/`DELETE`/`CREATE` raise *readonly*; unopened labels are never sent, by an **allowlist
+  checked before the query runs**, so a closed set's labels never enter the process; HTML in a log
+  reaches the browser as text and a step containing `</script>` cannot close its own data tag; the
+  flat view survives a browser with no WebGL; and the page can reach nothing on the network.
+  **22 tests.**
+- ⛔ **THE STREAMLIT HOST IS BLOCKED, AND 05b §3's STOP-AND-REPORT CLAUSE IS APPLIED.** Checked
+  against **Streamlit 1.69.0**. `st.components.v1.html` renders in a **fixed-height sandboxed
+  iframe** — a frame and a second scrollbar by construction. `st.html(unsafe_allow_javascript=True)`
+  is **not** iframed and gets much further: markup, styles, **full window with no double
+  scrollbar**, and the 633-character payload parser runs with all **184 runs** in
+  `window.AGENTDOCTOR_DATA`. **But of the five scripts Python inlines, only the three smallest reach
+  the DOM: `app.js` (30,932 chars) and `room.js` (517,496) are silently dropped**, so the page never
+  boots. **The technology is NOT switched** — `app.py` is written, pinned and committed with the
+  finding in its docstring, and `reports/dashboard_step1.md` §3 lists the three ways forward.
+  **Rehman picks.**
+- 📏 **Frames per second could not be measured, and the reason is specific rather than a shrug.**
+  Chrome throttles `requestAnimationFrame` to about **1 Hz** when the browser window is occluded,
+  while `document.hidden` stays false and `document.hasFocus()` returns true — measured at
+  **1015.7 ms a frame**, the floor exactly. What is never throttled is the work per frame:
+  **Diagnosis 5.5 ms median (~182 fps implied), Agent room 15.9 ms (~63 fps)**, both inside the
+  33.3 ms a 30 fps budget allows. Two partly-throttled readings — Diagnosis **37.4 fps**, room
+  **11.9 fps** — are recorded and **neither is reported as the answer**. **Resolution, the lever 05b
+  says to pull first, was tested across four pixel ratios and is not the bottleneck, so the room's
+  lights are untouched.** A frame meter ships behind `?fps=1` and says **"WINDOW IS OCCLUDED"** when
+  it detects the throttle.
+- 📸 **Diagnosis at 1440 px is taken and matches the prototype. The 390 px pair is NOT taken** —
+  Chrome's navigation stopped responding, and a screenshot at the wrong width is worse than none.
+  `/shot?w=390&page=diagnosis` is the whole job. **Five differences from the prototype are listed**,
+  the load-bearing one being that the Agent room's ResearchDesk source is not wired: its ten
+  questions exist nowhere in `runs`/`steps`.
+- ✅ **End of session: 1,271 passed, 13 skipped, 2 deselected, 0 failures.** `ruff` clean;
+  `agentdoctor freeze` **OK on 8 files**; both paper checkers green (**63 of 63**, main text 7,329
+  of 7,500). **$0 spent, not one API call; ledger unchanged at $11.8136 of $20.** No frozen file,
+  no τ, no `reports/` result file and no test outcome was modified.
 
 ### 26 Dec (ninth session) — THE README IS A FRONT PAGE AGAIN: 8,156 words to 1,499, nothing lost
 
@@ -635,7 +759,39 @@
 
 ## 4. Next step (do these in order)
 
-0-NEWEST (26 Dec 2026, ninth session). **The README is a front page again, and nothing was lost.**
+0-NEWEST (27 Dec 2026, tenth session). **Three things need Rehman, and two of them are one-line
+answers.**
+  - **(a) ❓ WHICH HOST FOR THE DASHBOARD?** This is the blocking one. Streamlit 1.69.0 cannot run
+    the page: the iframe component has a fixed pixel height, and `st.html` drops `app.js` and
+    `room.js`. 05b §3 says to stop and report rather than switch technology, so that is what
+    happened. **Three options, in `reports/dashboard_step1.md` §3:** (i) serve the two bundles as
+    **files** from Streamlit's static directory so the sanitiser never sees them — smallest change,
+    most likely to work, keeps DEC-016 intact; (ii) accept the fixed-height iframe, against 05b §3;
+    (iii) adopt the stdlib web server, which is 05b's own named fallback and needs your OK.
+    **Nothing else in step 2 should start until this is answered**, because the answer decides
+    where the pages live.
+  - **(b) 📏 READ THE FRAME RATE ON YOUR LAPTOP, WITH THE WINDOW IN FRONT.** One command:
+    `uv run agentdoctor dashboard serve`, then `http://127.0.0.1:8765/?fps=1#room`. Chrome caps a
+    background window at 1 fps and lies about it (`document.hidden` stays false), so the number
+    could not be taken here. The meter shows both readings and says so when it detects the throttle.
+    **If the room really is under 30 fps**, 05b's order is resolution then lights — and resolution
+    is already measured as **not** the lever.
+  - **(c) 📸 TAKE THE 390 px SCREENSHOTS** and compare them with the prototype:
+    `http://127.0.0.1:8765/shot?w=390&page=diagnosis` and `&page=room`. The 1440 px Diagnosis one is
+    taken and matches. 05b §10 says a page is not done until this is finished.
+  - **(d) ✍️ THE PAPER'S FOUR SECTIONS ARE YOURS NOW.** `docs/paper/REHMAN_REWRITE.md` lists the
+    facts each must carry and where to check every one. It deliberately contains no replacement
+    prose — the abstract, introduction, discussion and conclusion have to be in your English.
+  - **(e) 🧊 NO PAID CALL IS POSSIBLE BEFORE 11 JANUARY 2027** (DEC-100), and that is enforced
+    rather than remembered. On or after that date, lifting it means editing `spend_freeze.until` in
+    `configs/models.yaml` and saying so in a dated entry. **There is no AgentDoctor scheduled task
+    on this laptop** — checked; `docs/RUN_DAILY.md` has the command if you ever want to confirm.
+  - **(f) 🟢 Nothing else is blocked.** $11.8136 of $20 spent, $8.1864 unspent, no cap near.
+    1,271 tests pass, both freezes verify, both paper checkers are green.
+  - **(g) 🗓️ The only dated work outstanding is still the 1 Feb novelty re-check and the 28 Feb M4
+    freeze.** Neither has started and neither is blocked.
+
+1-PREVIOUS (26 Dec 2026, ninth session). **The README is a front page again, and nothing was lost.**
   - **(a) ✅ 8,156 words to 1,499**, with the result first and every long section moved unchanged to
     `docs/RESULTS.md`, `docs/METHOD.md`, `docs/COST.md`, `docs/STATUS_HISTORY.md` or
     `docs/RELATED_WORK.md`. $0 spent, no paid call, no result or frozen file touched.
@@ -647,7 +803,7 @@
   - **(c) ▶️ Next is the dashboard (M7)**, which the roadmap now dates as "now"; RQ3's paid runs
     wait until on or after 11 January 2027.
 
-1-PREVIOUS (25 Dec 2026, eighth session). **The third dataset is finished, and the answer is that the
+2-PREVIOUS (25 Dec 2026, eighth session). **The third dataset is finished, and the answer is that the
 frozen router does not transfer.**
   - **(a) ✅ ALL FIVE TASKS ARE COMPLETE.** The front-end spec is committed as written; the third
     dataset is checked, grouped, split, sealed, run, frozen, opened and written up; **DEC-099 was
@@ -748,12 +904,16 @@ frozen router does not transfer.**
 | M4 Final runs + results (🔒 novelty re-check 1 Feb; 🔒 frozen 28 Feb; ⚡ target 7 Feb) | 8–28 Feb (⚡ target 18 Jan–7 Feb) | — |
 | M5 Paper draft (🔒 26 Mar 2027, fixed; ⚡ v1 to supervisor 28 Feb) | 1–26 Mar (⚡ from 8 Feb) | — |
 | M6 RQ3 / ResearchDesk | 5 Apr–2 May | — |
-| M7 Dashboard | 3–30 May | — |
+| M7 Dashboard | 3–30 May (⚡ started 27 Dec 2026) | ⏳ **15% — step 1 of five build steps.** Diagnosis and the Agent room are built on real data, read-only, with 22 tests (DEC-102). ⛔ **The Streamlit host is blocked and reported** (05b §3), the 390 px screenshots are not taken, and the Agent room's ResearchDesk source is not wired |
 | M8 Final submission | 31 May–27 Jun | — |
 
 ## 5a. % complete (DEC-059 rule 3)
 
-**Overall: 67.0%** · **Paper track (M1–M5): 91.4%** · *(24 Dec, second session: M6 0% → 20% for the build under DEC-090. The paper track is unmoved — nothing in M1–M5 changed share.)*
+**Overall: 68.5%** · **Paper track (M1–M5): 91.4%** · *(27 Dec, tenth session: M7 0% → 15% for the first two dashboard pages under DEC-102. The paper track is unmoved — see below.)*
+
+**27 Dec, TASK 2, moves M7 from 0% to 15% and NO FURTHER.** Two of 05b's six pages are built on real data with tests, which is step 1 of five build steps — and step 1 is itself not finished: **the host is unresolved**, the 390 px screenshots are not taken, and the Agent room's second data source is not wired. 15% of a 10-point milestone is 1.5 points, which is what the overall figure moves by. **Crediting the pages at face value would mean crediting a dashboard nobody can yet open the intended way**, and the host question is the one thing step 1 exists to answer.
+
+**27 Dec, TASKS 0 and 1, move NOTHING.** The spend freeze (DEC-100) is a **control**, not a deliverable — it produces no result and answers no research question; the same convention that gave the budget guard no share. Logging Rehman's four answers (DEC-101) records decisions rather than doing work, and three of the four are decisions to **stop**. The paper's one-story edit, the §4.6 move and the three new citations are **corrections and quality work on M5 deliverables already counted**, exactly as 25 Dec's TASK 3 was. `REHMAN_REWRITE.md` is a brief for work that is **Rehman's to do**, and crediting it would be crediting intent. **The paper track stays at 91.4%.**
 
 **25 Dec, TASK 3, moves NOTHING.** Withdrawing a claim, correcting two citations and shortening the
 submission by 1,624 words are all **corrections and quality work on M5 deliverables already counted**
@@ -1101,6 +1261,7 @@ M2's deadline is 17 Jan. One seed fits the calendar with no slack; **three do no
 
 ## 8. Session log (newest first, one line each)
 
+- **27 Dec 2026 (tenth session)** — Claude Code: **🧊 A DATE NOW REFUSES EVERY PAID CALL, AND THE DASHBOARD HAS ITS FIRST TWO PAGES ON REAL DATA. $0, no API call.** **DEC-100** adds a `spend_freeze:` setting refusing every Groq and Anthropic call before **11 Jan 2027**, enforced where a provider SDK client is built — all three places, with a structural test that fails if a fourth appears — while cache replays still work and **no environment variable can switch it off**. **No AgentDoctor scheduled task exists on this laptop** (checked). **DEC-101** logs Rehman's four answers: Opus side comparison **dropped**, word budget **stays at 7,500**, **no new router**, RQ3 paid runs **Groq-only on or after 11 Jan**. **The paper tells one story** in the abstract, introduction and conclusion — planted errors work, two separate sets of real errors fail, local tuning not established — with §4.6 moved to Appendix N (**7,495 → 7,329** of 7,500) and *one agent with tools, not a team* stated in all three. **Three papers read in full before citing** (ModCue, CoLFA, the 55-paper survey); none overturns a claim. **`docs/paper/REHMAN_REWRITE.md`** gives Rehman the four sections to rewrite with the facts and where to check them, and **no replacement prose**. **DEC-102:** Diagnosis and the Agent room built read-only, `app.js` **generated** from the prototype so the reuse is checkable, 22 tests, page accuracy asserted against the report at **35.9%, 66 of 184**. ⛔ **The Streamlit host is BLOCKED and reported, not worked around** — `st.html` drops `app.js` and `room.js`; the technology is not switched and Rehman picks. **Frames per second unmeasurable here** (Chrome caps an occluded window at 1 Hz, measured at 1015.7 ms a frame); per-frame work is **5.5 ms** on Diagnosis and **15.9 ms** in the room, both inside the 30 fps budget, and **resolution is measured as not the bottleneck, so the room's lights are untouched**. **M7 0% → 15%, overall 67.0% → 68.5%.** 1,271 passed, ruff clean, freeze OK, both paper checkers green, ledger unchanged at $11.8136.
 - **25 Dec 2026 (second entry)** — Claude Code: **⛔ THE SAME-APP EXPERIMENT IS DROPPED, A CLAIM OF OURS IS WITHDRAWN AGAIN, AND THE SUBMISSION IS UNDER ITS WORD BUDGET.** **TASK 2:** DEC-098 committed at `2ccce15` **before any call**, with all five go/no-go limits in code so the verdict is computed rather than read. Smoke test 15 runs at **$0.0086** projected **$0.1147** for 40 × 5; actual **$0.1202** over 1,173 calls. **Four limits pass, one by eighteen times — 18 of 40 questions give both outcomes against 1 of 40 at temperature 0 — with a 97.8% evidence rate, 73.6% accuracy and a median of 5 steps. Limit (b) fails: technical failures 14.5% (29 of 200) against "< 5%"**, caused by **170 `tool_use_failed`** refusals the temperature-0 run logged **zero** of under the same prompt: **the same knob that bought the pairs re-opened a format failure the prompt alone cannot close.** DROPPED applied in full — no sixth run, no amended limit, **no practice pack** (DEC-098 asks for one only on a GO). **One thing recorded rather than kept quiet: the report was generated twice and the second pass moved the number the verdict turns on** (29 → 22 of 200), because a provider refusal is never cached, so regenerating re-attempts exactly the failed calls; both figures fail the limit, the verdict is unchanged, and the report has **not** been generated a third time. **TASK 3:** scorer v3 was **never** "trained on a corpus of natural failures" — **482 of its 697 training runs are PLANTED** — so **the conclusion that the corpus rather than the fault's origin is the operative variable is WITHDRAWN OUTRIGHT** across the reports, both papers, the scripts and this file, with **two new retractions** in `check_paper_consistency.py` verified by reintroduction. Router v2's header understated its own leak: scorer v2 is cross-validated **inside each test set separately**, so **the Test B figure used Test B labels**, and K.1 now says 88.3% **must never** be compared with the frozen 90.0%. **2610.16661** cited with its abstract's label-writing context; **2612.30344** cited as the closest matched-pair work, **both members injected**. **Main text 8,460 → 6,836 words with nothing dropped** — §2 compressed and six blocks moved to appendices B.3/B.4, G.1, F.1, K.4, L and M — and the budget is now **enforced**, not remembered. **TASK 4:** five scripts' caches moved out of a hard-coded Windows temp path carrying a chat session id (`data/cache/`, git-ignored); README's M6/M5 prose reconciled to the table at **30%/70%**; **Supervisor Report No. 15 committed unchanged**; and `PROPOSED_DEC-093_same_app_experiment.md` renamed off the DEC-093 clash to `PROPOSAL_same_app_planted_vs_natural.md` and **marked DROPPED**. **End: 1,122 passed, 12 skipped, 0 failures.** `ruff` clean; `agentdoctor freeze` OK on 8 files; both paper checkers green at 63 of 63. **Spend $8.6638 of $20 — this session $0.1202, all Groq.** No frozen file, no τ and no `reports/m4_results.md` touched.
 - **25 Dec 2026** — Claude Code: **TASK 1 — the second ResearchDesk pilot was measuring recall, not retrieval, and the count is worse than the ten-file sample suggested.** Reconstructed from the ledger over **all 120 runs** (`scripts/count_researchdesk_searches.py`, `reports/researchdesk_search_audit.md`, **$0**): **79 runs (65.8%) made no tool request at all**, 40 made one, 1 made two, and **`READ:` was used ZERO times** — `read_paragraph` needs an *exact* paragraph title and the Researcher prompt never listed the ten, so the one tool that returns a paragraph in full was unreachable and the model could not discover that. The pooled accuracy reproduces the pilot's **56.7%** exactly; split, it is **43.0% with no search against 82.5% with one**, and the report states plainly that this is **not** evidence that searching helps — the Researcher chose when to search, so the groups differ in their questions too. **Four app changes:** the prompt lists the titles; a finding is refused until a `SEARCH:`/`READ:` has returned a paragraph, re-asked at most **twice**, then the run is **`NO-EVIDENCE`**; a finding must be `FOUND: [Title] <sentence>`; refused replies are logged and **never numbered as steps**. **Two deliberate non-enforcements:** the cited title is never compared against `Corpus.gold` and a title naming nothing is accepted and merely counted (an app that cannot cite the wrong source cannot produce a natural failure), and a **`NO-EVIDENCE` run stays in the accuracy denominator** unlike a `TECHNICAL-FAILURE`. Cost guard re-measured against the ledger: `INPUT_TOKENS_PER_CALL` **350 → 1500** (observed max 901, so the old "ceiling" was below the data) and `CALLS_PER_RUN_ESTIMATE` **5 → 8**. **16 new tests; 1,108 passed, 12 skipped, 0 failures.** Pilot report and README carry dated corrections. **$0, no API call.**
 - **24 Dec 2026** — Claude Code: **we withdrew one of our own claims, and the confound was arithmetic.** Section (b) read the 9.8-point gap between the no-scorer policy (23.9%) and the frozen policy (33.7%) on Test A as evidence that the scorer signals transfer. **They escalate 20.1% and 89.7% of runs**, and on Test A the strong arm is 12.5 points better than the cheap one. New **section (g)** runs 04 §3.6's random-escalation control at **every** τ on the pre-registered grid, matched to each point's own rate, 1,000 draws, **$0**. **Test A: the frozen policy clears its matched control at 0 of 101 τ** — at τ = 0.80, **33.7% against 34.6% [32.6, 37.0]**, Δ **−0.9 [−3.3, +1.1]**, randomisation **p = 0.859** — and the no-scorer policy is below its own control too (**23.9% against 25.9%**, p = 0.942). **+8.7 of the 9.8 points are bought by the rate alone**, and held to the same 37 escalations the two policies score **identically** (23.9% each, Δ +0.0 [−2.2, +2.2]), both below chance. **Test B is the opposite and survives rate matching: 71 of 101 τ clear the control**, the frozen point by **+13.3 [+9.2, +17.5]**, and it beats the no-scorer variant by **+9.2 [+4.2, +14.2]** at a matched 28 escalations. **AUROC gives the mechanism:** for `cheap correct` `p̂` scores 0.973 in domain and 0.600 out of it, but for **`strong right and cheap wrong`** — the only target escalation pays on, where **below** 0.5 is informative — it is **0.091 [0.044, 0.149]** in domain and **INVERTED at 0.624 [0.527, 0.721]** out of it, so the policy escalates the runs least likely to benefit. Both halves are true because **107 of 184 Test A runs are wrong under both arms**. Rewritten in the **abstract, §5.7, §7, §8, the README** and (b) itself; **`m4_results.md` §5.4 was right as written and is untouched**. Three further corrections: the **"our advisor" credit removed** from §5.7 and the README (an AI assistant, not the supervisor — no person credited); **limitation 7 no longer says free tier** (free until 23 Dec, paid developer tier after, with the DEC-088 rate-limiter amendment named); and **scorer v2 no longer "proves" the training source is the cause** — planted-vs-natural moves with log length, agent count, format and harness, so it is now "consistent with". **`check_paper_claims.py`: 62 of 62.** Sections (a), (c), (d), (f) regenerated **byte-identical**. **$0, not one API call.**

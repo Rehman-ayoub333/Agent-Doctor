@@ -46,6 +46,15 @@ threshold fixed in advance. What is particular here is narrower — a **learned*
 models priced in dollars, **planted and natural** errors — and the full correction is in
 [`docs/RELATED_WORK.md`](docs/RELATED_WORK.md).
 
+Three more works were read in full on 27 December 2026 and narrow it further without overturning
+anything: [ModCue](https://arxiv.org/abs/2612.26013) attributes with **one** LLM call plus a Markov
+chain and beats us in its own protocol — which cross-validates on Who&When, where ours never trains
+on it, so the two are not comparable; [CoLFA](https://arxiv.org/abs/2611.14980) reports the nearest
+thing to a joint accuracy-and-cost measure, still at one operating point; and a
+[survey of 55 papers](https://arxiv.org/abs/2612.05702) puts step accuracy on this benchmark at
+**25–52%** and names a gap that bears on RQ3 — across all 55, no repair method consumes an
+attribution method's "responsible agent" output.
+
 ## Research questions
 
 - **RQ1** — can a scorer with no LLM calls narrow down the failing step?
@@ -106,7 +115,22 @@ database and the frozen coefficients, not from the analysis code.
 
 ![Dashboard mock-up: toggles for the kind of errors and for who answers, a flow from the router to 28 kept cheap answers against 252 escalations, and a bar chart of the router beside always-strong, always-cheap and a random pick.](docs/assets/interface_overview.png)
 
-*Interface design prototype. The dashboard is not built yet.*
+*Interface design prototype. Two of its six pages are built; the other four are not.*
+
+**Built (27 December 2026):** **Diagnosis** — the run list with a suspicion curve each, the task,
+"It broke at step *n*", the model's own reason, what the annotators marked, both arms' list prices
+and the router value as a sentence; and the **Agent room**, a 3D room with one desk per agent.
+Both read `data/agentdoctor.db` read-only and show the frozen pipeline's own answers.
+
+```bash
+uv run agentdoctor dashboard serve     # then open http://127.0.0.1:8765/#diagnosis
+```
+
+⛔ **The Streamlit host is blocked and that is reported rather than worked around**, as
+`docs/05b_frontend_spec.md` §3 instructs: on Streamlit 1.69.0 the iframe component has a fixed
+pixel height, and `st.html` drops the page's two large scripts. The next step needs a decision,
+not more code — [`reports/dashboard_step1.md`](reports/dashboard_step1.md) §3 has the measurements
+and the three options.
 
 Specified in [`docs/05b_frontend_spec.md`](docs/05b_frontend_spec.md) and
 [`docs/05_dashboard_design.md`](docs/05_dashboard_design.md).
@@ -121,13 +145,16 @@ Specified in [`docs/05b_frontend_spec.md`](docs/05b_frontend_spec.md) and
 | M4 | Final runs and results | 90% |
 | M5 | Paper draft (due 26 March 2027) | 70% |
 | M6 | RQ3 and ResearchDesk | 30% |
-| M7 | Dashboard | 0% |
+| M7 | Dashboard | 15% |
 | M8 | Final submission | 0% |
 
-**Overall 67.0%; paper track (M1–M5) 91.4%** (DEC-059 rule 3's weights). The third dataset is
+**Overall 68.5%; paper track (M1–M5) 91.4%** (DEC-059 rule 3's weights). The third dataset is
 **finished**, not in flight: its 280 test labels were opened on 25 December 2026 and all three of
-DEC-099's tests are answered. [`docs/PROGRESS.md`](docs/PROGRESS.md) is the authoritative status
-file; [`docs/STATUS_HISTORY.md`](docs/STATUS_HISTORY.md) says what each percentage means.
+DEC-099's tests are answered. **M7 moves 0% → 15% for two of six pages on real data**, and no
+further: step 1 of the five build steps, with the host unresolved, the 390 px screenshots not yet
+taken and the Agent room's second data source not wired.
+[`docs/PROGRESS.md`](docs/PROGRESS.md) is the authoritative status file;
+[`docs/STATUS_HISTORY.md`](docs/STATUS_HISTORY.md) says what each percentage means.
 
 ## Quick start
 
@@ -158,20 +185,27 @@ caches the response and writes a ledger row whether it succeeds or fails. Report
 list price, dated in `configs/pricing.yaml`.
 
 **Spent so far: $11.8136 of $20 across 8,292 calls**, leaving $8.1864 (`agentdoctor budget`,
-26 December 2026), no per-purpose cap breached. Caps and tier measurements:
+27 December 2026), no per-purpose cap breached. Caps and tier measurements:
 [`docs/COST.md`](docs/COST.md).
+
+🧊 **And a second, separate gate: no paid call to either provider happens before 11 January 2027**
+(DEC-100). The $20 cap answers *how much* is left; it has nothing to say about *when*, and $8.19 of
+headroom would wave a call through today. The date is a setting in `configs/models.yaml`, enforced
+where a provider client is built, so there is no route to Groq or Anthropic that avoids it. Cache
+replays still work. `agentdoctor budget` prints the freeze beside the remaining headroom.
 
 ## Repository layout
 
-The package is `src/agentdoctor/` and **ResearchDesk, the RQ3 app, is
-`src/agentdoctor/researchdesk/`**; there is no `app/` directory and no dashboard code yet. Every
-number quoted anywhere comes from `reports/`. Full layout: [`docs/METHOD.md`](docs/METHOD.md).
+The package is `src/agentdoctor/`, **ResearchDesk, the RQ3 app, is
+`src/agentdoctor/researchdesk/`**, and **the dashboard is `src/agentdoctor/dashboard/`** with its
+page in `dashboard/web/`; there is no `app/` directory. Every number quoted anywhere comes from
+`reports/`. Full layout: [`docs/METHOD.md`](docs/METHOD.md).
 
 ## Roadmap
 
 | Date | Milestone |
 |---|---|
-| **Now** | **Dashboard (M7)** — build the pages in `docs/05b_frontend_spec.md` |
+| **Now** | **Dashboard (M7)** — Diagnosis and the Agent room are built; the host needs a decision ([`reports/dashboard_step1.md`](reports/dashboard_step1.md)), then Overview and Runs |
 | **On or after 11 January 2027** | RQ3's paid ResearchDesk runs may begin |
 | 1 February 2027 | Novelty re-check against new publications |
 | 28 February 2027 | **M4 freeze** — results frozen |
