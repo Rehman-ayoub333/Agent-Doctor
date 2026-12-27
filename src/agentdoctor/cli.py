@@ -321,6 +321,43 @@ def _cmd_freeze_verify(_args: argparse.Namespace) -> int:
     return 0 if report.ok else 1
 
 
+def _cmd_dashboard_serve(args: argparse.Namespace) -> int:
+    """Serve the dashboard locally. Read-only, $0, no API call (DEC-102)."""
+    from agentdoctor.dashboard.serve import main as serve_main
+
+    return serve_main(["--port", str(args.port), "--set", args.set_name])
+
+
+def _cmd_dashboard_cache(_args: argparse.Namespace) -> int:
+    """Recompute the router values the Diagnosis page shows. Slow, $0, reads no label."""
+    from agentdoctor.dashboard.router_cache import main as cache_main
+
+    return cache_main()
+
+
+def _cmd_dashboard_streamlit(_args: argparse.Namespace) -> int:
+    """Print the Streamlit command. It is not launched from here on purpose.
+
+    `streamlit run` takes over the terminal and installs its own signal handling; wrapping it in a
+    subprocess here would hide its output and its port, and would make Ctrl+C behave differently
+    from every other way of starting it.
+    """
+    from pathlib import Path
+
+    from agentdoctor.dashboard.app import __file__ as app_file
+    from agentdoctor.paths import REPO_ROOT
+
+    try:
+        path = Path(app_file).resolve().relative_to(REPO_ROOT).as_posix()
+    except ValueError:  # pragma: no cover - an installed, out-of-tree package
+        path = Path(app_file).resolve().as_posix()
+    print("Install the optional group once:")
+    print("  uv sync --group dashboard")
+    print("Then:")
+    print(f"  uv run streamlit run {path}")
+    return 0
+
+
 def _cmd_researchdesk_cost(args: argparse.Namespace) -> int:
     """Project M6's cost at current list prices. **Makes no API call and runs nothing.**
 
@@ -741,6 +778,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="OPEN the sealed test labels. Once. Refuses unless every precondition holds",
     )
     p.set_defaults(func=_cmd_third_open)
+
+    dashboard = sub.add_parser(
+        "dashboard", help="the dashboard (DEC-102). Read-only, $0, never makes an API call"
+    )
+    dashboard_sub = dashboard.add_subparsers(dest="dashboard_command", metavar="<subcommand>")
+    p = dashboard_sub.add_parser(
+        "serve", help="serve it at http://127.0.0.1:8765/ with real data from the database"
+    )
+    p.add_argument("--port", type=int, default=8765, help="port (default 8765)")
+    p.add_argument(
+        "--set", dest="set_name", default="testA", help="which run set to list (default testA)"
+    )
+    p.set_defaults(func=_cmd_dashboard_serve)
+    p = dashboard_sub.add_parser(
+        "cache",
+        help="recompute the frozen policy's router value per run (minutes, $0, reads no label)",
+    )
+    p.set_defaults(func=_cmd_dashboard_cache)
+    p = dashboard_sub.add_parser(
+        "streamlit", help="print the `streamlit run` command for the Streamlit host"
+    )
+    p.set_defaults(func=_cmd_dashboard_streamlit)
 
     researchdesk = sub.add_parser(
         "researchdesk", help="M6 / ResearchDesk (DEC-090: build only, no paid call)"

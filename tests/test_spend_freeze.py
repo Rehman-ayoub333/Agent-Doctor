@@ -137,7 +137,7 @@ def test_the_committed_config_is_the_one_the_providers_read() -> None:
 
 def test_groq_provider_refuses_to_build_a_client(monkeypatch: pytest.MonkeyPatch) -> None:
     """Checked before the key, so this fails the same way with or without GROQ_API_KEY set."""
-    monkeypatch.setenv("GROQ_API_KEY", "gsk_not_a_real_key")
+    monkeypatch.setenv("GROQ_API_KEY", "not-a-key-this-call-never-happens")
     monkeypatch.setattr(spend_freeze, "today", lambda: BEFORE)
     with pytest.raises(SpendFrozen):
         providers.GroqProvider().client()
@@ -153,13 +153,13 @@ def test_groq_provider_refuses_even_with_no_key_set(monkeypatch: pytest.MonkeyPa
 
 def test_anthropic_client_refuses_to_be_built(monkeypatch: pytest.MonkeyPatch) -> None:
     """This is the function the Batch API path uses, so freezing it freezes every strong arm."""
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-api03-not-a-real-key")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-key-this-call-never-happens")
     monkeypatch.setattr(spend_freeze, "today", lambda: BEFORE)
     with pytest.raises(SpendFrozen):
         providers.anthropic_client()
     # ...including when a key is passed in directly rather than read from the environment.
     with pytest.raises(SpendFrozen):
-        providers.anthropic_client(api_key="sk-ant-api03-not-a-real-key")
+        providers.anthropic_client(api_key="not-a-key-this-call-never-happens")
 
 
 def test_the_batch_runner_cannot_reach_the_api_while_frozen(
@@ -170,7 +170,7 @@ def test_the_batch_runner_cannot_reach_the_api_while_frozen(
 
     from agentdoctor.llm.batch import AnthropicBatchRunner
 
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-api03-not-a-real-key")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-key-this-call-never-happens")
     monkeypatch.setattr(spend_freeze, "today", lambda: BEFORE)
     conn = sqlite3.connect(":memory:")
     try:
@@ -195,7 +195,7 @@ def test_the_tier_probe_script_refuses_before_it_reads_a_key(
     probe_script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(probe_script)
 
-    monkeypatch.setenv("GROQ_API_KEY", "gsk_not_a_real_key")
+    monkeypatch.setenv("GROQ_API_KEY", "not-a-key-this-call-never-happens")
     monkeypatch.setattr(spend_freeze, "today", lambda: BEFORE)
     with pytest.raises(SpendFrozen):
         probe_script.probe()

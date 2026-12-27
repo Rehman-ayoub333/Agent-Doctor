@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>AgentDoctor</title>
+<link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="app.css">
+</head><body>
+<!-- Markup copied from data/exports/frontend_prototype/index.html. Four changes, all of them
+     "do not show a page that is not built" (05b section 5):
+       1. the sidebar lists only Agent room and Diagnosis;
+       2. the Agent room's source pills are hidden, because only the real-failed-run source reads
+          the database - the ResearchDesk source needs its own data and is step 2 of the build;
+       3. the ResearchDesk half of the Agent room is hidden for the same reason;
+       4. the stylesheet and the font moved out of the file, which is the only structural change. -->
+<aside><div class="logo"><svg width="30" height="30" viewBox="0 0 28 28" aria-hidden="true"><path d="M10 17C8 11 11 5 17 3M10 17C11 11 16 7 23 8M10 17c4-4 9-6 15-3M10 17c4-2 9-1 13 4M10 17c3 1 6 4 8 8" stroke-width="1" opacity=".75"/><circle cx="9.5" cy="17.5" r="2.8" fill="#ff5c85" stroke="none"/></svg>AgentDoctor</div>
+<nav aria-label="Pages"><span>Watch</span><a href="#room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-6h7v6M13 20v-6h7v6M7.500 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4M16.500 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/></svg>Agent room</a><span>Failed runs</span><a href="#diagnosis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.500 6.500 0 0 0 0-13M15.500 15.500 20.500 20.500"/></svg>Diagnosis</a></nav>
+<footer>Final-year project, GCUF. All runs shown are recordings.</footer></aside>
+<header><span class="rec">Recorded runs</span><div class="tick" aria-hidden="true"><div id="tick"></div></div><button id="mo"><i></i><span></span></button></header>
+<div id="tip" role="status"></div>
+<main id="room" class="app" hidden><h1>Agent room</h1><p class="lead">Every agent has its own desk. A desk lights up when its agent works, and the screen shows what it is doing. Click an agent to sit beside it.</p>
+<div class="srcs"><div class="pills" id="src" hidden><button data-v="run" aria-pressed="true">A real failed run</button></div><div class="nums" id="qs" role="group" aria-label="Questions"></div><div class="step2" id="rnav"><span class="soft" id="rpos"></span><button class="rb" data-d="-1" aria-label="Previous run"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><button class="rb" data-d="1" aria-label="Next run"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button></div></div>
+<p class="askq" id="rq"></p><div id="stageC"></div>
+<div id="deskx" hidden><div style="display:flex;justify-content:space-between;margin-top:30px"><h2>The ten paragraphs it could use</h2><span class="soft" id="opened"></span></div><div id="cards"></div><p id="peek" class="soft"></p><div id="end"><div><span class="soft">The app answered</span><b id="ans"></b></div><div><span class="soft">Correct answer</span><b id="gold"></b></div></div>
+<div class="fx"><canvas id="ring" role="img" aria-label="Share of runs that read a paragraph"></canvas><div><div class="pills" id="fixp"><button data-v="0" aria-pressed="true">Before our fix</button><button data-v="1" aria-pressed="false">After our fix</button></div><p id="fixt"></p></div></div></div><div id="runx" class="pills" style="margin-top:18px"><button id="todiag">See the full diagnosis of this run</button></div></main>
+<main id="diagnosis" class="app" hidden><div class="diag" style="margin-top:0"><nav class="panel" id="rl" aria-label="Runs"></nav><div><div class="dh"><h1 id="q"></h1><div class="step2"><span class="soft" id="pos"></span><button class="rb" id="prev" aria-label="Previous run"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><button class="rb" id="next" aria-label="Next run"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button></div></div>
+<div class="ver"><canvas id="orb" role="img" aria-label="Every step of the run as threads that join at the blamed step"></canvas><div class="txt" id="txt"></div></div><div id="stageA"></div><h2 style="margin-top:34px">Every step</h2><ol id="steps"></ol></div></div></main>
+<p id="load" class="app soft">Loading runs</p>
+<script src="room.js"></script>
+<script id="agentdoctor-data" type="application/json">__AGENTDOCTOR_DATA__</script>
+<script>
+/* The payload is substituted into the tag above by the Python host before the page is served
+   (05b section 7: Python reads SQLite and passes JSON to the page). It is parsed, never evaluated,
+   and never interpolated into markup - every string that reaches the DOM goes through the
+   prototype's own esc(), so a log containing HTML is shown as text and cannot run. */
+try{const el=document.getElementById('agentdoctor-data');const raw=el?el.textContent.trim():'';
+ window.AGENTDOCTOR_DATA=raw.startsWith('{')?JSON.parse(raw):null}
+catch(e){console.error('AgentDoctor: the payload did not parse',e);window.AGENTDOCTOR_DATA=null}
+</script>
+<script src="app.js"></script>
+<script>
+/* THE FRAME-RATE METER, off unless the address ends in `?fps=1` (05b section 9: at least 30 fps
+   on every page, the 3D room included).
+   It is here and not in app.js because app.js is generated from the prototype and must stay the
+   prototype's code. It draws nothing and registers nothing unless asked for.
+
+   WHY IT HAS TO BE READ ON THE LAPTOP, IN FRONT. Chrome throttles requestAnimationFrame to about
+   ONE frame a second whenever the browser window is occluded by another window - and it does that
+   while document.hidden stays false and document.hasFocus() stays true, so a script cannot tell
+   the difference between "this page is slow" and "this window is behind something". Measured here
+   on 27 Dec 2026: 1015.7 ms between frames, which is the 1 Hz floor and not a property of the
+   page. So the meter shows BOTH numbers: the frames actually presented, and the time the page's
+   own per-frame work takes, which is never throttled. If the window is in front they agree; if it
+   is behind, the work figure is still the honest one. */
+(function(){
+  if (!/[?&]fps=1\b/.test(location.search)) return;
+  const el = document.createElement('div');
+  el.id = 'fps';
+  el.setAttribute('role', 'status');
+  el.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99;padding:8px 12px;'
+    + 'border-radius:12px;background:#1b1318f2;border:1px solid #f5e9e21a;color:#b0a2a8;'
+    + 'font:350 14px/1.5 Hanken,"Segoe UI",sans-serif;pointer-events:none';
+  el.textContent = 'measuring…';
+  document.body.appendChild(el);
+  const raf = window.requestAnimationFrame.bind(window);
+  let gaps = [], work = [], last = performance.now();
+  window.requestAnimationFrame = cb => raf(ts => {
+    const a = performance.now(); gaps.push(a - last); last = a;
+    cb(ts); work.push(performance.now() - a);
+  });
+  const mid = a => a.length ? a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)] : 0;
+  setInterval(() => {
+    if (!gaps.length) return;
+    const g = mid(gaps), w = mid(work);
+    const fps = g ? 1000 / g : 0;
+    const slow = fps < 30;
+    el.style.color = slow ? '#ff5c85' : '#a9cfa4';
+    el.textContent = `${fps.toFixed(1)} fps presented · ${w.toFixed(1)} ms of work a frame `
+      + `(${(w ? 1000 / w : 0).toFixed(0)} fps if nothing throttles it)`
+      + (g > 500 ? ' · WINDOW IS OCCLUDED: Chrome is capping this at 1 fps' : '');
+    gaps = []; work = [];
+  }, 2000);
+})();
+</script>
+</body></html>

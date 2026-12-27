@@ -52,6 +52,18 @@ dev = [
     "ruff==0.17.4",
 ]
 
+# The dashboard (DEC-102, 05b §3). OPTIONAL on purpose: `uv sync` installs `dev` only, so a fresh
+# clone that only wants to run the tests and reproduce the numbers does not pull Streamlit and its
+# 34 transitive packages. Install it with `uv sync --group dashboard`.
+#
+# Pinned exactly, like every other dependency here. 1.69.0 is the version whose component API this
+# host was checked against on 27 Dec 2026 — specifically `st.html(..., unsafe_allow_javascript=...)`,
+# which is not iframed and is what lets the page fill the window. A floating pin could take that
+# behaviour away in a patch release and the failure would look like a broken page, not a broken pin.
+dashboard = [
+    "streamlit==1.69.0",
+]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
