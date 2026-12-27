@@ -231,6 +231,23 @@ well defined, which bounds every exact-step number in this literature including 
 derived from over 1,600 traces, with expert agreement of κ = 0.88. It classifies failure *types*
 rather than localising the step, so it is complementary to this work.
 
+**A survey now exists, and it corroborates our framing on three points while contradicting us on
+none.** [37] (arXiv:2612.05702, 3 Dec 2026, accepted to IEEE TSE) covers 55 papers from early 2025
+to April 2026 and sorts attribution into four paradigms — pattern analysis, LLM reasoning, model
+fine-tuning and dynamic runtime — of which our pipeline is the second feeding the first. Three
+things we take from it. (i) It puts Who&When step-level accuracy at **25% (baseline prompting) to
+52% (CHIEF)** and TraceElephant at **about 33%**, which is where our own 50–55% figure for the best
+reported result comes from and which bounds how impressive any number in this paper can be. (ii)
+**Not one of the enhancement methods it surveys consumes the "responsible agent" output of an
+attribution method** — the attribution-to-enhancement gap — which is a published reason to expect
+RQ3's fixes to be hard, and is carried into §2.6 for that reason. (iii) It records a definitional drift we do
+**not** follow: attribution increasingly defines the failure step as the earliest *unrecoverable*
+step rather than the earliest mistake, on the argument that an early error is not the root cause if
+a downstream verifier was supposed to catch it. **Our labels and our metric use the earliest
+decisive step, as Who&When defines it**, so our numbers are not comparable with work using the
+unrecoverable-step definition, and we say so rather than quietly adopting the newer convention
+mid-project.
+
 ### 2.2 LLM-based attribution methods
 
 This family buys accuracy with LLM calls. **CHIEF** [8] (preprint) turns logs into a causal graph
@@ -265,15 +282,41 @@ only, with no generation, for 27.6% top-1 on hand-crafted at 6.69× the speed of
 
 ### 2.4 Cost-aware methods
 
-Four 2026 papers do report cost, which is why we do **not** claim that "few papers report cost".
+**Five** 2026 papers do report cost, which is why we do **not** claim that "few papers report
+cost", and the count rose by one in the week this section was last revised.
 **DuoTrace** [17] (preprint) keeps the top 20% of steps and lets any judge read them, reporting
 average gains of +11.2 agent / +7.7 step points with up to 73% fewer tokens and a best of 72.3%
-agent / 50.0% step. **CoLFA** [18] (preprint) reorganises the log using hand-off cues for +1.8 to
-+3.3 step points and 66–90% fewer tokens, reporting Cost-of-Pass at a single operating point.
-TRIAGE [19] cuts replay calls by more than 80%. What none of them does is route between *models*:
-each uses one judge per run, or cascades stages. That is the gap this paper addresses, and
-DuoTrace is the closest prior work — its filter-then-judge design is the direct ancestor of our
-A4 arm, which we run as a baseline.
+agent / 50.0% step. **CoLFA** [18] (preprint, arXiv:2611.14980, 11 Nov 2026) reorganises the log
+using hand-off cues for +1.8 to +3.3 step points and 66–90% fewer tokens, reporting Cost-of-Pass at
+a single operating point. Read in full in December 2026, two further details of it matter here: its
+token reduction reaches **97.6%** in its most favourable case, and on the long-horizon LongRCA
+benchmark it reports **Cost-of-Pass down 71–74%** — which is the nearest thing in this literature to
+a joint accuracy-and-cost measure, though still one point per configuration rather than a curve.
+Its own limitation is the one our filtered view shares: it needs collaboration to be *observable*
+in the log, and agents that coordinate through hidden state or paraphrase would defeat its rules.
+TRIAGE [19] cuts replay calls by more than 80%.
+
+**ModCue** [36] (preprint, arXiv:2612.26013, 16 Dec 2026) is the newest and the most direct
+challenge to the cheap-component half of our design. It makes **one** LLM call per trace to turn
+the log into ⟨Agent, Action, State⟩ triples, and then does all the attribution with term
+suspiciousness scores and a 16-state discrete-time Markov chain over PCA-reduced TF-IDF vectors —
+no second call, no fine-tuning, no re-execution. On Who&When it reports **68.37% agent and 37.77%
+exact step** with DeepSeek-V4-Flash, on exactly **184 API calls**, at **84.3–85.2%** fewer tokens
+than CHIEF and 48.8–53.2% fewer than FALAT, against FAMAS's 134,000 calls. ⚠️ **It fits its scores
+on Who&When itself, over 20 task-grouped 80/20 splits, so its figures are in-domain
+cross-validation and are not comparable with ours** — our protocol (DEC-002) keeps Who&When as a
+pure test set and never trains on it, which is a stricter protocol and a lower expected number.
+Two of its secondary findings are useful to us regardless: its transition-surprisal weighting
+exists to separate where an error *emerged* from where it was merely echoed, which is the same
+confound §5.2 measures as a position shift; and it reports that raising the number of abstract
+states from 8 to 32 *dropped* transition coverage from 80.40% to 37.95% while *improving* exact
+step accuracy 35.55% → 39.22%, i.e. **its own coverage diagnostic does not track its accuracy** —
+worth recording beside our own finding that a plausible-looking diagnostic can point the wrong way.
+
+What none of these five does is route between *models*: each uses one judge per run, cascades
+stages, or replaces the judge with statistics. That is the gap this paper addresses — narrowed, but
+not closed, by [34] (§2.8) — and DuoTrace is the closest prior work on the filtering side, its
+filter-then-judge design being the direct ancestor of our A4 arm, which we run as a baseline.
 
 ### 2.5 Benchmark audits
 
@@ -301,6 +344,15 @@ Who&When with a 9B model and fixing 13 of 73 GAIA failures, with no cost numbers
 Resample?** [24] (preprint) finds that targeted repair at a suspicious step fixes 20.2% of
 failures against 6.9% for a plain re-run. None of the three prices the diagnosis that picks the
 step, which is the question our RQ3 adds — and which is out of scope for this paper.
+
+⚠️ **And the survey [37] names a gap that applies to RQ3 directly: across the 55 papers it reviews,
+not one enhancement method consumes the "responsible agent" output of an attribution method.**
+Attribution methods output a responsible agent, a faulty step and a root cause; enhancement methods
+read raw traces. So the field has a published reason to expect attribution-guided repair to be
+harder than it sounds — knowing *who* broke something is not, on this evidence, actionable enough
+to know *how* to fix it. RQ3 uses the *step*, not the agent, which is the half of the output that
+does get consumed; that is a reason to think the design is on the better side of this gap, not a
+reason to think the gap does not apply.
 
 ### 2.7 Model routing outside failure attribution
 
@@ -1204,8 +1256,10 @@ numbers can be inserted into: the methods use different models, prompts, subsets
 | ReCast (algorithm, Hit@1) | [15] | preprint | — | 45.4% | no $ |
 | MASPrism (hand-crafted, top-1) | [16] | ASE 2026 | — | 27.6% | 6.69× faster than its baseline |
 | DuoTrace (best) | [17] | preprint | 72.3% | 50.0% | **yes: up to 73% fewer tokens** |
-| CoLFA (cheap flash models) | [18] | preprint | — | 44.6–46.7% | **yes: Cost-of-Pass, 66–90% fewer tokens** |
+| CoLFA (cheap flash models) | [18] | preprint | — | 44.6–46.7% | **yes: Cost-of-Pass, 66–90% fewer tokens (97.6% at best)** |
+| ModCue (DeepSeek-V4-Flash) ⚠️ **fitted on Who&When, 20 task-grouped 80/20 splits** | [36] | preprint | 68.37% | 37.77% exact (89.31% AG / 49.02% HC within ±5 steps) | **yes: 184 calls, ~2M tokens, 84.3–85.2% fewer than CHIEF** |
 | AgentDebugX (9B, exact agent+step) | [23] | preprint | — | 28.8% (joint) | no |
+| *(survey [37], for the spread rather than a method)* | [37] | arXiv → IEEE TSE | consistently higher than step | **25% (baseline prompting) to 52% (CHIEF)** | n/a |
 | AgenTracer (8B, RL-trained) | [12] | ICLR 2026 | \+ up to 18.18% over Gemini 2.5 Pro / Claude 4 Sonnet | — | no |
 
 ### 6.2 Who&When Pro [2] and other benchmarks
@@ -1638,6 +1692,14 @@ git history.
 
 ## References
 
-See `docs/paper/references.bib` — 29 references, checked 14 December 2026 and re-swept on 24 December 2026 (`reports/novelty_check_2026-12-24.md`), which added [34]. All 26 arXiv
-identifiers were verified against the arXiv export API on 17 December 2026 and every one resolves;
-`reports/reference_check.md` records the check and the two titles it corrected.
+See `docs/paper/references.bib` — **32 references**, checked 14 December 2026, re-swept on
+24 December 2026 (`reports/novelty_check_2026-12-24.md`, which added [34]) and swept again on
+27 December 2026, which added **[36] ModCue** (arXiv:2612.26013) and **[37] the trajectory-analysis
+survey** (arXiv:2612.05702); CoLFA [18] was already cited and its entry was extended from the full
+text rather than re-added. All three were read in full before being cited. All 26 arXiv
+identifiers in the 14 December set were verified against the arXiv export API on 17 December 2026
+and every one resolves; `reports/reference_check.md` records the check and the two titles it
+corrected. **The three added on 27 December are not in that report and have not been through the
+same API verification** — they were read through an indexed research corpus, and the identifiers,
+dates, titles and authors recorded here are that corpus's. They should go through
+`reports/reference_check.md`'s sweep before submission.

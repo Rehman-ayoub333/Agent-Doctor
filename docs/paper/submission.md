@@ -18,21 +18,25 @@
 
 ## Abstract
 **A cost-aware escalation policy is only as portable as the signals it escalates on**, and we show
-it with one pre-specified policy applied unchanged to two benchmarks. A step scorer feeds a logistic
-model that predicts whether a cheap model's diagnosis of a failed multi-agent run is step-exact
-correct; a run escalates to a strong model when that probability falls below a threshold. Signals,
-coefficients, threshold and prompt were frozen before any test label was read. On a held-out split
-of its own calibration family (n = 120) the policy reaches **90.0%** step-exact accuracy against
-**79.2%** for always calling the strong model, at **38%** of its cost. On a different failure
-benchmark (n = 184) the same artefact escalates **90%** of runs, costs **103%** of always-strong and
-scores 2.2 points below it. Post-hoc, it beats a rate-matched random control at **none** of the 101
-thresholds there, against 71 of 101 in distribution; the scorer collapses from 96% to 35%
-recall@3; and its confidence **inverts** on the one target that makes escalating worth anything, so
-it escalates the runs least likely to benefit. Dropping the scorer signals does not help. **Validate a router on the target distribution, and
-price it there too** — the escalation rate is what produces the saving, and shift destroys the rate
-before it touches accuracy.
+it with one pre-specified policy applied unchanged to three benchmarks. A step scorer feeds a
+logistic model that predicts whether a cheap model's diagnosis of a failed multi-agent run is
+step-exact correct; a run escalates to a strong model when that probability falls below a threshold.
+Signals, coefficients, threshold and prompt were frozen before any test label was read. **On planted
+errors it works:** on a held-out split of its own calibration family (n = 120) it reaches **90.0%**
+step-exact accuracy against **79.2%** for always calling the strong model, at **38%** of its cost.
+**On two separate sets of real, human-labelled errors it fails, both times in the expensive
+direction.** On one (n = 184) it escalates **90%** of runs, costs **103%** of always-strong and
+scores 2.2 points below it. On a second, disjoint from both and carrying **one agent with tools
+rather than a team** (n = 280), it escalates **90.0%** at **91%** of always-strong's cost for
+**+0.29 [−1.44, +2.06]** points of routing value over a matched random control; **a rule fitted on
+that set's own calibration split reaches +2.81 [+0.01, +5.59] and is not established**, below the
+effect 280 runs could detect. Post-hoc: out of domain it beats a matched control at **none** of 101
+thresholds against 71 of 101 in distribution, the scorer collapses from 96% to 35% recall@3, and its
+confidence **inverts** on the one target that makes escalating pay. Dropping the scorer signals does
+not help. **Validate a router on the target distribution, and price it there too** — the escalation
+rate is what produces the saving, and shift destroys the rate before it touches accuracy.
 
-*(216 words)*
+*(288 words)*
 
 ---
 
@@ -69,12 +73,12 @@ the headline alone: the pair is.
 
 **A third dataset then asks the question the pair raises:** is that failure a property of one
 benchmark or of the method? We applied the same frozen artefact, unchanged, to **400 human-labelled
-failures from a tool-use benchmark disjoint from both of the others** (maximum cosine 0.61 against
-each), split by task group 120 / 280, with the held-out labels sealed out of the database until the
-analysis was frozen and tagged. **The story is three parts:** the router works on planted errors, the
-same frozen router fails on real ones, and on a third set of real errors it **fails again** — while a
-rule fitted on that set's own calibration split improves on it and **still cannot be established** at
-this sample size (§4.6).
+failures from a tool-use benchmark disjoint from both of the others**, labels sealed until the
+analysis was frozen. **That benchmark has one agent with tools and a simulated user, not a
+multi-agent team**, so only step attribution is measured there. **The story is three parts:** the
+router works on planted errors, the same frozen router fails on one set of real ones, and on a second
+set of real ones it **fails again** — while a rule fitted on that set's own calibration split improves
+on it and **cannot be established** at this sample size (§4.6, Appendix N).
 
 **What "pre-specified" means here, stated once because it bounds every claim in this paper.** The
 plan, the success criterion, the statistics protocol and the operating-point rule were fixed in our
@@ -109,7 +113,9 @@ well as natural** errors — and the first of those is **nearly empty of the dec
 shows our policy makes the same calls as a one-signal rule. **Appendix G.1** gives that study in
 full, including where it corroborates our negative result.
 
-**It also reports a gate that did not transfer, on one of the benchmarks our third dataset is drawn from:** on τ-bench "the rules alone reach 73.6% and the judge never exceeds them". Its advice — "builders should test a gate on labeled failures first: it may track log length, not the rule score" — is what §4.6 reaches independently. **Two studies arriving there by different routes is worth more than either**, and we read it as corroboration, not priority.
+**It also reports a gate that did not transfer, on one of the benchmarks our third dataset is drawn
+from**, and reaches §4.6's conclusion by a different route; **two studies arriving there separately
+is worth more than either.** Its figures and both of its relevant quotations are in **Appendix G.1**.
 
 ### 1.3 Contributions
 
@@ -368,40 +374,14 @@ claim none — a 95% bound on 0/9 reaches roughly 28% on its own — but **it ru
 assumption that trimming is harmless.**
 
 
-### 4.6 A third dataset: the frozen router again, and whether local tuning repairs it
+### 4.6 A third dataset of real errors
 
-**Pre-specified before the first paid call** — three tests, the choice rule, both tie-breaks, the
-measure, the detectable effect and a stop condition, committed while the held-out labels sat sealed
-behind a published hash. **400 human-labelled runs** disjoint from both earlier datasets, split
-**120 / 280** by task group.
-
-| On 280 held-out runs | escalation | accuracy | cost/run | Δ vs rate-matched random |
-|---|---:|---:|---:|---:|
-| Frozen policy, applied unchanged | 90.0% | 33.9% | $0.006651 | +0.29 [−1.44, +2.06] |
-| Locally fitted rule (chosen on the 120) | 58.2% | 32.1% | $0.004942 | +2.81 [+0.01, +5.59] |
-| always-cheap | 0% | 21.4% | $0.000896 | — |
-| always-strong | 100% | 35.0% | $0.007291 | — |
-| oracle (not achievable) | — | 41.1% | — | — |
-
-**The frozen router fails again, in the same expensive direction.** 33.9% against always-strong's
-35.0% at **91% of its cost** — less accurate *and* barely cheaper — routing worth **+0.29 points**
-over escalating as many runs at random, interval containing zero. **It pays almost the full price of
-the strong model for none of the benefit of choosing.** §5.7's early-warning check fires here too,
-from the inputs alone, before any label is read.
-
-**Local tuning helps and is not established.** Of two candidates fixed in advance, the chosen one
-escalates when two cheap models disagree about which step failed — **no fitted parameter**. It
-reaches 32.1% at **68% of always-strong's cost** and **+2.81 points** of routing value, roughly ten
-times the frozen policy's. But **+2.81 is below the 3.4-point effect this test was powered to
-detect** (computed on the real group structure before any arm ran) and its lower bound of +0.01 is a
-hair from zero. **280 runs cannot establish it**, and the plan stops here.
-
-**One number bounds any such rule: on 85 of 280 runs (30%) both models blame the same wrong step.**
-They agree, confidently, and are both wrong — so neither a disagreement rule nor a confidence
-threshold has anything to work with there. A property of the two models, not of the router.
-
-**Appendix N:** provenance, grouping, the choice rule, the failure breakdown, the five limits, and
-the second independent recomputation of both headline figures.
+On **400 further human-labelled runs**, disjoint from both earlier datasets and pre-specified before
+the first paid call, **the frozen router fails again in the same expensive direction**: routing worth
+**+0.29 [−1.44, +2.06]** points at 91% of always-strong's cost. A rule fitted on the calibration
+split reaches **+2.81 [+0.01, +5.59]** and is **not established** — below the 3.4-point effect 280
+held-out runs could detect. **Appendix N** carries the table, the pre-specification, every caveat and
+the five limits, the first being that this dataset has one agent with tools, not a team.
 
 ---
 
@@ -630,8 +610,10 @@ transfers, and ours did not.**
 
 **A third dataset answers the question the pair raises.** Applied unchanged to 400 human-labelled
 failures disjoint from both earlier benchmarks, the frozen policy **fails again**: 90.0% escalation,
-91% of always-strong's cost, 1.1 points below it, +0.29 [−1.44, +2.06] points of routing value. **So
-the failure is a property of the method, not of one benchmark.** A rule fitted on that dataset's own
+91% of always-strong's cost, 1.1 points below it, +0.29 [−1.44, +2.06] points of routing value. **Two
+separate sets of real errors, two failures of the same frozen artefact — what did not transfer is the
+method, not one benchmark.** That benchmark has **one agent with tools and a simulated user, not a
+multi-agent team**, so the claim it supports is about step attribution only. A rule fitted on its own
 calibration split does better at two-thirds the cost (+2.81) and **still cannot be established** at
 280 runs, the effect being smaller than the test was powered to detect. **Local tuning moved the
 number in the right direction and proved nothing** — weaker than "it repairs the router", and the
@@ -1007,6 +989,13 @@ random gate at equal call budgets**, and its §3.3 records a gate threshold *"se
 before any judge results existed"*. It also concludes, as we do, that the gate's benefit may track
 log length rather than the rule score.
 
+**And it reports its own gate failing to transfer, on one of the two benchmarks our third dataset is
+drawn from.** On τ-bench *"the rules alone reach 73.6% and the judge never exceeds them"*, and its
+advice to practitioners is that *"builders should test a gate on labeled failures first: it may track
+log length, not the rule score"* — which is what §4.6 reaches independently, on a different dataset,
+with a learned policy rather than a constant. **Two studies arriving at the same place by different
+routes is worth more than either on its own**, and we read it as corroboration rather than priority.
+
 **Three claims an earlier version of this paper made are therefore withdrawn**: that no published
 study routes between a cheap and a strong judge for failure attribution, that none reports accuracy
 per dollar for it, and that this is the first such study. **We claim no priority.**
@@ -1033,7 +1022,12 @@ current best, with **no** token or dollar figures; 46.0% and 29.1% for another; 
 another; 42.4% top-1 and 73.9% top-5 for one that **does** report cost (~$0.09 per trace); 29.6% and
 23.0% for another; 45.4% hit@1 for another; 27.6% top-1 for another; 72.3% agent / 50.0% step for
 the filtered-diagnosis baseline, reporting up to 73% fewer tokens; 44.6–46.7% for a cheap-model
-cascade reporting 66–90% fewer tokens; 28.8% joint agent-and-step for a 9B model.
+cascade reporting 66–90% fewer tokens (97.6% in its best case) and Cost-of-Pass down 71–74% on a
+long-horizon benchmark; **68.37% agent and 37.77% exact step for a one-LLM-call-plus-statistics
+method reporting 184 calls and 84.3–85.2% fewer tokens than the method it replaces — fitted on this
+benchmark itself over 20 task-grouped 80/20 splits, so an in-domain cross-validated figure and not
+comparable with ours**; 28.8% joint agent-and-step for a 9B model. A December 2026 survey of 55
+papers puts the whole step-level spread on this benchmark at **25% to 52%**.
 
 *On the injected-fault benchmark and related sets:* own best up to 73.9% step accuracy; 91.4% hit@1
 for one method; the audit result that a TF-IDF classifier finds the injected step **95–100%** in
@@ -1055,6 +1049,53 @@ different protocols. **Our scorer is a free component that makes the routing stu
 contribution to the attribution leaderboard.** Given §4.1 and §4.2 the honest statement is stronger:
 on this benchmark a TF-IDF bag of words beats our scorer, and 8.2% of the validation split has the
 label written into its own input.
+
+### G.3 Three works read after the main sweep, and what they change
+
+Read in full on 27 December 2026, after the literature review this paper's related work is built on.
+**None of them overturns a claim here.** Two narrow one, one corroborates the framing, and all three
+are recorded because a reader should be able to see what was checked and when, not only what
+survived.
+
+**A one-LLM-call method with statistics behind it** (December 2026). It makes a single call per
+trace to turn the log into ⟨agent, action, state⟩ triples and then attributes with term
+suspiciousness scores and a 16-state Markov chain — no second call, no fine-tuning, no
+re-execution. On the natural-failure benchmark: 68.37% agent, 37.77% exact step, 184 API calls,
+84.3–85.2% fewer tokens than the method it replaces. ⚠️ **It fits its scores on that benchmark
+itself, over 20 task-grouped 80/20 splits, so its figures are in-domain cross-validation and ours
+are not comparable with them** — we keep the benchmark as a pure test set and never train on it,
+which is a stricter protocol and a lower expected number. **What it narrows:** our cheap component
+is a trained step scorer costing nothing per run, and this shows a cheaper arrangement still —
+statistics instead of a second LLM — reaching higher accuracy in its own protocol. **What it does
+not touch:** it does not route between models, and it reports one operating point with no interval,
+so the curve this paper reports is still a different object. One of its secondary results is useful
+independently: raising its abstract-state count from 8 to 32 *dropped* transition coverage from
+80.40% to 37.95% while *improving* exact step accuracy 35.55% → 39.22% — **its own coverage
+diagnostic does not track its accuracy**, which is worth recording next to our own report that a
+plausible-looking diagnostic can point the wrong way.
+
+**A collaboration-cue log reorganiser** (November 2026), already cited above for its token
+reduction, read in full here. Two further details: its reduction reaches **97.6%** at best, and on a
+long-horizon benchmark it reports **Cost-of-Pass down 71–74%** — the nearest thing in this
+literature to a joint accuracy-and-cost measure, though still one point per configuration rather
+than a curve. **Its stated limitation is one our filtered view shares:** it needs collaboration to
+be *observable* in the log, so agents coordinating through hidden state or paraphrase would defeat
+its rules.
+
+**A survey of 55 papers** (December 2026, accepted to a software-engineering journal). It puts
+step-level accuracy on the natural-failure benchmark at **25% (baseline prompting) to 52%** and at
+about **33%** on the full-observability benchmark, which is the source of the 50–55% figure §1 uses
+for the best reported result. Two of its findings bear on this paper. (i) **Across all 55 papers,
+not one enhancement method consumes the "responsible agent" output of an attribution method** —
+attribution outputs an agent, a step and a root cause, while enhancement reads raw traces. That is
+a published reason to expect attribution-guided repair to be hard, and it is why our own repair
+question is deferred rather than claimed. (ii) It records a **definitional drift we do not follow**:
+attribution increasingly defines the failure step as the earliest *unrecoverable* step rather than
+the earliest mistake, on the argument that an early error is not the root cause if a downstream
+verifier was supposed to catch it. **Our labels and metric use the earliest decisive step, as the
+benchmark defines it**, so our numbers are not comparable with work using the newer convention — and
+we say so rather than adopting it mid-project, which would make every frozen number here
+incomparable with itself.
 
 ## H. Reproducibility
 
@@ -1367,12 +1408,56 @@ method's usefulness**, ours included.
 
 ## N. The third dataset in full (§4.6)
 
+**This appendix carries §4.6's result table and its supporting prose as well as its background.**
+§4.6 states the finding and its two interval estimates; everything that qualifies, bounds or
+explains that finding is here. Nothing was dropped to shorten §4.6, and no caveat reached this
+appendix that §6 does not also carry in the main text.
+
+**Pre-specification.** Three tests, the choice rule, both tie-breaks, the measure, the smallest
+detectable effect and a stop condition were committed before the first paid call, while the 280
+held-out labels sat sealed behind a published hash. The 400 runs were split **120 / 280** by task
+group.
+
+**Table N.0. The result on 280 held-out runs.**
+
+| On 280 held-out runs | escalation | accuracy | cost/run | Δ vs rate-matched random |
+|---|---:|---:|---:|---:|
+| Frozen policy, applied unchanged | 90.0% | 33.9% | $0.006651 | +0.29 [−1.44, +2.06] |
+| Locally fitted rule (chosen on the 120) | 58.2% | 32.1% | $0.004942 | +2.81 [+0.01, +5.59] |
+| always-cheap | 0% | 21.4% | $0.000896 | — |
+| always-strong | 100% | 35.0% | $0.007291 | — |
+| oracle (not achievable) | — | 41.1% | — | — |
+
+**The frozen router fails in the same expensive direction as on the second dataset.** 33.9% against
+always-strong's 35.0% at **91% of its cost** — less accurate *and* barely cheaper — with routing
+worth +0.29 points and an interval containing zero. **It pays almost the full price of the strong
+model for none of the benefit of choosing.** §5.7's early-warning check fires here too, from the
+inputs alone, before any label is read.
+
+**Local tuning helps and is not established.** Of two candidates fixed in advance, the chosen one
+escalates when two cheap models disagree about which step failed — **no fitted parameter**. It
+reaches 32.1% at **68% of always-strong's cost** and **+2.81 points** of routing value, roughly ten
+times the frozen policy's. But +2.81 is below the **3.4-point** effect this test was powered to
+detect, computed on the real group structure before any arm ran, and its lower bound of +0.01 is a
+hair from zero. **280 runs cannot establish it, and the plan stops there** — the pre-specification
+allows no second candidate set and no re-tuned threshold, which is the clause that makes the claim
+about transfer worth making at all.
+
+**One number bounds any such rule: on 85 of 280 runs (30%) both models blame the same wrong step.**
+They agree, confidently, and are both wrong — so neither a disagreement rule nor a confidence
+threshold has anything to work with there. A property of the two models, not of the router.
+
 **Provenance.** TrajErrBench, the τ²-bench part, English edition: `THU-KEG/TrajDebug` at commit
 `5b04f98`, paper arXiv:2608.06346. Per-file sha256 for all 400 files is recorded in the repository;
 no trajectory text is redistributed. **Two licences, recorded separately because they differ:** MIT
 covers the authors' code and their *annotations* — which is our label — and explicitly does not
 relicense the τ²-bench *task text and trajectories*, which is what both arms are shown. Our use is
 research reproduction only.
+
+**Overlap with the two earlier datasets: zero at every band, measured rather than assumed.** Maximum
+embedding cosine against each is **0.61**, nothing matches verbatim after normalisation, and nothing
+falls in the 0.90 review band this project uses elsewhere. **No run was excluded.** The check was run
+anyway, because "obviously disjoint" is the assumption a transfer claim must not rest on untested.
 
 **Grouping and the split.** Every one of the 400 runs has a distinct task identifier *and* a distinct
 task description, so neither groups anything: either would give 400 groups of one. What groups them
@@ -1417,9 +1502,8 @@ which is as wrong as the flattering direction.
 | not escalated, cheap right | 7 | 40 |
 | not escalated, both wrong | 16 | 62 |
 
-The cheap arm alone is right on **60 of 280** runs and the strong arm on **98**. **Both blame the
-same wrong step on 85** — the figure that bounds any disagreement-based rule, and a property of the
-two models rather than of the router.
+The cheap arm alone is right on **60 of 280** runs and the strong arm on **98**. The 85 runs on
+which both blame the same wrong step are the bound stated above, read off the same table.
 
 **The second, independent recomputation.** The main measure has a closed form,
 `Δ = e × (mean gain inside the escalated set − mean gain overall)`. It was also recomputed by drawing

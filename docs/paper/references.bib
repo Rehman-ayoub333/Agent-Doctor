@@ -341,3 +341,35 @@
                ARE INJECTED, so it varies fault position and not fault origin; the
                planted-against-natural comparison on a matched question is not what it measures}
 }
+
+@misc{peng2026modcue,
+  author    = {Peng, Ranjun and Xie, Xuan and Wang, Zhijie},
+  title     = {{ModCue}: Model-Based Failure Attribution for {LLM}-Based Multi-Agent Systems},
+  year      = {2026},
+  eprint    = {2612.26013},
+  archivePrefix = {arXiv},
+  note      = {Ref [36]. Preprint, 16 Dec 2026. ONE LLM call per trace to extract
+               Agent/Action/State triples, then term-suspiciousness scores and a discrete-time
+               Markov chain do the attribution. On Who\&When: 68.37\% agent and 37.77\% exact
+               step with DeepSeek-V4-Flash, 184 API calls total, 84.3--85.2\% fewer tokens than
+               CHIEF and 48.8--53.2\% fewer than FALAT. IT FITS ITS SCORES ON WHO\&WHEN, over 20
+               task-grouped 80/20 splits, so its figures are in-domain cross-validation and are
+               not comparable with ours, which never train on Who\&When}
+}
+
+@misc{wang2026trajsurvey,
+  author    = {Wang, Junjie and Wang, Yawen and Chen, Mengzhuo and Xie, Xiaofei and
+               Chen, Chunyang and Mu, Fangwen and Liu, Zhe and Wang, Qing},
+  title     = {A Survey for {LLM} Agent Trajectory Analysis: From Failure Attribution to
+               Enhancement},
+  year      = {2026},
+  eprint    = {2612.05702},
+  doi       = {10.1109/TSE.2026.3717765},
+  archivePrefix = {arXiv},
+  note      = {Ref [37]. Survey of 55 papers, early 2025 to April 2026, accepted to IEEE TSE.
+               Reports Who\&When step-level accuracy spanning 25\% (baseline prompting) to 52\%
+               (CHIEF) and about 33\% on TraceElephant. Two findings we use directly: NO
+               enhancement method it surveys consumes the "responsible agent" output of an
+               attribution method, and modern attribution increasingly defines the failure step as
+               the earliest UNRECOVERABLE step rather than the earliest mistake}
+}

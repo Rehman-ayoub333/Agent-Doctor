@@ -1,0 +1,144 @@
+# What Rehman must rewrite in his own words
+
+**Written 27 December 2026. This file contains no replacement text, on purpose.**
+
+Four sections of `docs/paper/submission.md` are the ones a reader judges the author by, and all four
+are currently in a voice that is not yours. They have to come out of your own head, in your own
+English, or the AI-use disclosure on page 1 is doing work it should not have to do.
+
+**What this file is:** for each of the four, the facts the section must carry, and **where to check
+each fact for yourself**. Nothing here is a draft. If you find a sentence in this file that reads
+like paper prose, do not copy it — it is a description of a fact, not a way of saying it.
+
+**How to use it.** Take one section at a time. Read the three to five facts. Open each source and
+confirm the number with your own eyes — not because it is wrong, but because you cannot defend a
+number in a viva that you have only ever read in a summary. Then close everything and write the
+section from memory. Compare afterwards, and fix only what is actually wrong.
+
+---
+
+## Rules that apply to all four
+
+These are not style preferences. Each one is either a decision in `docs/decisions.md` or a thing the
+checkers will fail on.
+
+1. **Never write "first".** Not "the first", not "to our knowledge the first", not "we are among the
+   first". Three priority claims were withdrawn on 24 December 2026 under **DEC-092** because
+   [arXiv:2612.08485](https://arxiv.org/abs/2612.08485) published a cheap-to-strong judge cascade on
+   the same benchmark. `scripts/check_paper_consistency.py` fails the build if any of the withdrawn
+   phrasings comes back. The existing sentence *"This is not the first cost-aware gating study for
+   this task"* is a denial and must stay.
+2. **Write "pre-specified", never "pre-registered".** The plan was fixed in this repository's own
+   dated decision log, not lodged with an external registry. The checker fails on
+   "pre-registered" anywhere in the paper.
+3. **The main text has a hard budget of 7,500 words** and currently sits at **7,329**, measured by
+   the checker from `## Abstract` to `## A. `. You have about **170 words** of room. If a rewrite
+   needs more, move something to an appendix — never drop a caveat or a negative result to fit
+   (DEC-101 (b)).
+4. **Every negative result stays.** If your rewrite of a section loses one, the rewrite is wrong,
+   not the result.
+5. **Say "real errors" and "planted errors".** Not "natural faults" and not "injected faults" — the
+   front-end spec and the paper use the plain pair, and mixing vocabularies across sections is what
+   makes a paper read as assembled rather than written.
+
+---
+
+## 1. The abstract (currently 288 words)
+
+It was rewritten on 27 December to carry the three-part story. The facts are now right; the
+**voice** is the problem, and an abstract is the one paragraph everyone reads.
+
+**The facts it must carry**
+
+| # | Fact | Where to check it |
+|---|---|---|
+| 1 | One policy — signals, coefficients, threshold and prompt — was frozen **before any test label was read**, and the same artefact was then applied to three benchmarks without being refitted. | `configs/frozen.yaml`, the `policy:` block: `freeze_id: policy-freeze-v1`, `frozen_at: 2026-12-22`, `tau: 0.8000`. Then `git tag --list 'policy-freeze-v1'` and `git log -1 policy-freeze-v1` — the tag is dated before DEC-084 opened the test sets on 23 December. |
+| 2 | **On planted errors it works:** 90.0% step-exact against always-strong's 79.2%, at 38% of the cost, on 120 runs. | `reports/m4_results.md` — the Test B rows. |
+| 3 | **On real errors it fails twice, both times expensively.** First set (184 runs): escalates 90%, costs **103%** of always-strong, scores 2.2 points below it. Second set (280 held out): escalates 90.0% at **91%** of always-strong's cost, routing worth **+0.29 [−1.44, +2.06]**. | `reports/m4_results.md` (Test A) and `reports/third_dataset.md` (the 280-run table). |
+| 4 | **Local tuning is not established.** A rule fitted on the second real set's own 120-run calibration split reaches **+2.81 [+0.01, +5.59]** — below the **3.4-point** effect 280 runs were powered to detect. | `reports/third_dataset.md` for +2.81; `reports/third_mde.md` for the 3.4-point floor, which was computed **before** any arm ran. |
+| 5 | The second real set has **one agent with tools and a simulated user, not a multi-agent team**, so only step attribution is measured on it. | `reports/trajerrbench_check.md`: `n_agents = 1`, `is_multi_agent = False`, `label.agent` is `None` on all 400 runs. Also DEC-099's limit (1). |
+
+**The trap.** The temptation is to lead with the in-domain 90.0%. Do not. The paper's claim is the
+**pair**, and an abstract that opens on the good number and reaches the bad one in sentence four is
+the exact rhetorical move §1.1 says the field should stop making.
+
+---
+
+## 2. The introduction (§1, §1.1, §1.3)
+
+§1.2 is the prior-work section and can stay as drafted — it is a careful set of withdrawals and
+should not be improvised. **§1, §1.1 and §1.3 are yours.**
+
+**The facts it must carry**
+
+| # | Fact | Where to check it |
+|---|---|---|
+| 1 | The problem: when a multi-agent run fails, someone must find **which agent** and **which step**, and with a frontier model the diagnosis can cost more than the run. The best reported exact-step accuracy on the main benchmark is about **50–55%**. | `docs/paper/draft.md` §2 and its §6.1 table; the 27 Dec survey [arXiv:2612.05702](https://arxiv.org/abs/2612.05702) independently puts the spread at **25%–52%**. |
+| 2 | The **success criterion was fixed in advance** and is specific: keep ≥ 90% of the strong model's step accuracy at ≤ 50% of its cost, with the lower bound of the 95% interval on the difference above −5 points. | `docs/08_spec_freeze.md`; the figures it was evaluated against are in `reports/m4_results.md`. |
+| 3 | **The three-part story**, in this order: works on planted errors → the same frozen router fails on one set of real errors → fails again on a second, disjoint set of real errors, while local tuning improves on it and cannot be established. | §4.3 and §4.6 of the submission; `reports/m4_results.md` and `reports/third_dataset.md`. |
+| 4 | **The cause is the signal set as a whole, not the scorer and not the threshold.** A policy built only from the four signals that never touch the scorer *also* fails to beat its rate-matched control out of domain — 23.9% against 25.9%. | `reports/m4_exploratory.md`. This is a withdrawal the checker enforces: do not write that the scorer is the cause. |
+| 5 | **"Pre-specified" is bounded**, and the bound is stated once: the plan was dated in this repository's version-controlled log, **not** lodged with an external registry, so a reader is trusting commit history rather than a third party's timestamp. | `docs/decisions.md`; Appendix A lists every amendment. |
+
+**The trap.** §1.3 lists five contributions and two of them have already been narrowed —
+contribution 2 is **not** a first, and the learned policy is **no longer claimed**, because §5.7
+shows it makes the same calls as a one-signal rule on every in-domain test run and 180 of 184 out of
+domain. Write the contributions as what is left, not as what was hoped for.
+
+---
+
+## 3. The discussion (§5, and §6's framing)
+
+§5 is where the paper explains *why* it failed, and it is also where the paper is easiest to
+overclaim in. The individual findings in §5.1–§5.7 are measured and should keep their numbers; what
+you are rewriting is **the argument that holds them together**, plus the opening frame of §6.
+
+**The facts it must carry**
+
+| # | Fact | Where to check it |
+|---|---|---|
+| 1 | **Everything in §5 is post-hoc.** It was computed after the test sets were opened and the headline was already known. That sentence must survive your rewrite in some form. | DEC-084 records the opening — 23 December 2026, 12:27:58 UTC, at commit `ff75d4f`, committed *before* any test metric was computed. |
+| 2 | **It is a targeting failure, not an absent opportunity.** There was real headroom to capture out of domain; the policy escalated the wrong runs. Its confidence is **inverted** on the one target that decides whether escalating pays. | §5.4 and §5.5; `reports/m4_exploratory.md`. |
+| 3 | **No threshold would have rescued it.** On the pre-registered grid it beats the rate-matched random control at **none** of the 101 thresholds out of domain, against **71 of 101** in distribution. | `reports/escalation_thresholds.json` and Appendix F. |
+| 4 | **One number bounds any method of this shape:** on **85 of 280** runs (30%) both models blame the *same wrong step*. Neither a disagreement rule nor a confidence threshold has anything to work with there. It is a property of the two models, not of the router. | Appendix N, Table N.1; `reports/third_dataset.md`. |
+| 5 | **What we cannot say.** We cannot say which component is responsible, we cannot separate the fault's origin from the training corpus, and the second real set's labels were produced with model-assisted pre-annotation whose measured anchoring points at **Gemini (76.8%)**, not at the Claude family our strong arm belongs to (64.5%). | §6 limitation 2 and Appendix N limit 2; the figures are the source paper's own Table 4, recorded in DEC-099. |
+
+**The trap.** Two sentences that look like conclusions are actually withdrawn claims. Do **not**
+write that the scorer's collapse explains the policy's failure (fact 4 of the introduction), and do
+**not** write that training on a corpus of natural failures fixed or failed to fix transfer in a way
+that separates corpus from fault origin — 482 of that scorer's 697 training runs are planted. The
+checker fails on both.
+
+---
+
+## 4. The conclusion (§7)
+
+It currently carries the right facts and reads as a summary. A conclusion should be an argument.
+
+**The facts it must carry**
+
+| # | Fact | Where to check it |
+|---|---|---|
+| 1 | The answer to the title's question — *when is a cheap model enough?* — is **"it depends entirely on whether the signal transfers, and ours did not"**. | §4.3, §4.6. |
+| 2 | **Two separate sets of real errors, two failures of the same frozen artefact**, which is what moves the claim from "it failed on one benchmark" to "it did not transfer". | `reports/m4_results.md` (Test A) and `reports/third_dataset.md` (Test 1). |
+| 3 | **Non-inferiority alone is not a result.** Out of domain the policy cleared the non-inferiority margin on a technicality while delivering no saving at all — and the cost bar was written into the criterion in advance so that this case could not be reported as a success. | `docs/08_spec_freeze.md` for the criterion; `reports/m4_results.md` for the 103.1% cost figure. |
+| 4 | **Three findings carry forward independently of the router:** the label leak (`'is_injected': True` in the step text of 9.6% of training and 8.2% of validation, always on the labelled step); the step scorer being beaten by a TF-IDF probe in domain and by a trivial first-step rule out of domain; and trimming not being free — the 9 out-of-domain prompts over the provider's cap scored 0 of 9. | `reports/rq1_baselines.md`, `reports/m1_baselines.md`, `reports/m4_results.md`. |
+| 5 | **What was deliberately not done:** the threshold was never refitted after the test sets were read. The value of the negative half rests entirely on it having been impossible to tune away. | `configs/frozen.yaml` — `tau: 0.8000`, unchanged since 22 December; and DEC-099's stop clause, confirmed by **DEC-101 (c)**. |
+
+**The trap.** A conclusion is where "future work" turns into an implied promise. RQ3's paid runs
+cannot start before **11 January 2027** and are Groq-only (DEC-101 (d)), and DEC-099's stop clause
+means **there is no second router attempt**. Do not write a closing paragraph that implies the next
+version will fix this.
+
+---
+
+## When you have rewritten all four
+
+```bash
+uv run python scripts/check_paper_consistency.py   # 7,500-word ceiling, retractions, tautologies
+uv run python scripts/check_paper_claims.py        # 63 claims against the reports
+```
+
+Both must pass. If the word count fails, move text to an appendix. If a retraction fires, the
+checker prints which phrasing came back and why it was withdrawn — read the reason before deciding
+it is a false positive, because every one of those entries exists because the claim was published
+and then found to be wrong.
