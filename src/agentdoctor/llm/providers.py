@@ -4,6 +4,10 @@ Both return the same `ProviderResponse`, so `client.py` has one code path, and b
 two exceptions so retry logic does not care which provider failed.
 
 API keys are read from the environment and never logged (06 §7.5).
+
+**DEC-100:** because these are the only two places that talk to an API, they are also where the
+spend freeze is enforced. Every client constructor below calls `spend_freeze.enforce` first, so no
+paid call can be made before the configured date whatever the budget guard would allow.
 """
 
 from __future__ import annotations
@@ -13,6 +17,7 @@ import os
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from agentdoctor.llm import spend_freeze
 from agentdoctor.logging_setup import get_logger
 
 log = get_logger("llm.providers")
@@ -181,6 +186,10 @@ class GroqProvider:
     _client: Any = None
 
     def client(self) -> Any:
+        # DEC-100: checked before the key and before the SDK import, so a frozen session cannot
+        # construct a client at all. A cached client from before the freeze is impossible here —
+        # providers are built per process and this is the only assignment to `_client`.
+        spend_freeze.enforce("groq")
         if self._client is None:
             key = os.environ.get("GROQ_API_KEY")
             if not key:
@@ -355,7 +364,13 @@ def field_of(obj: Any, name: str) -> Any:
 
 
 def anthropic_client(api_key: str | None = None) -> Any:
-    """Build an `anthropic.Anthropic` client. The key comes from the environment (06 §7.5)."""
+    """Build an `anthropic.Anthropic` client. The key comes from the environment (06 §7.5).
+
+    DEC-100: the spend freeze is checked **before** the key, so a frozen session reports the freeze
+    rather than a missing-key error it would be misleading to debug. Every Anthropic path in the
+    project — `AnthropicProvider` and the whole Batch API — goes through this function.
+    """
+    spend_freeze.enforce("anthropic")
     key = api_key or os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise MissingApiKey("ANTHROPIC_API_KEY is not set; put it in .env (never in git)")

@@ -90,6 +90,34 @@ roles:
       # separately and why its smoke test decides whether it runs at all.
       thinking_disabled: false
 
+# THE SPEND FREEZE (DEC-100, 27 Dec 2026). A DATE below which no paid call happens at all.
+#
+# This is not the $20 cap and does not replace it. `BudgetGuard` answers "how much is left"; on
+# 27 Dec 2026 the answer is $8.19, so every cap in this file would wave a call through today.
+# Rehman has no budget until 11 January 2027, which is a question about WHEN, and nothing in the
+# project could express it until now.
+#
+# `src/agentdoctor/llm/spend_freeze.py` enforces it at the one place a paid call can begin: the
+# construction of a provider SDK client (`GroqProvider.client`, `providers.anthropic_client`, which
+# the Batch API path also uses, and `scripts/groq_tier_probe.py`). Cache replays are deliberately
+# NOT blocked - they are served before any provider is touched, exactly as the budget guard allows.
+#
+# THE ONLY WAY TO LIFT IT EARLY IS TO EDIT `until` BELOW AND COMMIT THAT CHANGE. There is no
+# environment variable and no command-line flag, on purpose: an early thaw should leave a commit
+# with a name and a date on it. Deleting this whole block also lifts it - a missing block means no
+# freeze - and that is the documented way to end it once the date has passed.
+#
+# The freeze lifts ON `until`, not after it: 11 Jan 2027 is the first day a call may be made.
+spend_freeze:
+  until: 2027-01-11
+  providers:
+    - groq
+    - anthropic
+  decision: DEC-100
+  reason: >-
+    Rehman has no API budget until 11 January 2027, and RQ3's paid runs are Groq-only from that
+    date (DEC-101).
+
 # Models that must never be called: retired for new users (DEC-046), or dropped by DEC-064.
 forbidden:
   - gemini-2.5-pro

@@ -58,7 +58,13 @@ def probe() -> dict[str, str]:
     """One live call. Returns the rate-limit headers; raises if the key is missing."""
     from dotenv import load_dotenv
 
+    from agentdoctor.llm import spend_freeze
     from agentdoctor.paths import REPO_ROOT
+
+    # DEC-100. This script builds its own Groq client rather than going through `GroqProvider`, so
+    # the freeze has to be checked here too — it is the one paid call in the project that does not
+    # pass through `providers.GroqProvider.client`.
+    spend_freeze.enforce("groq")
 
     load_dotenv(REPO_ROOT / ".env", override=False)
     if not os.environ.get("GROQ_API_KEY"):

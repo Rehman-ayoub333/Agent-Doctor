@@ -102,6 +102,33 @@ schtasks /Delete /TN "AgentDoctor A1 daily" /F
    * **Settings → Run task as soon as possible after a scheduled start is missed** — tick it, so a
      day the machine was off is caught up rather than lost.
 
+### Turning the daily task off (DEC-100)
+
+**There is no AgentDoctor scheduled task on this laptop.** Checked on 27 December 2026 with the
+command below: `Get-ScheduledTask` lists nothing matching *AgentDoctor*, *run_a1* or
+*Agent_Detector* at any task path, so **nothing is calling the API on a timer and nothing had to be
+switched off.** It is written down because the answer "none exists" is only useful if the way it
+was checked is repeatable.
+
+Check for one — this is read-only and needs no Administrator rights:
+
+```powershell
+Get-ScheduledTask | Where-Object { $_.TaskName -match 'AgentDoctor|run_a1' -or $_.Actions.Execute -match 'Agent_Detector|run_a1' } | Select-Object TaskName, TaskPath, State
+```
+
+If that prints a row, turn it off. **Disable** keeps the task and its settings; **Delete** removes
+it. Either one stops the calls, and both need an **Administrator** PowerShell:
+
+```powershell
+Disable-ScheduledTask -TaskName "AgentDoctor A1 daily"     # stops it, keeps the definition
+schtasks /Delete /TN "AgentDoctor A1 daily" /F             # removes it entirely
+```
+
+Re-run the `Get-ScheduledTask` line afterwards: a disabled task still appears, with `State` reading
+`Disabled` rather than `Ready`. **A task that fires while the spend freeze is on costs nothing** —
+`spend_freeze.enforce` refuses the call before a client is built — but the run will end in an error
+in `logs\a1_daily.log`, and a nightly error nobody expects is worth not having.
+
 ### If a run does nothing
 
 * `logs\a1_daily.log` is the first place to look.

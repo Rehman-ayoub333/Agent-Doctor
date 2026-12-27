@@ -202,12 +202,19 @@ class BudgetGuard:
 
 
 def format_budget_report(spend: Spend, cap: float, *, by_purpose: bool = True) -> str:
+    # Imported here rather than at module scope: `spend_freeze` imports `BudgetExceeded` from this
+    # module, so a top-level import either way round would be a cycle.
+    from agentdoctor.llm import spend_freeze
+
     lines: list[str] = []
     lines.append("=== BUDGET ===")
     lines.append(f"paid       : ${spend.paid_usd:.4f} of ${cap:.2f} cap")
     lines.append(f"remaining  : ${max(0.0, cap - spend.paid_usd):.4f}")
     lines.append(f"list price : ${spend.list_usd:.4f}  (reported cost, DEC-014)")
     lines.append(f"calls      : {spend.n_calls}")
+    # DEC-100. Printed next to "remaining" on purpose: the headroom figure above is exactly the
+    # thing that would otherwise read as permission to spend.
+    lines.append(spend_freeze.status_line())
 
     if by_purpose and spend.by_purpose:
         lines.append("")
