@@ -99,6 +99,24 @@
 - 📄 **The paper gains one sentence in the limitations and one appendix table** — `draft.md` §10 and
   `submission.md` Appendix O. Main text **7,498 of 7,500**; `check_paper_claims` still **63 of 63**.
 
+- 📋 **TASK 2 — the error analysis is 31 runs, not 34, and seven categories.** The three removed are
+  the ones where **the cheap model named the accepted rewriter step** — `humaneval_macnet_0001`,
+  `humaneval_macnet_0015`, `bigcodebench_macnet_0145` — verified against the field rather than taken
+  on trust: they are exactly the sheet rows whose cheap step is the accepted alternate. Asking two
+  people *why the model was wrong* on a run where it was arguably right is asking the wrong
+  question.
+- 🔒 **The roster is now enforced exactly**, in both places: `compare_error_analysis.py` requires
+  **exactly those 31 ids in both sheets** — not "at least 31" and not "the same set as each other" —
+  and **names any of the three by name** if a re-export puts it back, and
+  `export_umair_error_analysis.py` skips them too. **Only seven categories** are allowed —
+  `no_answer`, `cut_off`, `format_rule`, `missing_check`, `later_symptom`, `different_mistake`,
+  `other` — and **`other` must carry a note**.
+- 🔬 **The analysis is EXPLORATORY and the DEC says why**, on the advisor's own account: the seven
+  categories were written **after** reading the cheap model's explanations and **before** any run was
+  labelled, so the category set was shaped by the data it is used on. **No number from it may be
+  reported as confirmatory.** The sheets are still **blank**, nothing here fills a category in, and
+  `data/exports/AgentDoctor_Labelling_Page.html` was not touched.
+
 ## 3-old. Status as of 28 Dec 2026 (thirteenth session)
 
 ### 28 Dec (thirteenth session) — THE FREEZE IS GREEN ON A CLONE, AND THE PAPER HAS RELATED WORK AND REFERENCES
