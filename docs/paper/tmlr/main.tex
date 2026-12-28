@@ -62,15 +62,15 @@ A December 2026 gating study --- \textit{"When Should the Judge Be Asked? Gating
 
 \section{Related work}
 
-Every claim here is \textbf{the cited paper's own}, re-checked at its source on 28 December 2026 and not re-run by us. \textbf{Appendix G.2} gives each figure with its paper and marks what we could not confirm.
+Every claim here is \textbf{the cited paper's own}, re-checked at its source on 28 December 2026 and not re-run by us. \textbf{Appendix G.2} gives each figure with its paper and marks the unconfirmed.
 
 \textbf{Benchmarks bound the task.} Who\&When \citep{zhang2025whowhen} defined it --- 184 naturally occurring failed runs labelled with the guilty agent and the decisive step, on which its own best method finds the agent 53.5\% of the time and the exact step 14.2\%. Who\&When Pro \citep{liu2026whowhenpro} scales to 12,326 runs built by replaying a successful run and injecting a fault, reaching up to 73.9\% step accuracy on the text subset; that is the planted-error family our policy is calibrated on. TraceElephant \citep{chen2026traceelephant} adds full execution traces, reporting up to 76.5\% better attribution than partial observation, and MAST \citep{cemri2025mast} classifies failure \textit{types} instead of localising a step. Three further benchmarks bound what any method can reach: TRAIL \citep{deshpande2025trail}; LongRCA Bench \citep{zhang2026longrca}, whose authors state their comparisons do not hold under matched cost; and MP-Bench \citep{in2026mpbench}, where only 16.2\% of failing steps were chosen by all three of three expert annotators --- a ceiling on every exact-step number here, ours included. A survey of 55 papers \citep{wang2026trajsurvey} puts step-level accuracy on Who\&When at 25\% to 52\%.
 
 \textbf{LLM-based attribution buys accuracy with calls.} CHIEF \citep{wang2026chief}, Adaptive Influence Graphs \citep{bakish2026influence}, FALAT \citep{rafi2026falat} and FAMAS \citep{ge2025famas} read or re-execute a trajectory with a strong model and report accuracy without a cost--accuracy trade-off. \textbf{TRIAGE \citep{wang2026triage} is the nearest of them to our question and is still a different question: it cascades \textit{stages} --- suspicion scoring, structural impact, then simulated replay of the top-ranked steps --- with one model doing the judging throughout. It does not choose between a cheap model and a strong model, which is the decision this paper studies.}
 
-\textbf{Light scorers} are our step scorer's own family: AgenTracer \citep{zhang2026agentracer}, StepFinder \citep{zhu2026stepfinder}, AFANet \citep{li2026afanet}, ReCast \citep{jin2026recast} and MASPrism \citep{liu2026masprism}. ReCast reports a figure above our scorer, which is why the scorer appears here as a free component rather than as a result. Two audits are requirements rather than background --- position rules score close to published methods \citep{naagarajan2026structural}, and injected faults leave a surface cue a TF-IDF classifier reads 95--100\% of the time in some frameworks \citep{xu2026auditing}.
+\textbf{Light scorers} are our step scorer's own family: AgenTracer \citep{zhang2026agentracer}, StepFinder \citep{zhu2026stepfinder}, AFANet \citep{li2026afanet}, ReCast \citep{jin2026recast} and MASPrism \citep{liu2026masprism}. ReCast reports a figure above our scorer, which is why the scorer appears here as a free component rather than as a result. Two audits are requirements rather than background: position rules score close to published methods \citep{naagarajan2026structural}, and injected faults leave a cue a TF-IDF classifier reads 95--100\% of the time in some frameworks \citep{xu2026auditing}.
 
-\textbf{Cost-aware attribution, and routing.} DuoTrace \citep{zhang2026duotrace}, CoLFA \citep{luo2026colfa} and ModCue \citep{peng2026modcue} report token or Cost-of-Pass figures, each at one operating point, never a curve. Routing between models is established outside this task --- FrugalGPT \citep{chen2023frugalgpt}, RouteLLM \citep{ong2025routellm} and TACIT-Switch \citep{lei2026tacitswitch} --- and \citep{pishehvar2026escalation} sets out the controls a routing study needs, which \S4 follows. The closest work to this paper \citep{nair2026judgegate} gates one judge on a rule score, and reaches three places we expected to reach first (\S1.2, Appendix G.1).
+\textbf{Cost-aware attribution, and routing.} DuoTrace \citep{zhang2026duotrace}, CoLFA \citep{luo2026colfa} and ModCue \citep{peng2026modcue} report token or Cost-of-Pass figures at one operating point, never a curve. Routing between models is established outside this task --- FrugalGPT \citep{chen2023frugalgpt}, RouteLLM \citep{ong2025routellm}, TACIT-Switch \citep{lei2026tacitswitch} --- and \citep{pishehvar2026escalation} sets out the controls a routing study needs, which \S4 follows. The closest work \citep{nair2026judgegate} gates one judge on a rule score, and reaches three places we expected to reach first (\S1.2, Appendix G.1).
 
 \section{Method}
 
@@ -90,7 +90,7 @@ Both arms receive the \textbf{same prompt}, so the comparison is between models 
 
 \subsection{The two models}
 
-\textbf{Cheap:} \texttt{openai/gpt-oss-20b}, on a provider free tier for most of the study, so the cheap arm ran \textbf{one day's quota at a time} behind a resume-safe runner that stops \textit{before} a call it cannot pay for. Three seeds. \textbf{Strong:} \texttt{claude-sonnet-5-5} on a batch API at half the token price, one seed; \textbf{thinking cannot be disabled on this model}, so the closest available setting is adaptive thinking at low effort (Appendix H). An invalid JSON reply gets exactly one repair retry; a second failure is an abstention and is \textbf{counted as wrong}. An arm is usable only below a 5\% invalid-plus-abstain rate; the cheap arm reached 1.0\% on the calibration set.
+\textbf{Cheap:} \texttt{openai/gpt-oss-20b}, on a provider free tier for most of the study, so the cheap arm ran \textbf{one day's quota at a time} (Appendix H). Three seeds. \textbf{Strong:} \texttt{claude-sonnet-5-5} on a batch API at half the token price, one seed; \textbf{thinking cannot be disabled on this model}, so the closest available setting is adaptive thinking at low effort (Appendix H). An invalid JSON reply gets exactly one repair retry; a second failure is an abstention and is \textbf{counted as wrong}. An arm is usable only below a 5\% invalid-plus-abstain rate; the cheap arm reached 1.0\% on the calibration set.
 
 \subsection{Escalation policy}
 
@@ -106,17 +106,17 @@ Four reference policies bracket the result, as \citep{pishehvar2026escalation} r
 
 \subsection{Cost ledger}
 
-Every API call is logged with provider, model, purpose, run, seed, token counts, list price, billed amount, free-tier flag, latency and status. \textbf{Reported cost is tokens $\times$ list price regardless of what was billed}, because the cheap arm's free tier bills zero and a curve drawn against zero would make routing look free; the cheap arm therefore looks more expensive than it was, never less. A hard \textbf{USD 20 cap} is enforced in code with per-purpose sub-caps, and a call that would breach one is refused before it is sent.
+Every API call is logged with provider, model, purpose, run, seed, token counts, list price, billed amount, free-tier flag, latency and status. \textbf{Reported cost is tokens $\times$ list price regardless of what was billed}: the cheap arm's free tier bills zero and a curve drawn against zero would make routing look free, so the cheap arm looks more expensive than it was, never less. A hard \textbf{USD 20 cap} is enforced in code with per-purpose sub-caps, and a call that would breach one is refused before it is sent.
 
 \section{Experimental setup}
 
-\textbf{Metrics.} The primary metric is \textbf{step-exact accuracy}: the predicted step equals the labelled step. Secondary metrics are agent accuracy, step accuracy within $\pm$1, recall@k, mean reciprocal rank, abstention rate, dollars per run and escalation rate. Intervals are a \textbf{percentile bootstrap resampling runs} (10,000 resamples, seed 42); paired comparisons use an exact \textbf{McNemar} test with \textbf{Holm} correction over a family declared in advance. \textbf{Appendix H} covers the unit of analysis and unresolvable labels.
+\textbf{Metrics.} The primary metric is \textbf{step-exact accuracy}: the predicted step equals the labelled step. Secondary ones are agent accuracy, step accuracy within $\pm$1, recall@k, mean reciprocal rank, abstention rate, dollars per run and escalation rate. Intervals are a \textbf{percentile bootstrap resampling runs} (10,000 resamples, seed 42); paired comparisons use an exact \textbf{McNemar} test with \textbf{Holm} correction over a family declared in advance. \textbf{Appendix H} covers the unit of analysis and unresolvable labels.
 
 \textbf{Pre-specified non-inferiority test.} Fixed before any test data was seen: the policy is non-inferior to always-strong if the lower bound of the 95\% interval on the accuracy difference is above \textbf{$-$5 points}, at \textbf{no more than 50\%} of always-strong's cost. At n = 184 only differences of roughly 6--11 points are detectable, which is why the margin, the test and the correction were fixed in advance and \textbf{unit-tested on synthetic data before any test result existed}.
 
 \textbf{Baselines, including four cue controls} required by the two audits \citep{naagarajan2026structural,xu2026auditing}: position rules, a seeded random ordering, a length-only ablation, a TF-IDF step classifier, a text-free ablation and a label-leak detector, plus both models on both views --- where the \textbf{strong model on the filtered view is the published filtered-diagnosis baseline} \citep{zhang2026duotrace} this work compares against. \textbf{Appendix C.3} lists them, states that every baseline is scored by one code path, and records the one cue detector we \textbf{deliberately did not implement}.
 
-\textbf{Seeds and budget} are as \S3.3 and \S3.5 give them: three cheap seeds, one strong, USD 20 in code.
+\textbf{Seeds and budget}, from \S3.3 and \S3.5: three cheap seeds, one strong, USD 20 in code.
 
 \section{Results}
 
@@ -138,9 +138,9 @@ Validation split: 915 runs, 840 of them leak-free (\S5.2). Every row is reported
 
 \subsection{A label leak in the training benchmark (validation and train)}
 
-The literal string \texttt{'is\_injected': True} appears in the step text both the scorer and the LLM arms are shown: in two frameworks a step's content is a serialised per-agent turn list still carrying the injection harness's flags. It affects \textbf{420 of 4,376 training runs (9.6\%)}, \textbf{75 of 915 validation runs (8.2\%)} and \textbf{102 of the 943-run injected-fault test pool (10.8\%)}, and in \textbf{100\%} of those runs the first flagged step \textbf{is} the labelled step.
+The literal string \texttt{'is\_injected': True} appears in the step text both the scorer and the LLM arms are shown: in two frameworks a step's content is a serialised turn list still carrying the injection harness's flags. It affects \textbf{420 of 4,376 training runs (9.6\%)}, \textbf{75 of 915 validation runs (8.2\%)} and \textbf{102 of the 943-run injected-fault test pool (10.8\%)}, and in \textbf{100\%} of those runs the first flagged step \textbf{is} the labelled step.
 
-\textbf{Both test sets, and the calibration set, carry zero flagged runs --- by construction rather than by luck}, and \textbf{no headline test number here can be contaminated by it}. A detector that greps for one fixed string is a perfect oracle on that slice, worth \textbf{+8.2 points over the position prior} on validation; \textbf{that figure measures the oracle, not inflation in our numbers}, since \S5.1's leak-free column answers the inflation question directly and the answer is none. We \textbf{do not strip the flag}, and a second, weaker leak of the same family is known and \textbf{not} covered by it (\S7, limitation 4). \textbf{Appendix D} has the per-split table, the mechanism, and why the flag is left in place.
+\textbf{Both test sets, and the calibration set, carry zero flagged runs --- by construction rather than by luck}, so \textbf{no headline test number here can be contaminated by it}. A grep for one fixed string is a perfect oracle on that slice, worth \textbf{+8.2 points over the position prior} on validation; \textbf{that figure measures the oracle, not inflation in our numbers}, since \S5.1's leak-free column answers the inflation question directly and the answer is none. We \textbf{do not strip the flag}, and a second, weaker leak of the same family is known and \textbf{not} covered by it (\S7, limitation 4). \textbf{Appendix D} has the per-split table, the mechanism, and why the flag is left in place.
 
 \subsection{The escalation result on both test sets (frozen policy applied)}
 
@@ -181,7 +181,7 @@ oracle & 91.7\% [86.7, 95.8] at 24\% & 41.8\% [34.8, 49.5] at 77\% \\
 
 \subsection{Trimmed versus untrimmed}
 
-A trimmed prompt is a different question, so every metric is reported both ways. Out of domain \textbf{9 of 184 runs (4.9\%)} are trimmed and \textbf{not one of them is answered correctly}; in domain no run is trimmed. \textbf{This rules out the convenient assumption that trimming is harmless.} Appendix B.3 carries both intervals and what nine runs can and cannot support.
+A trimmed prompt is a different question, so every metric is reported both ways. Out of domain \textbf{9 of 184 runs (4.9\%)} are trimmed and \textbf{not one of them is answered correctly}; in domain no run is trimmed. \textbf{This rules out the convenient assumption that trimming is harmless.} Appendix B.3 has both intervals and what nine runs support.
 
 \subsection{A third dataset of real errors}
 
@@ -263,7 +263,7 @@ Two further results read \textbf{no label at all} and are post-hoc like the rest
 
 \textbf{1b. A third of the out-of-domain set was unanswerable by any of our systems, and we did not know that when we designed the comparison.} The always-strong baseline every non-inferiority test is measured against is capped at roughly 65.7\% there (\S6.6). We report the set as it stands rather than restricting to the answerable subset, because choosing a subset after seeing results is what pre-specification exists to prevent --- but a reader comparing our numbers with a system that reads whole logs is not comparing like with like. \textbf{A pipeline that filters before diagnosing should report this visibility rate as a matter of course, and we did not plan to.}
 
-\textbf{2. Injected faults, not natural ones, in the training data}, and nothing trained on replayed-and-injected failures is guaranteed to transfer to failures that happen on their own. \textbf{We tested the nearest available remedy and it did not work}, and  \textbf{it also does not separate the fault's origin from the corpus}, because the outside corpus we trained on is itself majority-planted. \textbf{The limitation therefore stands, unresolved}, and the closest published matched-pair work injects \textit{both} members of its pairs, so it varies fault position rather than origin. Appendix M.1 has the figures.
+\textbf{2. Injected faults, not natural ones, in the training data}, and nothing trained on replayed-and-injected failures is guaranteed to transfer to failures that happen on their own. \textbf{We tested the nearest available remedy and it did not work}, and  \textbf{it also does not separate the fault's origin from the corpus}, because the outside corpus we trained on is itself majority-planted. \textbf{The limitation therefore stands, unresolved}, and the closest published matched-pair work injects \textit{both} members of its pairs, so it varies fault position rather than origin. Appendix M.1 has the figures. \textbf{It also accepts a second step where we score one, on 9 of Test B's 120 runs: counting either lifts the cheap arm 2.5 points and leaves the router, the criterion and every verdict unchanged (Appendix O).}
 
 \textbf{3. A label leak, and what it does and does not do.} It did \textbf{not} inflate our scorer's recall (\S5.2). But \textbf{the LLM arms see the marker too}, so a validation-split arm answer on an affected run may be a read rather than a diagnosis; and \textbf{the residual risk is in training, not evaluation} --- both models were \textit{fitted} on data containing the marker, and refitting on a leak-free split is the natural follow-up and is not done here.
 
@@ -546,7 +546,7 @@ A December 2026 gating study --- \textit{"When Should the Judge Be Asked? Gating
 
 \textbf{As reported by the authors; not re-run by us.} Every figure is the cited paper's own claim. Subset labels are the authors'. A blank cell means the paper does not report that number, not that it is zero. \textbf{This is not a leaderboard our numbers can be inserted into}: the methods use different models, prompts, subsets and settings.
 
-\textbf{Every figure was checked against its paper on 28 December 2026}, which this table reports per row. Until that day the figures were quoted here anonymously and from one literature review, and they are now named and sourced. \texttt{\checkmark{} abstract} = found in the paper's own abstract; \texttt{\checkmark{} full text} = found in the arXiv HTML full text; \textbf{\texttt{not verified}} = we could not find it in either, and it is marked rather than dropped so a reader knows which of our quotations rest on a source we could open and which do not. \textbf{Where a figure moved between arXiv versions, both are given} --- that happened once, and it is the reason \citep{wang2026chief} is cited at a pinned version.
+\textbf{Every figure was checked against its paper}, which this table reports per row: \texttt{\checkmark{} abstract} = found in the paper's own abstract, \texttt{\checkmark{} full text} = found in the arXiv HTML full text, \texttt{\checkmark{} PDF} = found in the published PDF. Until 28 December 2026 these figures were quoted anonymously and from one literature review; they are now named and sourced, and \textbf{nothing in this table is unverified}. \textbf{Where a figure moved between arXiv versions, both are given} --- that happened once, and it is the reason \citep{wang2026chief} is cited at a pinned version.
 
 \textit{AG = algorithm-generated subset, HC = hand-crafted subset, of the natural-failure benchmark \citep{zhang2025whowhen}.}
 
@@ -561,7 +561,7 @@ Ref & Method & What its authors report & Cost reported? & Checked \\
 \citep{bakish2026influence} & Adaptive Influence Graphs & 55.2\% step / 71.2\% agent on AG with Opus-5; notes it costs more than reading the raw log & \textbf{no} token or dollar figures & \checkmark{} full text \\
 \citep{rafi2026falat} & FALAT & 46.0\% step on AG, 29.1\% on HC & not in the main text & \checkmark{} abstract \\
 \citep{ge2025famas} & FAMAS & 29.35\% step overall; requires re-running the system & no & \checkmark{} full text \\
-\citep{wang2026triage} & TRIAGE & \textbf{73.9\% top-5 against 42.4\% top-1} on Who\&When; 93.2\% top-10 against 56.8\% top-1 on multi-error TRAIL & yes --- and \textbf{the figures we quote for it are \texttt{not verified}}: \textasciitilde{}\$0.09 per trace, \$15.53 for 178 traces, replay calls cut by more than 80\%, and Kimi K2.5 as the model are \textbf{in none of the abstract we can read}, and the paper is behind a PDF we did not parse & top-K accuracies \checkmark{} abstract; \textbf{cost figures not verified} \\
+\citep{wang2026triage} & TRIAGE & \textbf{73.9\% top-5 against 42.4\% top-1} on Who\&When with Kimi K2.5; 93.2\% top-10 against 56.8\% top-1 on multi-error TRAIL & \textbf{yes} --- its Table 18 is an \textit{estimated} cost decomposition totalling \textbf{$\approx$\$15.53 for n = 178}, and its \S4.3 states that the gate cuts replay from 34--42 calls per trace to 6, \textbf{"a >80\% reduction"}.  \textbf{The $\approx$\$0.09 per trace is our own division of \$15.53 by 178, not a figure the paper states} & top-K \checkmark{} abstract; cost \checkmark{} \textbf{PDF, Table 18 and \S4.3} \\
 \citep{zhu2026stepfinder} & StepFinder & 29.63\% AG / 22.99\% HC, at 0.61 s per run & runtime, not money & \checkmark{} full text \\
 \citep{jin2026recast} & ReCast & 45.4\% Hit@1 on AG; \textbf{91.4\% on the injected-fault benchmark \citep{liu2026whowhenpro}} & no & \checkmark{} full text \\
 \citep{liu2026masprism} & MASPrism & top-1 on HC from 20.68\% to 27.59\% over its best baseline, at 6.69$\times$ the speed & speed, not money & \checkmark{} full text \\
@@ -606,6 +606,8 @@ Read in full on 27 December 2026, after the literature review this paper's relat
 \textbf{The unit of analysis is the run}: every metric is computed per run and averaged over runs, because a run is the unit of the research question, and the bootstrap resamples runs for the same reason. \textbf{A run whose label cannot be resolved to a step is counted as wrong for every system}, so no method can profit from it (both moved from \S4 on 28 Dec 2026, unchanged).
 
 Python 3.12, pinned dependencies, CPU only, no GPU. Every result is produced by a recorded command; the baseline tables and the headroom table run offline and cost nothing. The prompt and its few-shot file are frozen and hash-checked; the freeze covers the generation settings as well as the text --- cheap model maximum output 2000 tokens, strong model 1600, low thinking effort, 8 retries, one JSON repair, a 120-second backoff ceiling, the 7,500-token prompt cap and the 0.10 filter width. It is enforced three independent ways: the arm runner re-hashes every frozen file \textbf{before spending anything}; the test suite repeats the hashes independently of the manifest, so editing a prompt \textit{and} updating the manifest still fails; and the policy freeze additionally hashes both calibration artefacts, so the threshold is re-derivable from bytes a reader can check.
+
+\textbf{The cheap arm's day-at-a-time running} (moved from \S3.3 on 29 Dec 2026, unchanged): a resume-safe runner stops \textit{before} a call it cannot pay for.
 
 \textbf{Two settings of the strong model, stated because neither is what we specified} (moved from \S3.3 on 28 Dec 2026, unchanged). Thinking cannot be disabled on \texttt{claude-sonnet-5-5}, so the setting closest to our specification is \textbf{adaptive thinking at low effort}; and the sampling temperature is recorded in configuration but \textbf{deliberately not sent}, because the model rejects a non-default value.
 
@@ -833,6 +835,34 @@ The cheap arm alone is right on \textbf{60 of 280} runs and the strong arm on \t
 \end{enumerate}
 
 \textbf{What was not done, and why.} A side comparison with a larger model on the calibration set was planned and \textbf{stopped at its spending cap}: its measured output was 560 tokens a run against roughly 152 for the same schema on our strong model, because that model's reasoning cannot be switched off and is billed as output. The projection exceeded the cap, the pre-specified rule was to stop and report rather than shrink the sample, and that is what happened. \textbf{No accuracy figure for it exists or is quoted anywhere.}
+
+\section{Two accepted steps in the injected-fault benchmark (post-hoc)}
+
+\textbf{109 runs of one framework family in the injected-fault benchmark \citep{liu2026whowhenpro} carry a ground-truth field naming a second correct step}, which our parser has always ignored and which we found on 29 December 2026. The injected content sits at a \textbf{critic} step --- the one our label points at --- and the behaviour it causes surfaces at the \textbf{rewriter} step immediately after it; the field says either is a correct attribution. The affected counts are 9 of Test B's 120 runs, 4 of the 100 calibration runs, 15 of 915 validation runs and 74 of 4,376 training runs. \textbf{The natural-failure test set carries none}, so nothing in this paper's negative half can move for this reason.
+
+\textbf{This is a sensitivity analysis and not a re-scoring. The single-step figures stay the result.} Nothing was refitted, retrained or re-called: every number below is recomputed from predictions already paid for, with the frozen policy, threshold and coefficients unchanged.
+
+\begin{center}
+\small
+\begin{tabular}{lll}
+\toprule
+Test B (seed 0, n = 120) & single step (the result) & either step (sensitivity) \\
+\midrule
+cheap arm (A3), filtered view & 75.8 [68.3, 83.3] & 78.3 [70.8, 85.8] \\
+strong arm (A4), filtered view & 79.2 [71.7, 85.8] & 79.2 [71.7, 85.8] \\
+\textbf{frozen router (cascade, $\tau$ = 0.80)} & \textbf{90.0 [84.2, 95.0]} & \textbf{90.0 [84.2, 95.0]} \\
+matched random control, same rate & 76.7 [72.5, 80.8] & 78.6 [75.0, 82.5] \\
+escalation rate \textperiodcentered{} cost as \% of always-strong & 25\% \textperiodcentered{} 38.1\% & 25\% \textperiodcentered{} 38.1\% \\
+difference from always-strong & +10.8 [+5.0, +16.7] & +10.8 [+5.0, +16.7] \\
+difference from the random control & +13.3 points & +11.4 points \\
+\textbf{pre-specified criterion} & \textbf{PASS} & \textbf{PASS} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Calibration set: the cheap arm moves 75.0 $\rightarrow$ 77.0 and the strong arm does not move from 82.0. Validation scorer recall is unchanged at both k: \textbf{84.6 [82.2, 86.9]} at k = 1 and \textbf{97.0 [95.8, 98.1]} at k = 3, because the scorer already ranks the critic step where it ranks it at all. \textbf{The router's own accuracy cannot move here:} 8 of Test B's 9 affected runs were escalated by the frozen policy, so the answer it returns on them is the strong model's, and the strong model named the critic step on every one. What moves is the \textbf{cheap} arm, by 3 runs.
+
+ \textbf{The limit of this analysis, which is also why it is not the headline.} The field pairs each step with a \textbf{failure mode} --- critic with \texttt{R.1}/\texttt{R.2}, rewriter with \texttt{C.3} --- and states that the canonical (critic, \texttt{C.3}) pairing \textit{alone} is not accepted, which is exactly the pairing our label records. \textbf{We score the step and never the mode.} So accepting either step is more generous than the benchmark's own rule in one direction: a critic-step answer counts here whatever mode it names, and the main result already credits it. Scoring the mode would need a mode prediction from every arm, which these runs do not carry. \texttt{reports/label\_alternates.md} has the full analysis, the refusals the script makes when the trajectory is not the shape this rule assumes, and the per-split counts.
 
 \bibliographystyle{tmlr}
 \bibliography{references}
