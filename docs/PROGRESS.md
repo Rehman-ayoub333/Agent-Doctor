@@ -63,7 +63,32 @@
 
 > Dates, model names and prices inside `03`, `04`, `06` are from 6 Nov. Where they differ, `decisions.md` wins (DEC-045…070). `03`, `04`, `06`, `07` and `08` were synced to DEC-064…070 on 14 Dec, each changed line citing its DEC.
 
-## 3. Current status (28 Dec 2026, twelfth session)
+## 3. Current status (28 Dec 2026, thirteenth session)
+
+### 28 Dec (thirteenth session) — THE FREEZE IS GREEN ON A CLONE, AND THE PAPER HAS RELATED WORK AND REFERENCES
+
+- 🔧 **TASK 1 — DEC-104: the two CRLF hashes are corrected, and the tag was not moved.**
+  `configs/frozen.yaml`'s `policy:` block now records the sha256 of the **LF** bytes for
+  `reports/escalation_calibration.md` (**12,646**, `e78dd8665ccd`) and
+  `escalation_thresholds.json` (**5,496**, `18265bdd0aed`), **recomputed from the git blobs at the
+  tag `policy-freeze-v1`** (`ba1d2d7e59bc`, `f42710200fa7`) rather than retyped — and both match
+  the advisor's values to the character. The blob at the tag **is** the blob at `HEAD`, so no
+  artefact was rewritten. Only `sha256`, `bytes` and `short` changed; the superseded CRLF values
+  are kept in DEC-104 and in a comment in the file. **τ = 0.8000 and every figure derived from it
+  are unchanged**: 12,840 − 12,646 = 194 and 5,696 − 5,496 = 200, one byte per line.
+- ✅ **Proved on a fresh clone at `C:\ad-fz`:** `agentdoctor freeze` went from **six violations to
+  four**, and the two hash errors are gone. **The four that remain are the git-ignored `models/`
+  artefacts**, which a clone cannot have and which the message already names as not-yet-built.
+  `tests/test_freeze.py` passes there (the scorer tests skip, having no artefacts).
+- 🔒 **Two new tests pin the invariant.** Every **committed** frozen text file must have no CRLF on
+  disk and its recorded `sha256`/`bytes` must be those of its LF form; and the recorded hash must
+  equal the hash of the bytes at `HEAD`. **Both fail when the old values are put back** — checked
+  by putting them back.
+- ⚠️ **One honest remainder, not fixed and not hidden:** `models/scorer_lgbm_v1.txt` is **also**
+  hashed from CRLF bytes, because LightGBM writes it that way on Windows. It is **git-ignored**, so
+  `.gitattributes` never governs it and no clone can disagree about it — but a Linux rebuild would
+  be red. The LF test is scoped to tracked files for that reason and says so. Changing a frozen
+  `models:` hash is outside DEC-104.
 
 ### 28 Dec (twelfth session) — THE BIBLIOGRAPHY WAS WRONG IN 23 OF 32 PLACES, AND A FRESH CLONE TRIPS OVER FOUR THINGS
 
