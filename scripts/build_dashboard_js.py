@@ -137,6 +137,48 @@ PATCHES: tuple[tuple[str | None, str, str, str], ...] = (
         "Ctrl+K must not offer a page that is not built — 05b §5, 'never show an empty page'",
     ),
     (
+        None,
+        "let RUNS=[],DESK=[],cur=0,O=null,oh=-1;",
+        "let RUNS=[],DESK=[],cur=0,O=null,oh=-1;let META=null;",
+        "META carries what Python computed for the page as a whole, and has to be declared "
+        "beside RUNS and DESK rather than in the additions at the end: the room's before/after "
+        "ring reads it, and that code runs while the file is being evaluated",
+    ),
+    (
+        None,
+        "if(h==='researchdesk'){h='room';src='desk'}",
+        "if(h==='researchdesk'){h='room';if(Array.isArray(DESK)&&DESK.length)src='desk'}",
+        "the #researchdesk deep link must not select a source with no data behind it — with an "
+        "empty desk.json the room opened on `DESK[dq].q` and threw",
+    ),
+    (
+        "room",
+        "$('ans').textContent=d.a;$('gold').textContent=d.c;",
+        "$('ans').textContent=d.a==null?'not stored':d.a;"
+        "$('gold').textContent=d.c==null?'not stored in the ledger':d.c;shelf(d);",
+        "the gold answer was never written beside a ResearchDesk run, so the field says so "
+        "instead of being blank, and the paragraph shelf is hidden when there are no paragraphs "
+        "rather than drawn empty — 05b §7 'Missing data is named' and §4 'never a chart that "
+        "shows no real data'",
+    ),
+    (
+        "room",
+        "const FX=[[41/120,'On 24 December only 41 of 120 runs searched the paragraphs. "
+        "The rest answered from memory. The ten runs above are from this day.'],"
+        "[174/178,'On 25 December 174 of 178 usable runs read a paragraph before answering.']];",
+        "let FX=[[0,'Counting the sittings...'],[0,'Counting the sittings...']];"
+        "const fxFromMeta=()=>{const DS=META&&META.desk_search;if(!DS)return;"
+        "FX=[[DS.before.total?DS.before.searched/DS.before.total:0,"
+        "`Before the fix: ${DS.before.searched} of ${DS.before.total} sittings asked for a "
+        "paragraph. The rest answered from memory.`],"
+        "[DS.after.total?DS.after.searched/DS.after.total:0,"
+        "`After the fix: ${DS.after.searched} of ${DS.after.total} sittings read a paragraph "
+        "before answering. The runs above are from this day.`]]};",
+        "the before/after ring was two hard-coded ratios; both are now counted from the ledger "
+        "the same way reports/researchdesk_search_audit.md counted them, so the page cannot "
+        "drift from the report",
+    ),
+    (
         "router",
         "const GT=[",
         "const GT=window.__GT||[",
@@ -180,10 +222,18 @@ document.querySelectorAll('#logsw').forEach(el=>{el.onclick=e=>{const b=e.target
    An empty desk.json means the pills stay hidden rather than offering a source that is not there,
    and 05b 7's "Missing data is named" is honoured by saying what could not be rebuilt, in the
    place the rebuilt thing would have been. */
-function deskReady(){const ok=Array.isArray(DESK)&&DESK.length>0,p=$('src'),g=$('deskgap');
+function deskReady(){if(typeof fxFromMeta==='function'){fxFromMeta();if(typeof fx==='function')fx()}
+  const ok=Array.isArray(DESK)&&DESK.length>0,p=$('src'),g=$('deskgap');
   if(p)p.hidden=!ok;if(!ok&&src==='desk')src='run';
   const gaps=(META&&META.desk_gaps)||[];
   if(g){g.hidden=!gaps.length;g.innerHTML=gaps.map(t=>`<p>${esc(t)}</p>`).join('')}}
+
+/* 05b 4 forbids "a chart that shows no real data". The paragraph shelf has no data at all when
+   the corpus was never written to the ledger, so the header, the cards and the "click any
+   paragraph" hint are hidden rather than drawn empty. The gap note above them says why. */
+function shelf(d){const has=Array.isArray(d.p)&&d.p.length>0;
+  const x=$('deskx');if(!x)return;
+  [x.firstElementChild,$('cards'),$('peek')].forEach(e=>{if(e)e.hidden=!has})}
 
 /* 05b 9 asks for at least 30 frames per second. OFF unless the address carries `?fps=1`, so it
    draws nothing and registers nothing when it is not asked for.

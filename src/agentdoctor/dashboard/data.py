@@ -513,9 +513,18 @@ def write_static_data(
     runs = payload.pop("runs")
     _assert_no_closed_labels(runs, set_name)
 
+    if desk is None:
+        from agentdoctor.dashboard import researchdesk_source
+
+        with open_read_only(db_path) as conn:
+            desk, payload["desk_gaps"] = researchdesk_source.build(conn)
+            payload["desk_search"] = researchdesk_source.search_rate(conn)
+    else:
+        payload["desk_gaps"] = []
+
     directory.mkdir(parents=True, exist_ok=True)
     _write_json(directory / "runs.json", runs)
-    _write_json(directory / "desk.json", desk if desk is not None else [])
+    _write_json(directory / "desk.json", desk)
     _write_json(directory / "meta.json", payload)
     log.info(
         "wrote %d runs to %s", len(runs), (directory / "runs.json").as_posix()

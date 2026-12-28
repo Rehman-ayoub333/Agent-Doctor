@@ -290,6 +290,103 @@ def test_the_files_actually_written_carry_no_closed_label(tmp_path: Path) -> Non
     assert (tmp_path / "desk.json").exists()
 
 
+# ------------------------------------------- the ResearchDesk source (05b §5.2)
+
+
+def _desk_conn() -> sqlite3.Connection:
+    """Two ResearchDesk sittings of one question, one before the search fix and one after."""
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute(
+        "CREATE TABLE llm_calls (run_id TEXT, purpose TEXT, status TEXT, created_at TEXT,"
+        " response_json TEXT, input_tokens INT, output_tokens INT, list_price_usd REAL)"
+    )
+    rows = [
+        # 24 Dec: answered from memory, never asked for a paragraph.
+        ("rd-q1-0", "2026-12-24T10:00:00Z", "1. Who directed it?"),
+        ("rd-q1-0", "2026-12-24T10:00:01Z", "FOUND: It was directed by someone."),
+        ("rd-q1-0", "2026-12-24T10:00:02Z", "ANSWER: Someone"),
+        # 25 Dec: read a paragraph first.
+        ("rd-q1-0", "2026-12-25T10:00:00Z", "1. Who directed it?"),
+        ("rd-q1-0", "2026-12-25T10:00:01Z", "READ: The Film"),
+        ("rd-q1-0", "2026-12-25T10:00:02Z", "FOUND: [The Film] Directed by Ada Lovelace."),
+        ("rd-q1-0", "2026-12-25T10:00:03Z", "ANSWER: Ada Lovelace"),
+    ]
+    for run_id, when, text in rows:
+        conn.execute(
+            "INSERT INTO llm_calls VALUES (?,'researchdesk','ok',?,?,10,10,0.0001)",
+            (run_id, when, text),
+        )
+    conn.commit()
+    return conn
+
+
+def test_the_room_reads_the_agent_from_fixed_text_rules_not_from_a_model() -> None:
+    """05b §5.2: "Actions come from fixed text rules, never from a model." """
+    from agentdoctor.dashboard import researchdesk_source as rd
+
+    entries, gaps = rd.build(_desk_conn())
+    assert len(entries) == 1
+    steps = entries[0]["s"]
+    assert [s["a"] for s in steps] == [
+        "Planner",
+        "Researcher",
+        "Researcher",
+        "Verifier-Writer",
+    ]
+    assert [s["k"] for s in steps] == ["say", "ask", "say", "say"]
+    # The latest sitting is the one shown, so the room shows the app as it now stands.
+    assert entries[0]["day"] == "2026-12-25"
+    assert entries[0]["a"] == "Ada Lovelace"
+
+
+def test_what_the_ledger_never_held_is_named_and_never_invented() -> None:
+    """05b §7: "Missing data is named." The question, the corpus and the gold answer are not
+    in `llm_calls`, so they come back empty with a sentence each — not filled in from elsewhere."""
+    from agentdoctor.dashboard import researchdesk_source as rd
+
+    entries, gaps = rd.build(_desk_conn())
+    assert entries[0]["p"] == []
+    assert entries[0]["c"] is None
+    assert "not stored" in entries[0]["q"]
+    assert any("question" in g for g in gaps)
+    assert any("paragraph" in g for g in gaps)
+    assert any("correct answer" in g for g in gaps)
+
+
+def test_the_before_and_after_counts_are_counted_not_carried() -> None:
+    """The room's ring was two hard-coded ratios; both are now counted from the ledger."""
+    from agentdoctor.dashboard import researchdesk_source as rd
+
+    counts = rd.search_rate(_desk_conn())
+    assert counts["before"] == {"searched": 0, "total": 1}
+    assert counts["after"] == {"searched": 1, "total": 1}
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "const fxFromMeta=()=>{const DS=META&&META.desk_search;" in js
+    assert "41/120" not in js and "174/178" not in js
+
+
+def test_an_empty_desk_hides_the_source_rather_than_offering_it() -> None:
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function deskReady()" in js
+    assert "if(Array.isArray(DESK)&&DESK.length)src='desk'" in js
+    assert "function shelf(d)" in js
+
+
+@needs_db
+def test_the_real_ledger_rebuilds_ten_questions_with_real_steps() -> None:
+    from agentdoctor.dashboard import researchdesk_source as rd
+
+    with data_mod.open_read_only() as conn:
+        entries, gaps = rd.build(conn)
+    assert len(entries) == rd.N_QUESTIONS
+    assert gaps
+    assert all(entry["s"] for entry in entries)
+    assert all(entry["p"] == [] and entry["c"] is None for entry in entries)
+    # Every step's text came out of the ledger, so none of them is a placeholder.
+    assert all(step["t"].strip() for entry in entries for step in entry["s"])
+
+
 # ------------------------------------------- reuse: the page really is the prototype's
 
 
