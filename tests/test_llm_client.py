@@ -813,3 +813,22 @@ def test_a_tpm_413_recovers_on_the_retry(conn: sqlite3.Connection) -> None:
         "SELECT status, response_json FROM llm_calls WHERE status = 'error_413'"
     ).fetchone()
     assert "tokens per minute" in failed["response_json"]
+
+
+def test_budget_does_not_create_a_database(tmp_path, capsys) -> None:
+    """28 Dec 2026: on a fresh clone `agentdoctor budget` left a 90 KB empty database behind.
+
+    Reporting spend is a read. The empty file looks like the real one, which is worse than no
+    file at all — and `open_db` defaults to `create=True`, so it happened silently.
+    """
+    from agentdoctor.llm.budget import print_budget_report
+
+    missing = tmp_path / "there_is_no_database.db"
+    spend = print_budget_report(db_path=missing)
+
+    assert not missing.exists(), "budget created a database"
+    assert spend.n_calls == 0 and spend.paid_usd == 0.0
+    out = capsys.readouterr().out
+    assert "There is no database at" in out
+    assert "This command did NOT create one." in out
+    assert "agentdoctor data build" in out

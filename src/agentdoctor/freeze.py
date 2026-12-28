@@ -130,11 +130,45 @@ def verify(
             target = root / relative
             report.checked.append(relative)
             if not target.is_file():
-                report.violations.append(f"{relative} is frozen but missing from the repository")
+                # A fresh clone has no `models/`: the scorer artefacts are git-ignored on
+                # purpose (6.7 MB of binary), so "missing" there means "not built yet" and not
+                # "someone removed it". Saying which it is costs one sentence and saves the next
+                # person an hour.
+                extra = (
+                    "  This file is git-ignored, so a fresh clone does not have it. Build it "
+                    "with `uv run agentdoctor scorer run`, which does not spend anything."
+                    if relative.startswith("models/")
+                    else ""
+                )
+                report.violations.append(
+                    f"{relative} is frozen but missing from this checkout.{extra}"
+                )
                 continue
             actual = sha256_of(target)
             expected = str(entry.get("sha256", ""))
             if actual != expected:
+                # LINE ENDINGS BEFORE TAMPERING. If the only difference is CRLF against LF the
+                # content is identical, and saying "this has changed since the freeze" with a
+                # paragraph about restoring the tagged version is both wrong and alarming. The
+                # check is explicit rather than left to the reader to work out from a byte count.
+                raw = target.read_bytes()
+                as_lf = raw.replace(b"\r\n", b"\n")
+                as_crlf = as_lf.replace(b"\n", b"\r\n")
+                same_text = expected in (
+                    hashlib.sha256(as_lf).hexdigest(),
+                    hashlib.sha256(as_crlf).hexdigest(),
+                )
+                if same_text:
+                    report.violations.append(
+                        f"{relative}: LINE ENDINGS ONLY. The content is identical to the frozen "
+                        f"version; only CRLF against LF differs, so no result has moved. "
+                        f"Expected sha256 {expected[:12]}... ({entry.get('bytes', '?')} bytes), "
+                        f"found {actual[:12]}... ({target.stat().st_size} bytes). "
+                        f".gitattributes pins LF, so a fresh clone gets LF and this hash was "
+                        f"recorded from a CRLF copy. THE FROZEN HASH IS THE THING THAT IS WRONG, "
+                        f"and correcting it needs a dated decision rather than a quiet edit."
+                    )
+                    continue
                 report.violations.append(
                     # Plain ASCII on purpose: this message is read on a console that may not be
                     # UTF-8, and a mangled character in a failure message costs trust exactly when

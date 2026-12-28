@@ -237,10 +237,29 @@ def format_budget_report(spend: Spend, cap: float, *, by_purpose: bool = True) -
 
 
 def print_budget_report(*, db_path: Path | None = None, by_purpose: bool = True) -> Spend:
-    """`agentdoctor budget`."""
+    """`agentdoctor budget`.
+
+    **It does not create a database.** Reporting spend is a read, and on a fresh clone this used
+    to leave a 90 KB empty `data/agentdoctor.db` behind — a file that looks like the real one and
+    is not. A clone with no database has spent nothing, which is a thing this can say without
+    opening anything.
+    """
     from agentdoctor.data import db
 
-    with db.open_db(db_path) as conn:
+    path = Path(db_path) if db_path else db.DB_PATH
+    if not path.exists():
+        print(format_budget_report(Spend(), budget_usd(), by_purpose=by_purpose))
+        print()
+        print(
+            f"There is no database at {path}, so nothing has been spent in this checkout.\n"
+            "`data/agentdoctor.db` is git-ignored: it is built locally by\n"
+            "  uv run agentdoctor data download\n"
+            "  uv run agentdoctor data build\n"
+            "This command did NOT create one."
+        )
+        return Spend()
+
+    with db.open_db(path, create=False) as conn:
         spend = read_spend(conn)
     print(format_budget_report(spend, budget_usd(), by_purpose=by_purpose))
     return spend

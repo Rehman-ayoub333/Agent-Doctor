@@ -172,13 +172,29 @@ cp .env.example .env         # then paste your keys into .env
 uv run agentdoctor keys      # set / missing / placeholder, never the value
 uv run pytest                # live API tests are skipped by default
 uv run ruff check .
-uv run agentdoctor freeze    # verify the prompt freeze; non-zero on a violation
 uv run agentdoctor budget    # spend so far, by purpose and by model
 uv run agentdoctor arms run --arm A1 --set promptdev --dry-run   # project, call nothing
 ```
 
-Commands that read the database need `agentdoctor data download` and `agentdoctor data build`
-first. Every free command: [`docs/METHOD.md`](docs/METHOD.md).
+**⚠️ Windows: clone somewhere short, like `C:\dev\Agent-Doctor`.** A deep path breaks
+scikit-learn's compiled extensions, and the failure does not say so — 43 tests fail with
+`KeyError: '__reduce_cython__'` and `No module named ..._middle_term_computer`. Measured on
+28 December 2026: the same commit passes 1,276 tests at `C:\ad-fresh\Agent-Doctor` and fails at a
+114-character path. Nothing in this repository can detect it for you.
+
+**What a fresh clone can and cannot do.** `data/agentdoctor.db` is git-ignored and about 400 MB,
+so it is **not** in the clone. Without it: the **tests, `ruff`, the reports, the paper and every
+`--dry-run`** all work, which is most of the repository. The **dashboard and anything that reads
+runs** do not; they say what is missing and stop, rather than failing in a way you have to debug.
+To build the database: `uv run agentdoctor data download` then `uv run agentdoctor data build`.
+
+⚠️ **`uv run agentdoctor freeze` reports two violations on a fresh clone, and both are expected.**
+The four `models/` artefacts are git-ignored (6.7 MB of binary) and are built by
+`agentdoctor scorer run`; and two `reports/` files differ from their frozen hash **by line endings
+only** — the content is identical, and the command says so in those words. See
+[`reports/fresh_install_2026-12-28.md`](reports/fresh_install_2026-12-28.md).
+
+Every free command: [`docs/METHOD.md`](docs/METHOD.md).
 
 ## Cost control
 

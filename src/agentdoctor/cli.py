@@ -12,6 +12,7 @@ import sys
 from collections.abc import Sequence
 
 from agentdoctor import __version__
+from agentdoctor.dashboard.data import DashboardDataError
 from agentdoctor.logging_setup import setup_logging
 
 
@@ -919,6 +920,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     except NotImplementedYet as exc:
         print(f"not implemented yet: {exc}", file=sys.stderr)
         return 3
+    except DashboardDataError as exc:
+        # A missing database is the normal state of a fresh clone, not a bug in the program.
+        # Its message already says what to run; wrapping it in a traceback made it look like a
+        # crash, which is what a person without the data saw first.
+        print(f"{exc}", file=sys.stderr)
+        return 4
 
 
 if __name__ == "__main__":

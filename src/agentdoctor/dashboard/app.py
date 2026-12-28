@@ -56,11 +56,17 @@ def main() -> None:
         meta = data_mod.write_static_data()
     except data_mod.DashboardDataError as exc:
         # Named, not swallowed, and not redirected past. 05b §7: "Missing data is named."
+        #
+        # The exception's own message already names the file and says what to run, so it is shown
+        # on its own rather than followed by the same advice in different words — which is what a
+        # fresh clone saw on 28 December, and reads as though two things went wrong.
         st.html(
-            "<div class='boot'><p>The dashboard could not read the database.</p>"
+            "<div class='boot'>"
+            "<p><strong>The dashboard has no data to show.</strong></p>"
             f"<p>{_escape(str(exc))}</p>"
-            "<p>Run <code>uv run agentdoctor data build</code> first. The dashboard never "
-            "creates a database, because creating one would mean opening it for writing.</p></div>"
+            "<p>The database is git-ignored, so a fresh clone does not have one. Everything "
+            "else in the repository — the tests, the reports, the paper — works without it.</p>"
+            "</div>"
         )
         return
 

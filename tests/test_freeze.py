@@ -171,7 +171,51 @@ def test_a_missing_prompt_is_a_violation(sandbox: Path) -> None:
     report = freeze.verify(
         sandbox / "configs/frozen.yaml", repo_root=sandbox, check_settings=False
     )
-    assert any("missing from the repository" in v for v in report.violations)
+    assert any("is frozen but missing from this checkout" in v for v in report.violations)
+    # A PROMPT is committed, so "missing" there really is a violation and must not pick up the
+    # git-ignored hint that `models/` artefacts get (28 Dec: a fresh clone has no models/, and
+    # saying so there is help; saying it about a prompt would excuse a real violation).
+    missing = next(v for v in report.violations if "missing from this checkout" in v)
+    assert "git-ignored" not in missing
+
+
+def test_a_line_ending_difference_is_not_reported_as_tampering(sandbox: Path) -> None:
+    """28 Dec 2026: `freeze` was red on every fresh clone and said the policy had been changed.
+
+    `.gitattributes` pins LF, two frozen hashes were recorded from CRLF copies, and a clone
+    therefore failed with a paragraph about restoring the tagged version. The content was
+    identical. A hash mismatch that is only CRLF against LF must say so — and must still be a
+    violation, because the recorded hash is genuinely wrong and somebody has to fix it.
+    """
+    target = sandbox / "prompts/diagnoser_v0.md"
+    text = target.read_bytes()
+    assert b"\r\n" not in text, "the fixture should be LF, as .gitattributes requires"
+    target.write_bytes(text.replace(b"\n", b"\r\n"))
+
+    report = freeze.verify(
+        sandbox / "configs/frozen.yaml", repo_root=sandbox, check_settings=False
+    )
+    assert not report.ok, "a wrong recorded hash is still a violation"
+    message = next(v for v in report.violations if "diagnoser_v0" in v)
+    assert "LINE ENDINGS ONLY" in message
+    assert "content is identical" in message
+    assert "no result has moved" in message
+    # ...and it must NOT say the things the tampering message says.
+    assert "Restore the tagged version" not in message
+
+
+def test_a_real_content_change_is_still_reported_as_one(sandbox: Path) -> None:
+    """The line-ending branch must not swallow an actual edit."""
+    target = sandbox / "prompts/diagnoser_v0.md"
+    target.write_text(
+        target.read_text(encoding="utf-8") + "\nan extra line\n", encoding="utf-8"
+    )
+    report = freeze.verify(
+        sandbox / "configs/frozen.yaml", repo_root=sandbox, check_settings=False
+    )
+    message = next(v for v in report.violations if "diagnoser_v0" in v)
+    assert "has changed since the freeze" in message
+    assert "LINE ENDINGS ONLY" not in message
 
 
 def test_a_new_prompt_file_is_a_violation(sandbox: Path) -> None:
