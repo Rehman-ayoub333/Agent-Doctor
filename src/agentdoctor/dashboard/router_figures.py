@@ -22,7 +22,6 @@ frozen point is reported here so the page does not have to hard-code 8.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 from typing import Any
 
 from agentdoctor.paths import REPO_ROOT
