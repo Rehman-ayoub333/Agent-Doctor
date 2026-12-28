@@ -90,6 +90,8 @@
   be red. The LF test is scoped to tracked files for that reason and says so. Changing a frozen
   `models:` hash is outside DEC-104.
 
+## 3-old. Status as of 28 Dec 2026 (twelfth session)
+
 ### 28 Dec (twelfth session) — THE BIBLIOGRAPHY WAS WRONG IN 23 OF 32 PLACES, AND A FRESH CLONE TRIPS OVER FOUR THINGS
 
 - ✏️ **TASK 1 — 05b's "11 of 181" is now "10 of 181".** The spec itself said to recompute it from

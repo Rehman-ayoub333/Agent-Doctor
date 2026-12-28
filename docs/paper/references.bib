@@ -95,9 +95,15 @@
   title     = {From Flat Logs to Dependency Graphs: Hierarchical Failure Attribution for {LLM}
                Multi-Agent Systems},
   year      = {2026},
-  eprint    = {2602.23701},
+  eprint    = {2602.23701v3},
   archivePrefix = {arXiv},
-  note      = {Ref [8]. Preprint (CHIEF)}
+  note      = {Ref [8]. Preprint (CHIEF). THIS ENTRY CITES v3, updated 19 Dec 2026, which is what
+               the arXiv API returns for the bare id and whose title is the one above. The paper
+               was RENAMED: v1 (27 Feb 2026) reads ``From Flat Logs to Causal Graphs: Hierarchical
+               Failure Attribution for LLM-based Multi-Agent Systems''. Both titles were read off
+               the arXiv export API on 28 Dec 2026 (\texttt{id\_list=2602.23701v1} and the bare
+               id). The version is pinned in \texttt{eprint} because the two versions do not share
+               a title, so an unversioned citation names neither}
 }
 
 @misc{bakish2026influence,
@@ -209,20 +215,30 @@
 }
 
 @inproceedings{wang2026triage,
-  author    = {Wang, Xingyu},
+  author    = {Wang, Xizhi},
   title     = {{TRIAGE}: Severity-Ranked Multi-Agent Failure Attribution},
-  booktitle = {Proceedings of the 2026 Conference of the Asia-Pacific Chapter of the Association
-               for Computational Linguistics and the International Joint Conference on Natural
-               Language Processing (Short Papers)},
-  pages     = {376--397},
+  booktitle = {Proceedings of the 15th International Joint Conference on Natural Language
+               Processing and the 5th Conference of the {A}sia-Pacific Chapter of the
+               {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)},
+  editor    = {Zhang, Yue and Xu, Ruifeng and Purwarianti, Ayu and Rong, Tong and Suzuki, Jun},
+  month     = nov,
   year      = {2026},
-  note      = {Ref [19]. Peer reviewed, ACL Anthology. NOT VERIFIED on 28 Dec 2026: the
-               anthology's AACL 2026 index (16 volumes, 781 papers) and its search both
-               returned nothing for this title, and no anthology ID is recorded here to
-               fetch directly. Every other entry in this file was checked against the
-               arXiv API or its anthology page; this one was not, and the paper is cited
-               in the draft only for "TRIAGE cuts replay calls by more than 80%". Find
-               its anthology ID before submission}
+  address   = {Hengqin, China},
+  publisher = {Association for Computational Linguistics},
+  pages     = {6331--6352},
+  isbn      = {979-8-89176-439-2},
+  url       = {https://aclanthology.org/2026.aacl-long.287/},
+  note      = {Ref [19]. Peer reviewed, ACL Anthology, verified 28 Dec 2026 against
+               \url{https://aclanthology.org/2026.aacl-long.287/}: sole author Xizhi Wang,
+               everything above copied from that page's own BibTeX. THE SHORT-PAPER ID GIVEN TO
+               US DOES NOT EXIST. \texttt{2026.aacl-short.27} returns HTTP 404, and the short
+               volume's index --- ``Proceedings of the 15th International Joint Conference on
+               Natural Language Processing and the 5th Conference of the Asia-Pacific Chapter of
+               the Association for Computational Linguistics (Volume 2: Short Papers)'' --- does
+               not list this paper. So \texttt{2026.aacl-long.287} is not a duplicate of a short
+               version; on the evidence available it is the only page there is, and pages
+               376--397 could not be confirmed anywhere. If a short version is published later,
+               this entry should move to it}
 }
 
 @misc{naagarajan2026structural,

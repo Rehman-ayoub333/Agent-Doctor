@@ -101,3 +101,70 @@ in the Who&When comparison table for 42.4% top-1 / 73.9% top-5 at about $0.09 a 
    call rather than a side effect of a reference sweep.
 2. **[19] TRIAGE** needs its anthology ID or the citation goes.
 3. Nothing in the paper's claims moved, and both checkers are green.
+
+---
+
+## Addition, 28 December 2026 (later the same day)
+
+**Nothing above is rewritten.** Three of its open items were answered by Rehman, and acting on
+them turned up one thing the sweep above could not have found.
+
+### 1. [19] TRIAGE — the author is right, the venue given to us is not
+
+Rehman supplied: sole author **Wang, Xizhi** (not *Xingyu*), anthology ID `2026.aacl-short.27`,
+pages 376–397.
+
+**The author correction is confirmed at the source.** The paper's page gives one author, **Xizhi
+Wang**, so both the surname and the given name above were wrong in the way the rest of the sweep
+was wrong, and *sole author* is right.
+
+🔴 **The short-paper ID does not exist, and the pages could not be confirmed.** Checked on
+28 Dec 2026:
+
+| URL | HTTP |
+|---|---|
+| `https://aclanthology.org/2026.aacl-short.27/` | **404** |
+| `https://aclanthology.org/2026.aacl-short.27.bib` | **404** |
+| `https://aclanthology.org/2026.aacl-long.287/` | **200** |
+| `https://aclanthology.org/volumes/2026.aacl-short/` | **200** |
+
+The short volume — *Proceedings of the 15th International Joint Conference on Natural Language
+Processing and the 5th Conference of the Asia-Pacific Chapter of the Association for Computational
+Linguistics (Volume 2: Short Papers)* — **does not list this paper**, and `short.26`, `short.28`
+and `short.35` are 404 as well, so the short volume simply does not run to 27 resolvable papers.
+
+**So `2026.aacl-long.287` is not a duplicate of a short version; on the evidence available it is
+the only page there is.** It gives: sole author **Xizhi Wang**, *Volume 1: Long Papers*, pages
+**6331–6352**, November 2026, Hengqin, China, ISBN 979-8-89176-439-2. Pages **376–397** appear
+nowhere.
+
+**What was done, and why it is not what was asked.** The entry now cites `2026.aacl-long.287`,
+with the booktitle, editors, month, address, publisher, pages and ISBN copied from that page's
+own BibTeX. Writing `2026.aacl-short.27` and pages 376–397 into the file would have put a 404 and
+an unconfirmable page range into the bibliography, which is the defect this whole report is
+about. **The `NOT VERIFIED` note is gone** — the entry is verified now — and replaced by a note
+that records the 404 and says to move the entry if a short version appears.
+**Rehman: this one needs your confirmation, because it contradicts what you sent.**
+
+### 2. [8] CHIEF — the rename is real, and the entry now pins a version
+
+`arXiv:2602.23701` has been retitled between versions. Both titles read off the export API on
+28 Dec 2026:
+
+| Version | Date | Title |
+|---|---|---|
+| **v1** | 27 Feb 2026 | From Flat Logs to **Causal Graphs**: Hierarchical Failure Attribution for **LLM-based** Multi-Agent Systems |
+| **v3** (latest) | 19 Dec 2026 | From Flat Logs to **Dependency Graphs**: Hierarchical Failure Attribution for **LLM** Multi-Agent Systems |
+
+So the sweep above was right that the paper now says *Dependency Graphs*, and the earlier entry
+was not simply invented — it matched **v1**. The entry cites **v3**, the version the bare
+identifier resolves to and the one whose title it carries, and `eprint` is now `2602.23701v3`:
+the two versions do not share a title, so an unversioned citation names neither. The version and
+both dates are recorded in the entry's own note. **No figure quoted from this paper changed.**
+
+### 3. `reports/proposal/build_proposal.py` line 503 — corrected
+
+Rehman's call, so it is done: *"K. Zhu, M. Tian, B. Li et al."* → **"K. Zhu, Z. Liu, B. Li et
+al."**, confirmed against `arXiv:2509.25370`, whose order is **Kunlun Zhu, Zijia Liu, Bingxuan
+Li**, with Muxin Tian fourth. **That one line and nothing else in that file**; the PDFs were not
+rebuilt.

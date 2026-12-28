@@ -500,7 +500,7 @@ def build(path):
         "X. Wang. TRIAGE: Severity-Ranked Multi-Agent Failure Attribution. Proceedings of the 2026 Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics and the International Joint Conference on Natural Language Processing (Short Papers), 2026. ACL Anthology.",
         "R. A. Naagarajan, S. Streif. Structural Baselines Matter for Agent Failure Detection and Attribution. 2026. arXiv:2610.16661.",
         "T. Xu, J. Gao. Auditing Failure Attribution: Label Predictability and Judge Behavior. 2026. arXiv:2610.17747.",
-        "K. Zhu, M. Tian, B. Li et al. AgentDebug: Where LLM Agents Fail and How They Can Learn From Failures. ICML 2026 Workshop on Failure Modes in Agentic AI, 2026. arXiv:2509.25370.",
+        "K. Zhu, Z. Liu, B. Li et al. AgentDebug: Where LLM Agents Fail and How They Can Learn From Failures. ICML 2026 Workshop on Failure Modes in Agentic AI, 2026. arXiv:2509.25370.",
         "K. Zhu, X. Ye, Z. Han et al. AgentDebugX: An Open-Source Toolkit for Failure Observability, Attribution, and Recovery in LLM Agents. 2026. arXiv:2607.18754.",
         "Z. Luan, X. Zhang, M. Hu, Y. Yang et al. Repair or Resample? Rethinking Failure Debugging in LLM Multi-Agent Systems. 2026. arXiv:2608.25920.",
         "I. Ong, A. Almahairi, V. Wu, W. L. Chiang et al. RouteLLM: Learning to Route LLMs with Preference Data. International Conference on Learning Representations (ICLR), 2025. arXiv:2406.18665.",
