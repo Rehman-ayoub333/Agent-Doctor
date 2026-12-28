@@ -1,0 +1,530 @@
+{
+  "checked_at": "2026-12-28T15:49:31+00:00",
+  "bib_sha256": "8e5c12abff1f431b7a7f42dfbca2d6bd2346cb5ddd77f9af2d285106de25cb2d",
+  "entries": {
+    "zhang2025whowhen": {
+      "source": "arxiv",
+      "source_id": "2505.00212",
+      "url": "http://arxiv.org/abs/2505.00212v3",
+      "title": "Which Agent Causes Task Failures and When? On Automated Failure Attribution of LLM Multi-Agent Systems",
+      "authors": [
+        "Shaokun Zhang",
+        "Ming Yin",
+        "Jieyu Zhang",
+        "Jiale Liu",
+        "Zhiguang Han",
+        "Jingyang Zhang",
+        "Beibin Li",
+        "Chi Wang",
+        "Huazheng Wang",
+        "Yiran Chen",
+        "Qingyun Wu"
+      ],
+      "published": "2025-04-30T23:09:44Z",
+      "updated": "2025-06-02T03:25:55Z"
+    },
+    "liu2026whowhenpro": {
+      "source": "arxiv",
+      "source_id": "2607.09996",
+      "url": "http://arxiv.org/abs/2607.09996v2",
+      "title": "Who&When Pro: Can LLMs Really Attribute Failures in AI Agents?",
+      "authors": [
+        "Jiale Liu",
+        "Huajun Xi",
+        "Shaokun Zhang",
+        "Yifan Zeng",
+        "Tianwei Yue",
+        "Chi Wang",
+        "Jian Kang",
+        "Qingyun Wu",
+        "Huazheng Wang"
+      ],
+      "published": "2026-07-10T21:45:16Z",
+      "updated": "2026-10-09T04:04:24Z"
+    },
+    "chen2026traceelephant": {
+      "source": "anthology",
+      "source_id": "2026.acl-long.912",
+      "url": "https://aclanthology.org/2026.acl-long.912/",
+      "title": "Seeing the Whole Elephant: A Benchmark for Failure Attribution in LLM-based Multi-Agent Systems",
+      "authors": [
+        "Chen, Mengzhuo",
+        "Wang, Junjie",
+        "Mu, Fangwen",
+        "Wang, Yawen",
+        "Liu, Zhe",
+        "Feng, Huanxiang",
+        "Wang, Qing"
+      ],
+      "booktitle": "Proceedings of the 64th Annual Meeting of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)",
+      "pages": "19888--19905"
+    },
+    "cemri2025mast": {
+      "source": "arxiv",
+      "source_id": "2503.13657",
+      "url": "http://arxiv.org/abs/2503.13657v3",
+      "title": "Why Do Multi-Agent LLM Systems Fail?",
+      "authors": [
+        "Mert Cemri",
+        "Melissa Z. Pan",
+        "Shuyi Yang",
+        "Lakshya A. Agrawal",
+        "Bhavya Chopra",
+        "Rishabh Tiwari",
+        "Kurt Keutzer",
+        "Aditya Parameswaran",
+        "Dan Klein",
+        "Kannan Ramchandran",
+        "Matei Zaharia",
+        "Joseph E. Gonzalez",
+        "Ion Stoica"
+      ],
+      "published": "2025-03-17T19:04:38Z",
+      "updated": "2025-10-26T23:25:18Z"
+    },
+    "deshpande2025trail": {
+      "source": "arxiv",
+      "source_id": "2505.08638",
+      "url": "http://arxiv.org/abs/2505.08638v3",
+      "title": "TRAIL: Trace Reasoning and Agentic Issue Localization",
+      "authors": [
+        "Darshan Deshpande",
+        "Varun Gangal",
+        "Hersh Mehta",
+        "Jitin Krishnan",
+        "Anand Kannappan",
+        "Rebecca Qian"
+      ],
+      "published": "2025-05-13T14:55:31Z",
+      "updated": "2025-06-23T21:06:11Z"
+    },
+    "zhang2026longrca": {
+      "source": "arxiv",
+      "source_id": "2608.15242",
+      "url": "http://arxiv.org/abs/2608.15242v4",
+      "title": "LongRCA Bench: Root-Cause Localization in Long-Horizon Agent Trajectories",
+      "authors": [
+        "Yunfei Zhang",
+        "Boyu Feng",
+        "Changhua Pei",
+        "Zexin Wang",
+        "Zhihuang Peng",
+        "Xinlong Liu",
+        "Hengyue Jiang",
+        "Difeng Ma",
+        "Jiayi Zhang",
+        "Yongzhou Yao",
+        "Yanan Zhao",
+        "Fei Sun",
+        "Yintong Huo",
+        "Zhaoyang Liu",
+        "Jingjing Li",
+        "Gaogang Xie",
+        "Dan Pei"
+      ],
+      "published": "2026-08-15T14:06:02Z",
+      "updated": "2026-09-21T07:33:58Z"
+    },
+    "in2026mpbench": {
+      "source": "arxiv",
+      "source_id": "2603.25001",
+      "url": "http://arxiv.org/abs/2603.25001v1",
+      "title": "Rethinking Failure Attribution in Multi-Agent Systems: A Multi-Perspective Benchmark and Evaluation",
+      "authors": [
+        "Yeonjun In",
+        "Mehrab Tanjim",
+        "Jayakumar Subramanian",
+        "Sungchul Kim",
+        "Uttaran Bhattacharya",
+        "Wonjoong Kim",
+        "Sangwu Park",
+        "Somdeb Sarkhel",
+        "Chanyoung Park"
+      ],
+      "published": "2026-03-26T04:02:23Z",
+      "updated": "2026-03-26T04:02:23Z"
+    },
+    "wang2026chief": {
+      "source": "arxiv",
+      "source_id": "2602.23701v3",
+      "url": "http://arxiv.org/abs/2602.23701v3",
+      "title": "From Flat Logs to Dependency Graphs: Hierarchical Failure Attribution for LLM Multi-Agent Systems",
+      "authors": [
+        "Yawen Wang",
+        "Wenjie Wu",
+        "Junjie Wang",
+        "Qing Wang"
+      ],
+      "published": "2026-02-27T06:08:42Z",
+      "updated": "2026-12-19T16:26:16Z"
+    },
+    "bakish2026influence": {
+      "source": "arxiv",
+      "source_id": "2608.24361",
+      "url": "http://arxiv.org/abs/2608.24361v1",
+      "title": "Adaptive Influence Graphs for Failure Attribution in Multi-Agent Systems",
+      "authors": [
+        "Yarden Bakish",
+        "Amir Dudai",
+        "Roy Ganz",
+        "Oren Nuriel",
+        "Elad Ben Avraham",
+        "Mor Shpigel Nacson",
+        "Ron Litman"
+      ],
+      "published": "2026-08-25T10:18:19Z",
+      "updated": "2026-08-25T10:18:19Z"
+    },
+    "rafi2026falat": {
+      "source": "arxiv",
+      "source_id": "2606.00765",
+      "url": "http://arxiv.org/abs/2606.00765v1",
+      "title": "FALAT: Tracing Failures in LLM Agent Trajectories via Dependency-Guided Search",
+      "authors": [
+        "Md Nakhla Rafi",
+        "Md Ahasanuzzaman",
+        "Dong Jae Kim",
+        "Zhijie Wang",
+        "Tse-Hsun Chen"
+      ],
+      "published": "2026-05-30T15:11:35Z",
+      "updated": "2026-05-30T15:11:35Z"
+    },
+    "ge2025famas": {
+      "source": "arxiv",
+      "source_id": "2509.13782",
+      "url": "http://arxiv.org/abs/2509.13782v1",
+      "title": "Who is Introducing the Failure? Automatically Attributing Failures of Multi-Agent Systems via Spectrum Analysis",
+      "authors": [
+        "Yu Ge",
+        "Linna Xie",
+        "Zhong Li",
+        "Yu Pei",
+        "Tian Zhang"
+      ],
+      "published": "2025-09-17T07:50:44Z",
+      "updated": "2025-09-17T07:50:44Z"
+    },
+    "zhang2026agentracer": {
+      "source": "arxiv",
+      "source_id": "2509.03312",
+      "url": "http://arxiv.org/abs/2509.03312v2",
+      "title": "AgenTracer: Who Is Inducing Failure in the LLM Agentic Systems?",
+      "authors": [
+        "Guibin Zhang",
+        "Junhao Wang",
+        "Junjie Chen",
+        "Wangchunshu Zhou",
+        "Kun Wang",
+        "Shuicheng Yan"
+      ],
+      "published": "2025-09-03T13:42:14Z",
+      "updated": "2025-09-04T17:49:20Z"
+    },
+    "zhu2026stepfinder": {
+      "source": "arxiv",
+      "source_id": "2606.03467",
+      "url": "http://arxiv.org/abs/2606.03467v1",
+      "title": "StepFinder: A Temporal Semantic Framework for Failure Attribution in Multi-Agent Systems",
+      "authors": [
+        "Taiyu Zhu",
+        "Yifan Wu",
+        "Weilin Jin",
+        "Ying Li",
+        "Gang Huang"
+      ],
+      "published": "2026-06-02T10:45:49Z",
+      "updated": "2026-06-02T10:45:49Z"
+    },
+    "li2026afanet": {
+      "source": "arxiv",
+      "source_id": "2608.18575",
+      "url": "http://arxiv.org/abs/2608.18575v1",
+      "title": "Beyond LLM-Based Reasoning: Lightweight GNNs for Agent Failure Attribution",
+      "authors": [
+        "Ting-Wei Li",
+        "Yuanchen Bei",
+        "Xiao Lin",
+        "Hanghang Tong"
+      ],
+      "published": "2026-08-19T06:16:09Z",
+      "updated": "2026-08-19T06:16:09Z"
+    },
+    "jin2026recast": {
+      "source": "arxiv",
+      "source_id": "2610.11334",
+      "url": "http://arxiv.org/abs/2610.11334v1",
+      "title": "ReCast: Attribution-Oriented Step Representation Learning for LLM-Based Agent Systems",
+      "authors": [
+        "Weilin Jin",
+        "Mingyu Wang",
+        "Taiyu Zhu",
+        "Ziqi Zhou",
+        "Wenbo Li",
+        "Haoyang Huang",
+        "Nan Duan",
+        "Yifan Wu",
+        "Ying Li",
+        "Zhonghai Wu"
+      ],
+      "published": "2026-10-08T06:31:37Z",
+      "updated": "2026-10-08T06:31:37Z"
+    },
+    "liu2026masprism": {
+      "source": "arxiv",
+      "source_id": "2605.07509",
+      "url": "http://arxiv.org/abs/2605.07509v2",
+      "title": "MASPrism: Lightweight Failure Attribution for Multi-Agent Systems Using Prefill-Stage Signals",
+      "authors": [
+        "Yang Liu",
+        "Hongjiang Feng",
+        "Junsong Pu",
+        "Zhuangbin Chen"
+      ],
+      "published": "2026-05-08T09:40:53Z",
+      "updated": "2026-05-14T05:20:24Z"
+    },
+    "zhang2026duotrace": {
+      "source": "arxiv",
+      "source_id": "2608.29646",
+      "url": "http://arxiv.org/abs/2608.29646v2",
+      "title": "Cascade Failure Attribution for Multi-Agent Systems",
+      "authors": [
+        "Jiayi Zhang",
+        "Zexin Wang",
+        "Degang Sun",
+        "Changhua Pei",
+        "Fei Sun",
+        "Gaogang Xie",
+        "Jingjing Li"
+      ],
+      "published": "2026-08-30T08:17:42Z",
+      "updated": "2026-10-19T03:56:06Z"
+    },
+    "luo2026colfa": {
+      "source": "arxiv",
+      "source_id": "2611.14980",
+      "url": "http://arxiv.org/abs/2611.14980v1",
+      "title": "CoLFA: Collaboration-Guided Lightweight Failure Attribution for LLM-Based Multi-Agent Systems",
+      "authors": [
+        "Yufei Luo",
+        "Yuchen Ling",
+        "Chunrong Fang"
+      ],
+      "published": "2026-11-11T03:38:54Z",
+      "updated": "2026-11-11T03:38:54Z"
+    },
+    "wang2026triage": {
+      "source": "anthology",
+      "source_id": "2026.aacl-long.287",
+      "url": "https://aclanthology.org/2026.aacl-long.287/",
+      "title": "TRIAGE: Severity-Ranked Multi-Agent Failure Attribution",
+      "authors": [
+        "Wang, Xizhi"
+      ],
+      "booktitle": "Proceedings of the 15th International Joint Conference on Natural Language Processing and the 5th Conference of the {A}sia-Pacific Chapter of the {A}ssociation for {C}omputational {L}inguistics (Volume 1: Long Papers)",
+      "pages": "6331--6352"
+    },
+    "naagarajan2026structural": {
+      "source": "arxiv",
+      "source_id": "2610.16661",
+      "url": "http://arxiv.org/abs/2610.16661v1",
+      "title": "Structural Baselines Matter for Agent Failure Detection and Attribution",
+      "authors": [
+        "Ramesh Arvind Naagarajan",
+        "Stefan Streif"
+      ],
+      "published": "2026-10-12T12:13:48Z",
+      "updated": "2026-10-12T12:13:48Z"
+    },
+    "xu2026auditing": {
+      "source": "arxiv",
+      "source_id": "2610.17747",
+      "url": "http://arxiv.org/abs/2610.17747v1",
+      "title": "Auditing Failure Attribution: Label Predictability and Judge Behavior",
+      "authors": [
+        "Tianyang Xu",
+        "Jing Gao"
+      ],
+      "published": "2026-10-13T05:26:33Z",
+      "updated": "2026-10-13T05:26:33Z"
+    },
+    "zhu2026agentdebug": {
+      "source": "arxiv",
+      "source_id": "2509.25370",
+      "url": "http://arxiv.org/abs/2509.25370v1",
+      "title": "Where LLM Agents Fail and How They can Learn From Failures",
+      "authors": [
+        "Kunlun Zhu",
+        "Zijia Liu",
+        "Bingxuan Li",
+        "Muxin Tian",
+        "Yingxuan Yang",
+        "Jiaxun Zhang",
+        "Pengrui Han",
+        "Qipeng Xie",
+        "Fuyang Cui",
+        "Weijia Zhang",
+        "Xiaoteng Ma",
+        "Xiaodong Yu",
+        "Gowtham Ramesh",
+        "Jialian Wu",
+        "Zicheng Liu",
+        "Pan Lu",
+        "James Zou",
+        "Jiaxuan You"
+      ],
+      "published": "2025-09-29T18:20:27Z",
+      "updated": "2025-09-29T18:20:27Z"
+    },
+    "zhu2026agentdebugx": {
+      "source": "arxiv",
+      "source_id": "2607.18754",
+      "url": "http://arxiv.org/abs/2607.18754v1",
+      "title": "AgentDebugX: An Open-Source Toolkit for Failure Observability, Attribution, and Recovery in LLM Agents",
+      "authors": [
+        "Kunlun Zhu",
+        "Xuyan Ye",
+        "Zhiguang Han",
+        "Yuchen Zhao",
+        "Bingxuan Li",
+        "Weijia Zhang",
+        "Muxin Tian",
+        "Xiangru Tang",
+        "Pan Lu",
+        "James Zou",
+        "Jiaxuan You",
+        "Heng Ji"
+      ],
+      "published": "2026-07-21T06:21:13Z",
+      "updated": "2026-07-21T06:21:13Z"
+    },
+    "luan2026repair": {
+      "source": "arxiv",
+      "source_id": "2608.25920",
+      "url": "http://arxiv.org/abs/2608.25920v2",
+      "title": "Repair or Resample? Rethinking Failure Debugging in LLM Multi-Agent Systems",
+      "authors": [
+        "Zhongwen Luan",
+        "Xiaoyu Zhang",
+        "Ming Hu",
+        "Yue Yang",
+        "Jiongchi Yu",
+        "Xiaohong Chen"
+      ],
+      "published": "2026-08-26T15:33:47Z",
+      "updated": "2026-08-29T11:11:17Z"
+    },
+    "ong2025routellm": {
+      "source": "arxiv",
+      "source_id": "2406.18665",
+      "url": "http://arxiv.org/abs/2406.18665v4",
+      "title": "RouteLLM: Learning to Route LLMs with Preference Data",
+      "authors": [
+        "Isaac Ong",
+        "Amjad Almahairi",
+        "Vincent Wu",
+        "Wei-Lin Chiang",
+        "Tianhao Wu",
+        "Joseph E. Gonzalez",
+        "M Waleed Kadous",
+        "Ion Stoica"
+      ],
+      "published": "2024-06-26T18:10:22Z",
+      "updated": "2025-02-23T08:50:33Z"
+    },
+    "chen2023frugalgpt": {
+      "source": "arxiv",
+      "source_id": "2305.05176",
+      "url": "http://arxiv.org/abs/2305.05176v1",
+      "title": "FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance",
+      "authors": [
+        "Lingjiao Chen",
+        "Matei Zaharia",
+        "James Zou"
+      ],
+      "published": "2023-05-09T05:11:02Z",
+      "updated": "2023-05-09T05:11:02Z"
+    },
+    "lei2026tacitswitch": {
+      "source": "arxiv",
+      "source_id": "2608.27911",
+      "url": "http://arxiv.org/abs/2608.27911v3",
+      "title": "TACIT-Switch: Cost-Aware Model Escalation for LLM Agents from Censored Supervision",
+      "authors": [
+        "Ji'an Lei",
+        "Jian Huang"
+      ],
+      "published": "2026-08-28T04:33:11Z",
+      "updated": "2026-12-03T02:53:14Z"
+    },
+    "pishehvar2026escalation": {
+      "source": "arxiv",
+      "source_id": "2610.07354",
+      "url": "http://arxiv.org/abs/2610.07354v1",
+      "title": "Evaluating Escalation Signals for LLM Routing: Targets, Controls, and Five Ways to Fool Yourself",
+      "authors": [
+        "Ramin Pishehvar",
+        "Andrea Morandi",
+        "Mahesh Viswanathan"
+      ],
+      "published": "2026-10-05T20:22:34Z",
+      "updated": "2026-10-05T20:22:34Z"
+    },
+    "nair2026judgegate": {
+      "source": "arxiv",
+      "source_id": "2612.08485",
+      "url": "http://arxiv.org/abs/2612.08485v1",
+      "title": "When Should the Judge Be Asked? Gating LLM Judges in Rule-Based Root-Cause Attribution for Agent Failures",
+      "authors": [
+        "Naveen Babu Narayanan Nair",
+        "Navanith Naveen Babu Nair"
+      ],
+      "published": "2026-12-05T02:07:36Z",
+      "updated": "2026-12-05T02:07:36Z"
+    },
+    "samequestion2026": {
+      "source": "arxiv",
+      "source_id": "2612.30344",
+      "url": "http://arxiv.org/abs/2612.30344v1",
+      "title": "Same Question, Different Fault: Testing Agent Failure Attribution on Matched Traces",
+      "authors": [
+        "Mehmet Murat Huyut"
+      ],
+      "published": "2026-12-18T09:10:41Z",
+      "updated": "2026-12-18T09:10:41Z"
+    },
+    "peng2026modcue": {
+      "source": "arxiv",
+      "source_id": "2612.26013",
+      "url": "http://arxiv.org/abs/2612.26013v1",
+      "title": "ModCue: Model-Based Failure Attribution for LLM-Based Multi-Agent Systems",
+      "authors": [
+        "Ranjun Peng",
+        "Xuan Xie",
+        "Zhijie Wang"
+      ],
+      "published": "2026-12-16T06:56:32Z",
+      "updated": "2026-12-16T06:56:32Z"
+    },
+    "wang2026trajsurvey": {
+      "source": "arxiv",
+      "source_id": "2612.05702",
+      "url": "http://arxiv.org/abs/2612.05702v1",
+      "title": "A Survey for LLM Agent Trajectory Analysis: From Failure Attribution to Enhancement",
+      "authors": [
+        "Junjie Wang",
+        "Yawen Wang",
+        "Mengzhuo Chen",
+        "Xiaofei Xie",
+        "Chunyang Chen",
+        "Fangwen Mu",
+        "Zhe Liu",
+        "Qing Wang"
+      ],
+      "published": "2026-12-03T13:45:26Z",
+      "updated": "2026-12-03T13:45:26Z"
+    }
+  },
+  "unavailable": {}
+}
