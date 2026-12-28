@@ -525,9 +525,15 @@ def write_static_data(
     # 05b §5.3d: the Router page's figures are the report's, parsed out of it rather than copied.
     # A report that cannot be parsed stops the write — the page would otherwise fall back to the
     # prototype's arrays and look right while being unchecked.
-    from agentdoctor.dashboard import router_figures
+    from agentdoctor.dashboard import page_figures, router_figures
 
     payload["gt"] = router_figures.build()
+    # 05b §5.1 and §5.6: the Overview's cards and the Lab's breakdown, from the reports; and the
+    # one figure 05b says in so many words to recompute rather than quote.
+    payload["overview"] = page_figures.overview_sets()
+    payload["worth"] = page_figures.worth_it()
+    with open_read_only(db_path) as conn:
+        payload["scorer_top1"] = page_figures.scorer_top1(conn)
 
     directory.mkdir(parents=True, exist_ok=True)
     _write_json(directory / "runs.json", runs)

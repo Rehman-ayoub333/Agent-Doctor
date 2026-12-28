@@ -36,7 +36,15 @@ SCRIPT_END = "</script></body></html>"
 #: never show an empty page, and TASK 5 of the 28 Dec brief says never to list an unfinished one.
 #: Flipping a name on here turns on its `<main>`, its sidebar link and its script section together,
 #: because any one of them without the others is a crash or a dead link.
-PAGES: tuple[str, ...] = ("room", "diagnosis", "blame", "router")
+PAGES: tuple[str, ...] = (
+    "overview",
+    "room",
+    "runs",
+    "diagnosis",
+    "blame",
+    "router",
+    "lab",
+)
 
 #: Every `/* ... */` section of the prototype's script, in order, with the page it belongs to
 #: (`None` = shared code every page needs). **Order here is the prototype's order**, which the
@@ -152,6 +160,29 @@ PATCHES: tuple[tuple[str | None, str, str, str], ...] = (
         "empty desk.json the room opened on `DESK[dq].q` and threw",
     ),
     (
+        "overview",
+        "const SETS=[",
+        "let SETS=[",
+        "the Overview's three cards come from reports/m4_results.md and "
+        "reports/third_dataset.md through Python (see setsFromMeta below); the prototype's "
+        "arrays, which agree with the reports, stay as the fallback",
+    ),
+    (
+        "lab",
+        "const WG=[",
+        "let WG=[",
+        "the Lab's 'Was it worth it' breakdown is the frozen policy's own, read out of "
+        "reports/third_dataset.md rather than copied into the page",
+    ),
+    (
+        "lab",
+        "if(v==='fan')$('lsay').textContent='Each line is one real run. "
+        "The free scorer’s top suspect was the real mistake in only 11 of 181.';",
+        "if(v==='fan')$('lsay').textContent=fanLine();",
+        "05b §5.6 says to recompute this one from the database rather than quote it, and "
+        "the recomputation does not give 11",
+    ),
+    (
         "blame",
         "if(!h)t='WebSurfer made 33 of the 184 mistakes. The strong model blamed it for only 3 "
         "of those, and blamed the Orchestrator for 28.';",
@@ -241,7 +272,7 @@ document.querySelectorAll('#logsw').forEach(el=>{el.onclick=e=>{const b=e.target
    guards on its own page being built, because PAGES decides which of them exist at all. */
 function metaReady(){applyLog();
   if(typeof fxFromMeta==='function'){fxFromMeta();if(typeof fx==='function')fx()}
-  gtFromMeta();deskReady()}
+  gtFromMeta();setsFromMeta();deskReady()}
 
 /* 05b 5.3d: "All numbers are the stored ones in reports/m4_exploratory.md, sections (d) and (g)."
    Python parses them out of the report; the page draws what it is given. */
@@ -253,6 +284,25 @@ function deskReady(){
   if(p)p.hidden=!ok;if(!ok&&src==='desk')src='run';
   const gaps=(META&&META.desk_gaps)||[];
   if(g){g.hidden=!gaps.length;g.innerHTML=gaps.map(t=>`<p>${esc(t)}</p>`).join('')}}
+
+/* 05b 5.1 and 5.6: the Overview's cards and the Lab's breakdown are the reports' own figures,
+   parsed by Python. Applied once the data has arrived, like the Router's. */
+function setsFromMeta(){if(typeof SETS==='undefined'||!META)return;
+  /* MERGE, not replace: every NUMBER comes from the reports, and the three verdict sentences
+     stay the prototype's wording. They are prose about what the numbers mean, and rewriting
+     them from a table would lose the point each one is making. */
+  if(META.overview&&META.overview.length)
+    SETS=META.overview.map((m,i)=>Object.assign({},SETS[i]||{},m));
+  if(typeof WG!=='undefined'&&META.worth&&META.worth.length)
+    WG=META.worth.map(w=>[w.label,w.n,w.c,w.say]);
+  if(typeof sim==='function'&&page==='overview')sim()}
+
+/* 05b 5.6: "Its top suspect was the real mistake in 11 of 181 runs (RECOMPUTE from the
+   database)." Recomputed - and it does not come to 11. The page says what was counted. */
+function fanLine(){const s=META&&META.scorer_top1;
+  if(!s)return 'Each line is one real run. All of them meet at the real mistake.';
+  return `Each line is one real run. The free scorer’s top suspect was the real mistake in `
+    +`only ${s.hits} of ${s.runs}.`}
 
 /* 05b 5.3c: "Recompute every number." The Blame page's opening sentence is about WebSurfer, and
    it has to be counted from whichever arm the Full log switch is on - the prototype's wording is

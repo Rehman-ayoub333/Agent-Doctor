@@ -290,6 +290,98 @@ def test_the_files_actually_written_carry_no_closed_label(tmp_path: Path) -> Non
     assert (tmp_path / "desk.json").exists()
 
 
+# ------------------------------------------- Overview and Lab (05b §5.1, §5.6)
+
+
+def test_the_overview_cards_are_the_reports_own_numbers() -> None:
+    """05b §5.1: "The real page must use the real per-run results." Parsed, not copied."""
+    from agentdoctor.dashboard import page_figures as pf
+
+    sets = {entry["t"]: entry for entry in pf.overview_sets()}
+    assert set(sets) == {"Planted errors", "Real errors", "New real errors"}
+
+    planted = sets["Planted errors"]
+    assert planted["n"] == 120
+    assert planted["p"]["router"] == [30, 108, 90.0, 0.002216]
+    assert planted["p"]["strong"] == [120, 95, 79.2, 0.005818]
+    assert planted["rnd"] == 76.7
+
+    real = sets["Real errors"]
+    assert real["n"] == 184
+    # 165 and not 166: the sweep's 89.7% rather than the results table's rounded 90%.
+    assert real["p"]["router"] == [165, 62, 33.7, 0.006844]
+    assert real["p"]["strong"] == [184, 66, 35.9, 0.006637]
+
+    third = sets["New real errors"]
+    assert third["n"] == 280
+    assert third["p"]["router"][2:] == [33.9, 0.006651]
+    assert third["p"]["cheap"][2:] == [21.4, 0.000896]
+    assert third["rnd"] == 33.6
+
+
+def test_the_lab_breakdown_sums_to_the_whole_test_set() -> None:
+    """05b §5.6's five bars. The arithmetic is the check: anything missing shows up here.
+
+    "Missed help" is a NOT-escalated category — the strong model would have fixed the run and was
+    never called — so it belongs with the kept answers. Counting it as escalated gave 23 kept
+    where the report's own rows give 28, and 28 is what 05b quotes.
+    """
+    from agentdoctor.dashboard import page_figures as pf
+
+    bars = {entry["label"]: entry["n"] for entry in pf.worth_it()}
+    assert bars["Kept the cheap answer"] == 28
+    assert bars["It fixed the cheap answer"] == 50
+    assert bars["Both models were wrong"] == 149
+    assert bars["The cheap answer was already right"] == 38
+    assert bars["It broke a right answer"] == 15
+    assert sum(bars.values()) == 280
+    # Each bar carries its own sentence, built from the count rather than written beside it.
+    assert all("say" in entry and str(entry["n"]) in entry["say"] for entry in pf.worth_it()
+               if entry["label"] != "Kept the cheap answer")
+
+
+@needs_db
+def test_the_scorer_top1_figure_is_recomputed_and_does_not_reproduce_05bs_number() -> None:
+    """05b §5.6: "Its top suspect was the real mistake in 11 of 181 runs (recompute from the
+    database)."
+
+    Recomputed, and it is **10 of 181**, not 11. The denominator reproduces exactly; the numerator
+    does not. Both `rank = 1` and the maximum score give 10, and `steps.idx`, `step_scores.idx`
+    and `labels.step` are all 1-based and agree, so this is not an off-by-one on our side. The
+    page prints what was counted, and the difference is reported rather than nudged.
+    """
+    from agentdoctor.dashboard import page_figures as pf
+
+    with data_mod.open_read_only() as conn:
+        counted = pf.scorer_top1(conn)
+    assert counted["runs"] == 181
+    assert counted["hits"] == 10
+
+
+def test_the_lab_sentence_is_the_recomputed_one() -> None:
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function fanLine()" in js
+    # The figure must not be in any **drawable string**. It does appear in a comment, which quotes
+    # 05b in order to say that the recomputation disagrees with it — and a test that forbade the
+    # number everywhere would forbid explaining why it is not used. So comments are stripped first.
+    code = re.sub(r"/\*.*?\*/", "", js, flags=re.DOTALL)
+    assert "11 of 181" not in code, "05b's figure was quoted instead of recomputed"
+
+
+def test_every_page_in_the_spec_is_built() -> None:
+    """05b §5 names seven. Upload and Repair are explicitly "added when they work"."""
+    module = generator()
+    assert set(module.PAGES) == {
+        "overview",
+        "room",
+        "runs",
+        "diagnosis",
+        "blame",
+        "router",
+        "lab",
+    }
+
+
 # ------------------------------------------- the Router page (05b §5.3d)
 
 
