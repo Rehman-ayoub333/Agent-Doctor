@@ -96,3 +96,14 @@ src/agentdoctor/dashboard/static/meta.json
 # anything. The space needs no quoting or escaping in a .gitignore - quoting it is what stops the
 # rule matching, which is how the first attempt failed.
 Claude outputs/
+
+# The TMLR style files, fetched by `scripts/build_tmlr.py` from JmlrOrg/tmlr-style-file at the
+# commit pinned in that script. NOT committed: they are somebody else's files under their own
+# licence, and the pinned SHA plus one command reproduces them exactly. `main.tex`,
+# `references.bib` and `figures/` in the same folder ARE committed - they are generated from
+# docs/paper/submission.md, which is ours, and a reviewer should be able to read them here.
+docs/paper/tmlr/tmlr.sty
+docs/paper/tmlr/tmlr.bst
+docs/paper/tmlr/fancyhdr.sty
+docs/paper/tmlr/math_commands.tex
+docs/paper/tmlr/LICENSE

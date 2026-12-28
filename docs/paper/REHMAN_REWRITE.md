@@ -179,7 +179,13 @@ are **not** quoted in §2 itself; if you want them there, read the PDF first.
 uv run python scripts/check_paper_consistency.py   # 7,500-word ceiling, retractions, citations
 uv run python scripts/check_paper_claims.py        # 63 claims against the reports
 uv run python scripts/build_reference_list.py --check   # the list still matches references.bib
+uv run python scripts/build_tmlr.py                     # re-convert to docs/paper/tmlr/ + a zip
 ```
+
+The last one is why the rewrite does not have to be done twice: **the LaTeX is generated from the
+markdown**, so rewriting a section in `submission.md` and running that command produces the TMLR
+sources again. It does **not** build a PDF — there is no LaTeX here — and the zip it writes to
+`data/exports/` is for Overleaf.
 
 Both must pass. If the word count fails, move text to an appendix. If a retraction fires, the
 checker prints which phrasing came back and why it was withdrawn — read the reason before deciding
