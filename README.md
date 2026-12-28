@@ -115,22 +115,25 @@ database and the frozen coefficients, not from the analysis code.
 
 ![Dashboard mock-up: toggles for the kind of errors and for who answers, a flow from the router to 28 kept cheap answers against 252 escalations, and a bar chart of the router beside always-strong, always-cheap and a random pick.](docs/assets/interface_overview.png)
 
-*Interface design prototype. Two of its six pages are built; the other four are not.*
+*Interface design prototype. All seven of its pages are now built.*
 
-**Built (27 December 2026):** **Diagnosis** — the run list with a suspicion curve each, the task,
-"It broke at step *n*", the model's own reason, what the annotators marked, both arms' list prices
-and the router value as a sentence; and the **Agent room**, a 3D room with one desk per agent.
-Both read `data/agentdoctor.db` read-only and show the frozen pipeline's own answers.
+**Built (28 December 2026): Overview, Agent room, Runs, Diagnosis, Blame, Router and Lab** — the
+router sphere, a 3D room with one desk per agent, 184 runs as stars, the per-run diagnosis with
+its router value, who gets the blame, a draggable gate over the τ sweep, and the lab. All read
+`data/agentdoctor.db` **read-only**, and **nothing on any page is a constant copied from a
+report**: the Router's, the Overview's and the Lab's figures are parsed out of `reports/` and a
+test compares them row by row.
 
 ```bash
-uv run agentdoctor dashboard serve     # then open http://127.0.0.1:8765/#diagnosis
+uv sync --group dashboard
+uv run agentdoctor dashboard     # then open http://127.0.0.1:8501/app/static/index.html
 ```
 
-⛔ **The Streamlit host is blocked and that is reported rather than worked around**, as
-`docs/05b_frontend_spec.md` §3 instructs: on Streamlit 1.69.0 the iframe component has a fixed
-pixel height, and `st.html` drops the page's two large scripts. The next step needs a decision,
-not more code — [`reports/dashboard_step1.md`](reports/dashboard_step1.md) §3 has the measurements
-and the three options.
+Streamlit serves the page from its own `static/` folder (DEC-103), which is what settled
+27 December's blocked host: no component, no frame, no double scroll bar. Upload and Repair are
+not built — 05b §5's "added when they work", and Repair needs RQ3, which cannot start before
+11 January 2027. Measurements, the three widths, and the four things still open:
+[`reports/dashboard_step2.md`](reports/dashboard_step2.md).
 
 Specified in [`docs/05b_frontend_spec.md`](docs/05b_frontend_spec.md) and
 [`docs/05_dashboard_design.md`](docs/05_dashboard_design.md).
@@ -145,14 +148,14 @@ Specified in [`docs/05b_frontend_spec.md`](docs/05b_frontend_spec.md) and
 | M4 | Final runs and results | 90% |
 | M5 | Paper draft (due 26 March 2027) | 70% |
 | M6 | RQ3 and ResearchDesk | 30% |
-| M7 | Dashboard | 15% |
+| M7 | Dashboard | 70% |
 | M8 | Final submission | 0% |
 
-**Overall 68.5%; paper track (M1–M5) 91.4%** (DEC-059 rule 3's weights). The third dataset is
+**Overall 74.0%; paper track (M1–M5) 91.4%** (DEC-059 rule 3's weights). The third dataset is
 **finished**, not in flight: its 280 test labels were opened on 25 December 2026 and all three of
-DEC-099's tests are answered. **M7 moves 0% → 15% for two of six pages on real data**, and no
-further: step 1 of the five build steps, with the host unresolved, the 390 px screenshots not yet
-taken and the Agent room's second data source not wired.
+DEC-099's tests are answered. **M7 moves 15% → 70% for all seven pages on real data**, and no
+further: Upload and Repair are not built, the presented frame rate has not been read with the
+window in front, and one of the spec's own figures recomputes differently (10 of 181, not 11).
 [`docs/PROGRESS.md`](docs/PROGRESS.md) is the authoritative status file;
 [`docs/STATUS_HISTORY.md`](docs/STATUS_HISTORY.md) says what each percentage means.
 
@@ -205,7 +208,7 @@ page in `dashboard/web/`; there is no `app/` directory. Every number quoted anyw
 
 | Date | Milestone |
 |---|---|
-| **Now** | **Dashboard (M7)** — Diagnosis and the Agent room are built; the host needs a decision ([`reports/dashboard_step1.md`](reports/dashboard_step1.md)), then Overview and Runs |
+| **Now** | **Dashboard (M7)** — all seven pages are built ([`reports/dashboard_step2.md`](reports/dashboard_step2.md)); Upload next, Repair after RQ3 |
 | **On or after 11 January 2027** | RQ3's paid ResearchDesk runs may begin |
 | 1 February 2027 | Novelty re-check against new publications |
 | 28 February 2027 | **M4 freeze** — results frozen |
