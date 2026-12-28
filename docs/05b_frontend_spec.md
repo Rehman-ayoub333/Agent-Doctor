@@ -108,7 +108,7 @@ Top bar on every page: page title, "?" (what this page shows), "Find a run" (als
 
 ### 5.6 Lab
 Three views behind three buttons, one at a time:
-- **Where the scorer looked:** one line per real run. Each line adds up how much more suspicious than usual the scorer was (z-scores within the run, divided by the square root of the number of steps). All lines meet at the real mistake. Its top suspect was the real mistake in 11 of 181 runs (recompute from the database).
+- **Where the scorer looked:** one line per real run. Each line adds up how much more suspicious than usual the scorer was (z-scores within the run, divided by the square root of the number of steps). All lines meet at the real mistake. Its top suspect was the real mistake in 10 of 181 runs (recomputed from the database on 28 December 2026; the sixth version said 11, which was an error).
 - **Was it worth it:** the 280 new real runs as balls that sort themselves: 28 kept, 149 both wrong, 50 fixed, 38 already right, 15 broken.
 - **All results:** the table.
 

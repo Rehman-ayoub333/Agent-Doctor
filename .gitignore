@@ -90,3 +90,9 @@ desktop.ini
 src/agentdoctor/dashboard/static/runs.json
 src/agentdoctor/dashboard/static/desk.json
 src/agentdoctor/dashboard/static/meta.json
+
+# Rehman's own working folder. It is not part of the repository and must never be committed:
+# it holds whatever he has pasted or exported while working, which is his and may contain
+# anything. The space needs no quoting or escaping in a .gitignore - quoting it is what stops the
+# rule matching, which is how the first attempt failed.
+Claude outputs/
