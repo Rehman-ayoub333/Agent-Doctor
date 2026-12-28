@@ -82,3 +82,11 @@ desktop.ini
 /AgentDoctor_Final_Team_Proposal*.pdf
 /AgentDoctor_Proposal_Presentation_*.pdf
 /AgentDoctor_Proposal_Presentation_*.pptx
+
+# The dashboard's data files (DEC-103). `app.py` writes these into the static folder Streamlit
+# serves. They are a DERIVED VIEW of data/agentdoctor.db, which is itself git-ignored, and they
+# carry run text whose dataset licences (05b s9) do not allow it to be published. Regenerate with
+# `uv run agentdoctor dashboard data`.
+src/agentdoctor/dashboard/static/runs.json
+src/agentdoctor/dashboard/static/desk.json
+src/agentdoctor/dashboard/static/meta.json

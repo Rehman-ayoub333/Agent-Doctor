@@ -1,177 +1,440 @@
-"""Build `src/agentdoctor/dashboard/web/app.js` from the prototype. $0, no API call.
+"""Build the dashboard's `static/app.js` and `static/app.css` from the prototype. $0, no API call.
 
-**Why a generator and not a hand-written file.** `docs/05b_frontend_spec.md` says to reuse the
+**Why a generator and not hand-written files.** `docs/05b_frontend_spec.md` says to reuse the
 prototype's code, and the only way to make "reuse" checkable rather than aspirational is to derive
-the file mechanically from the prototype and record every change as a named patch. So this script
-takes the prototype's inline script, keeps the line ranges the two finished pages need, drops the
-three unfinished pages, and applies **five** explicit patches. `tests/test_dashboard.py` re-runs it
-and fails if the committed `app.js` differs, so the reuse claim cannot silently rot.
+the files mechanically and record every change as a named patch. `tests/test_dashboard.py` re-runs
+this and fails if what is committed differs, so the reuse claim cannot silently rot.
 
-The prototype lives in the git-ignored `data/exports/frontend_prototype/`, so this script cannot run
-on a fresh clone. That is deliberate: the generated `app.js` **is** committed, and the test skips
-when the prototype is absent rather than failing a clone that never had it.
+**Cut by section comment, not by line number** (28 Dec, sixth version). The first version sliced
+fixed line ranges out of the prototype's script; the sixth-version prototype moved every one of
+them, which is the failure mode that was predicted. The script is now split on its own
+`/* name */` section headers, and sections are selected **by name**. A renamed or deleted section
+is an error here rather than a silently wrong slice.
+
+The prototype lives in the git-ignored `data/exports/frontend_prototype/`, so this cannot run on a
+fresh clone. That is deliberate: the generated files **are** committed, and the test skips when the
+prototype is absent rather than failing a clone that never had it.
 
 Run: `uv run python scripts/build_dashboard_js.py`
 """
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 PROTOTYPE = REPO / "data" / "exports" / "frontend_prototype" / "index.html"
-TARGET = REPO / "src" / "agentdoctor" / "dashboard" / "web" / "app.js"
+STATIC = REPO / "src" / "agentdoctor" / "dashboard" / "static"
 
 #: The prototype's inline script, between these two markers.
 SCRIPT_START = "<script>"
 SCRIPT_END = "</script></body></html>"
 
-#: Line ranges of the prototype's script to keep, as (start, end) half-open pairs, with the reason.
-#: Line numbers are of the *script*, not the file. `EXPECTED_HEADERS` pins the section headers
-#: as well, so a reordered prototype fails loudly instead of silently slicing the wrong code.
-KEEP: tuple[tuple[int, int, str], ...] = (
-    (0, 78, "helpers, the `doing` rules, `silk`, `Stage`, and the whole diagnosis block"),
-    (108, 129, "the agent room, including `runSteps` and the ResearchDesk source it shares"),
-    (130, 131, "`hill`, the sparkline the diagnosis run list draws"),
-    (148, 149, "`pickList`, the diagnosis run list itself"),
-    (166, 173, "the page router and the single animation clock"),
+#: **The pages that are built.** A page is in this set only when it draws REAL data; 05b §5 says
+#: never show an empty page, and TASK 5 of the 28 Dec brief says never to list an unfinished one.
+#: Flipping a name on here turns on its `<main>`, its sidebar link and its script section together,
+#: because any one of them without the others is a crash or a dead link.
+PAGES: tuple[str, ...] = ("room", "diagnosis")
+
+#: Every `/* ... */` section of the prototype's script, in order, with the page it belongs to
+#: (`None` = shared code every page needs). **Order here is the prototype's order**, which the
+#: build asserts — a reordered prototype is a reordered dependency graph, and this file must not
+#: paper over that.
+#:
+#: `""` is the unnamed preamble before the first section header: the colour table, the escapes,
+#: the random helper and the font helper, which everything else uses.
+SECTIONS: tuple[tuple[str, str | None, str], ...] = (
+    ("", None, "colours, escaping, the seeded random helper and the font helper"),
+    ("a canvas that keeps its own size and context", None, "`fit`, used by every canvas"),
+    ("what an agent is doing, in plain words, with a drawn sign for it", None, "`doing`"),
+    ("a silk sphere: many soft closed threads that ripple harder when the agent works", None,
+     "`silk`, which is also the no-WebGL fallback for the Agent room"),
+    ("the stage: agents you can drag, messages that fly, a run you can scrub", None,
+     "`Stage`: the time line, the scrubber and the 2D agents"),
+    ("diagnosis", "diagnosis", "the Diagnosis page"),
+    ("overview: the router as a living sphere", "overview", "the Overview page"),
+    ("the agent room", "room", "the Agent room, including the ResearchDesk source"),
+    ("runs: a sky of stars that regroups", "runs", "the Runs page"),
+    ("lab: every run as a line, all joined at the real mistake", "lab", "the Lab page"),
+    ("blame: who made the mistake, and who got blamed", "blame", "the Blame page"),
+    ("router: drag the gate. Every number is from reports/m4_exploratory.md, sections d and g",
+     "router", "the Router page"),
+    ("pages and one clock", None, "the page router, the watched-run badge and the single clock"),
+    ("find anything", None, "Ctrl+K search over runs and pages"),
 )
 
-#: Section headers that must appear at the first line of each kept range, so a prototype whose
-#: sections moved fails here instead of producing a file that is subtly the wrong code.
-EXPECTED_HEADERS: dict[int, str] = {
-    108: "/* the agent room */",
-    129: "/* runs: a sky of stars that regroups */",
-    148: "function pickList()",
-    166: "/* pages and one clock */",
-}
+#: Lines pulled out of a section that is **otherwise left out**, because a built page needs them.
+#: `(section, line prefix, needed by, why)`.
+#:
+#: The prototype groups its code by the page it was written for, not by what depends on it, and
+#: the Diagnosis page's run list is written in the Runs section. Rather than drag the whole Runs
+#: page in — which would define draw functions for markup that is not there — exactly the two
+#: statements are taken, by the name they start with. The prototype writes one statement per line,
+#: which is what makes that safe; the build fails if a prefix matches anything but one line.
+EXTRAS: tuple[tuple[str, str, str, str], ...] = (
+    (
+        "runs: a sky of stars that regroups",
+        "const hill=",
+        "diagnosis",
+        "the sparkline each run shows in the Diagnosis list",
+    ),
+    (
+        "runs: a sky of stars that regroups",
+        "function pickList()",
+        "diagnosis",
+        "the Diagnosis run list itself — 05b §5.3b's 'list of runs on the left'",
+    ),
+)
 
-#: Every difference from the prototype, each with the reason it exists. A patch that does not apply
-#: exactly once is an error, not a warning.
-PATCHES: tuple[tuple[str, str, str], ...] = (
+#: Every difference from the prototype, each with the page it belongs to (`None` = always) and the
+#: reason it exists. A patch whose page is built and which does not then apply **exactly once** is
+#: an error, not a warning: a patch that silently stops matching is how a generated file drifts
+#: back to the prototype's behaviour without anybody noticing.
+PATCHES: tuple[tuple[str | None, str, str, str], ...] = (
     (
-        "const PG=['overview','room','runs','diagnosis','lab'];let page='';",
-        "const PG=['diagnosis','room'];let page='';",
-        "only finished pages exist, so only finished pages are routable",
+        None,
+        "Promise.all(['runs.json','desk.json'].map(f=>fetch(f)"
+        ".then(r=>{if(!r.ok)throw 0;return r.json()}))).then(async([d,k])=>{RUNS=d;DESK=k;",
+        "Promise.all(['runs.json','desk.json','meta.json'].map(f=>fetch(f)"
+        ".then(r=>{if(!r.ok)throw 0;return r.json()}))).then(async([d,k,m])=>{RUNS=d;DESK=k;"
+        "META=m;applyLog();",
+        "a third file carries the page-level figures Python computes, and the arm blocks are "
+        "resolved once before anything draws",
     ),
     (
-        "page=PG.includes(h)?h:'overview';",
-        "page=PG.includes(h)?h:'diagnosis';",
-        "Diagnosis is built first (05b §10), so it is the landing page",
+        None,
+        "cur=Math.max(0,d.findIndex(r=>r.id==='ww_hc_db4fd70a-2d37-40'));",
+        "cur=Math.max(0,d.findIndex(r=>r.id==='ww_hc_db4fd70a-2d37-40'));deskReady();",
+        "the ResearchDesk source is shown only when Python actually wrote its data",
     ),
     (
-        "if(h==='researchdesk'){h='room';src='desk'}",
-        "if(h==='researchdesk')h='room';",
-        "the ResearchDesk source is not wired to real data yet; the deep link must not select it",
-    ),
-    (
-        "if(page==='overview'){sim();kpi()}"
-        "if(page==='runs'){FD.forEach(d=>d.x=null);group();if(lk<0)look(cur)}",
-        "",
-        "Overview and Runs are not built; their setup calls would reference missing nodes",
-    ),
-    (
-        "else if(page==='overview'){if(seenY($('sim')))sphere(t,dt)}"
-        "else if(page==='runs'){if(seenY(fd))field(t,dt)}"
-        "else if(page==='lab'){if(seenY(fc))fan(t,dt)}",
-        "",
-        "the same three pages have no draw functions here either",
-    ),
-    (
-        "<span><b>$0.0011</b>cheap model, on average</span></div>`;",
+        "diagnosis",
+        "<span><b>$0.0011</b>cheap model, on average</span>",
         "<span><b>${r.cheap_usd==null?'not stored':'$'+r.cheap_usd.toFixed(4)}</b>"
         "cheap model, this run</span>"
         "<span><b>${r.router==null?'not computed':r.router.toFixed(2)}</b>"
         "${r.router==null?'router value':"
         "`router value: ${r.router<0.80?'below':'at or above'} 0.80, so this run "
-        "${r.router<0.80?'went to the strong model':'kept the cheap answer'}`}</span></div>`;",
-        "the prototype printed a hard-coded $0.0011 'on average' and no router value; "
-        "both now come from the database, and a missing one says so instead of showing a number",
+        "${r.router<0.80?'went to the strong model':'kept the cheap answer'}`}</span>",
+        "the prototype printed a hard-coded $0.0011 'on average' and no router value; both now "
+        "come from the database, and a missing one says so instead of showing a number",
+    ),
+    (
+        None,
+        "const was=page;page=PG[h]?h:'overview';Object.keys(PG).forEach(k=>{const m=$(k);",
+        "const was=page;page=(PG[h]&&$(h))?h:HOME;"
+        "Object.keys(PG).filter(k=>$(k)).forEach(k=>{const m=$(k);",
+        "the prototype has all seven pages and this build has only the finished ones, so the "
+        "router skips a page with no <main> instead of crashing on it, and an unknown hash lands "
+        "on the first page that exists rather than on a hard-coded Overview",
+    ),
+    (
+        None,
+        "pg=Object.entries(PG).filter(([k,v])=>!q||",
+        "pg=Object.entries(PG).filter(([k])=>$(k)).filter(([k,v])=>!q||",
+        "Ctrl+K must not offer a page that is not built — 05b §5, 'never show an empty page'",
+    ),
+    (
+        "router",
+        "const GT=[",
+        "const GT=window.__GT||[",
+        "the Router page's figures come from reports/m4_exploratory.md through Python, so the "
+        "page cannot drift from the report; the prototype's arrays stay as the fallback",
     ),
 )
 
-#: The prototype fetches two JSON files it ships beside itself. The real page is handed its data by
-#: Python, on `window.AGENTDOCTOR_DATA`, so the fetch is replaced rather than pointed somewhere else
-#: - 05b §7 says Python reads SQLite and passes JSON to the page.
-OLD_BOOT_PREFIX = "Promise.all(['runs.json','desk.json']"
+# ruff: noqa: E501 - from here down the long lines are GENERATED JAVASCRIPT and CSS inside
+# string literals. Wrapping them would change the bytes written to static/, which the test
+# then compares byte for byte against a fresh build. A Python line-length rule must not
+# reformat another language's output.
 
-# ruff: noqa: E501 - from here down the long lines are GENERATED JAVASCRIPT inside a string
-# literal. Wrapping them would change the bytes written to web/app.js, which the test then
-# compares byte for byte against a fresh build. A Python line-length rule must not reformat
-# another language's output.
-NEW_BOOT = """\
-/* PATCHED: the prototype fetched runs.json and desk.json beside itself. The real page is handed
-   its data by Python on window.AGENTDOCTOR_DATA (05b section 7), so there is no fetch and no
-   network call at all. DESK is empty because the ResearchDesk source is not wired yet; `src`
-   therefore stays 'run' and nothing reads DESK. */
-(async()=>{const P=window.AGENTDOCTOR_DATA;
- if(!P||!P.runs||!P.runs.length){$('load').textContent='No runs were loaded from the database.';return}
- RUNS=P.runs;DESK=[];cur=0;
- const R=rng(3),T=[...Array(26)].map(()=>{const i=R()*RUNS.length|0,r=RUNS[i],s=r.s[R()*r.s.length|0];return`<span><b>Run ${i+1}</b>${esc(nm(s[0]))}: ${esc(doing(s[3],s[0])[0].toLowerCase())}</span>`}).join('');
- $('tick').innerHTML=T+T;
- try{await Promise.all([300,350,450].map(w=>document.fonts.load(F(w,20))))}catch{}
- $('load').hidden=true;show();addEventListener('hashchange',show);requestAnimationFrame(clock);
- window.AGENTDOCTOR_READY=true})();"""
+#: Appended after the prototype's own code, inside its block scope. Everything here is a thing
+#: 05b asks for that the prototype does not have.
+TAIL = """
+/* ---------------------------------------------------------------- AgentDoctor additions.
+   Not the prototype's code. Three things 05b asks for that the prototype does not have.
+   Kept at the end, inside the prototype's own block scope, so nothing above is edited. */
+
+/* 05b 5.3b and 5.3c: the "Full log" switch. The prototype draws every diagnosis from r.p, r.pa,
+   r.c, r.ex and r.usd. Python sends those five keys TWICE - once as A4 on the filtered view,
+   which is the frozen pipeline, and once as A2 on the full log - so the switch copies one block
+   over the five keys and redraws. No drawing code changes, and nothing is recomputed in the page.
+   The default is the FILTERED view, because that is the arm every number in the paper comes
+   from; the full log is a thing you turn on and are told you turned on. */
+/* The page an unknown hash lands on: the first one in the prototype's own menu order that this
+   build actually has. Hard-coding 'overview' would send a two-page build to a page it does not
+   have, and the sixth-version build order turns pages on one at a time. */
+const HOME=Object.keys(PG).find(k=>$(k))||'diagnosis';
+
+let LOGMODE='filt';
+function applyLog(){RUNS.forEach(r=>{const b=r[LOGMODE];if(b)Object.assign(r,b)});if(typeof BT!=='undefined')BT=null}
+function setLog(v){if(v===LOGMODE)return;LOGMODE=v;applyLog();
+  document.querySelectorAll('#logsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+  document.querySelectorAll('.logtag').forEach(e=>{e.textContent=v==='full'?'Full log (A2)':'What the model saw (A4)';e.classList.toggle('warn',v==='full')});
+  if(page==='diagnosis')openRun(cur,false);if(page==='blame'){blameData();flow(0,0)}if(page==='room')openRoom(false)}
+document.querySelectorAll('#logsw').forEach(el=>{el.onclick=e=>{const b=e.target.closest('button');if(b)setLog(b.dataset.v)}});
+
+/* 05b 5.2: the ResearchDesk source exists only if Python could rebuild it from the stored calls.
+   An empty desk.json means the pills stay hidden rather than offering a source that is not there,
+   and 05b 7's "Missing data is named" is honoured by saying what could not be rebuilt, in the
+   place the rebuilt thing would have been. */
+function deskReady(){const ok=Array.isArray(DESK)&&DESK.length>0,p=$('src'),g=$('deskgap');
+  if(p)p.hidden=!ok;if(!ok&&src==='desk')src='run';
+  const gaps=(META&&META.desk_gaps)||[];
+  if(g){g.hidden=!gaps.length;g.innerHTML=gaps.map(t=>`<p>${esc(t)}</p>`).join('')}}
+
+/* 05b 9 asks for at least 30 frames per second. OFF unless the address carries `?fps=1`, so it
+   draws nothing and registers nothing when it is not asked for.
+
+   WHY IT SHOWS TWO NUMBERS. Chrome throttles requestAnimationFrame to about ONE frame a second
+   whenever the browser window is occluded by another window - and it does that while
+   document.hidden stays false and document.hasFocus() stays true, so a script cannot tell "this
+   page is slow" from "this window is behind something". Measured on 27 Dec 2026: 1015.7 ms
+   between frames, which is the 1 Hz floor and not a property of the page. So the meter reports
+   the frames actually presented AND the time the page's own per-frame work takes, which is never
+   throttled. With the window in front the two agree; behind, only the second is honest. */
+if(/[?&]fps=1\\b/.test(location.search)){const el=document.createElement('div');el.id='fps';
+  el.setAttribute('role','status');document.body.appendChild(el);el.textContent='measuring...';
+  const raf=window.requestAnimationFrame.bind(window);let gaps=[],work=[],lastT=performance.now();
+  window.requestAnimationFrame=cb=>raf(ts=>{const a=performance.now();gaps.push(a-lastT);lastT=a;cb(ts);work.push(performance.now()-a)});
+  const mid=a=>a.length?a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)]:0;
+  setInterval(()=>{if(!gaps.length)return;const g=mid(gaps),w=mid(work),f=g?1000/g:0;
+    el.style.color=f<30?'var(--rose)':'var(--sage)';
+    el.textContent=`${f.toFixed(1)} fps presented - ${w.toFixed(1)} ms of work a frame (${(w?1000/w:0).toFixed(0)} fps if nothing throttles it)`+(g>500?' - WINDOW IS OCCLUDED: Chrome is capping this at 1 fps':'');
+    gaps=[];work=[]},2000)}
+"""
 
 HEADER = """\
-/* AgentDoctor dashboard - Diagnosis and Agent room.
+/* AgentDoctor dashboard.
  *
  * GENERATED by scripts/build_dashboard_js.py from the prototype in
  * data/exports/frontend_prototype/index.html. Do not edit by hand: tests/test_dashboard.py
  * regenerates this file and fails if it differs, which is what keeps "we reused the prototype"
  * a checkable claim rather than a comment.
  *
- * Kept from the prototype, unchanged:
+ * Sections taken from the prototype, in its own order and unchanged:
 %(kept)s *
  * Changed, and only this:
-%(patched)s */
+%(patched)s *
+ * Then appended: the "Full log" switch and the ResearchDesk availability check, which 05b asks
+ * for and the prototype does not have.
+ */
+"""
+
+CSS_HEADER = """\
+/* AgentDoctor dashboard styles.
+ *
+ * GENERATED by scripts/build_dashboard_js.py: the prototype's own <style> block, with ONE change
+ * - the @font-face url gains the fonts/ prefix, because the font and its licence live in
+ * static/fonts/ rather than beside index.html. 05b section 5 says that where this stylesheet and
+ * the prototype differ on looks, the prototype wins, so nothing else moved.
+ *
+ * Hanken Grotesk is bundled under the SIL Open Font License; see static/fonts/OFL-hanken.txt.
+ */
+"""
+
+#: Added after the prototype's styles. Only rules for markup the prototype does not have.
+CSS_TAIL = """
+/* ---------------------------------------------------------------- AgentDoctor additions. */
+#logsw{display:flex;gap:4px;background:var(--lift);border-radius:999px;padding:3px}
+#logsw button{min-height:34px;padding:0 14px;border-radius:999px;color:var(--soft);font-size:14px}
+#logsw button[aria-pressed=true]{background:var(--ink);color:#150e12}
+.logtag{font-size:13px;color:var(--soft)}
+.logtag.warn{color:var(--sand)}
+#deskgap{max-width:62ch;color:var(--soft);font-size:15px;padding:10px 4px;border-top:1px solid var(--line)}
+#deskgap p{margin:6px 0}
+#fps{position:fixed;right:10px;bottom:10px;z-index:99;padding:8px 12px;border-radius:12px;
+  background:#1b1318f2;border:1px solid var(--line);color:var(--soft);font-size:14px;
+  pointer-events:none}
 """
 
 
-def build() -> str:
+def split_sections(script: str) -> list[tuple[str, str]]:
+    """The script as `(section name, body)` pairs, in the prototype's own order."""
+    marker = re.compile(r"^/\* (.+?) \*/\s*$", re.MULTILINE)
+    out: list[tuple[str, str]] = []
+    matches = list(marker.finditer(script))
+    if not matches:
+        raise SystemExit("the prototype's script has no /* section */ headers to cut on")
+    preamble = script[: matches[0].start()].strip("\n")
+    if preamble:
+        out.append(("", preamble))
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(script)
+        out.append((match.group(1), script[match.start() : end].rstrip("\n")))
+    return out
+
+
+def build_js() -> str:
     text = PROTOTYPE.read_text(encoding="utf-8")
     start = text.rindex(SCRIPT_START) + len(SCRIPT_START)
     end = text.rindex(SCRIPT_END)
-    lines = text[start:end].strip("\n").splitlines()
+    script = text[start:end].strip("\n")
 
-    for index, expected in EXPECTED_HEADERS.items():
-        if not lines[index].startswith(expected):
+    # The prototype wraps its script in one `{ ... }` block, which is what keeps its names off
+    # `window`. Unwrap it, so the tail below lands inside the same scope, and put it back after.
+    body = script
+    opened = body.startswith("{") and body.rstrip().endswith("}")
+    if opened:
+        body = body[1:].rstrip()[:-1]
+
+    found = split_sections(body)
+    names = [name for name, _ in found]
+    expected = [name for name, _keep, _why in SECTIONS]
+    if names != expected:
+        raise SystemExit(
+            "the prototype's sections changed.\n"
+            f"  prototype: {names}\n"
+            f"  expected : {expected}\n"
+            "Update SECTIONS to match, keeping its order, before rebuilding."
+        )
+
+    # `page is None` means shared code every page needs; a named page is included only when it is
+    # built. Both halves matter: dropping a shared section breaks everything, and keeping an
+    # unbuilt page's section leaves draw calls pointing at markup that is not there.
+    wanted = {name for name, page, _why in SECTIONS if page is None or page in PAGES}
+    by_name = dict(found)
+
+    # Statements a built page needs out of a section that is otherwise left out. Taken by name,
+    # and inserted before the sections, so a definition is in scope wherever it is called from.
+    extras: list[str] = []
+    for section, prefix, needed_by, why in EXTRAS:
+        if needed_by not in PAGES or section in wanted:
+            continue
+        if section not in by_name:
+            raise SystemExit(f"extra {why!r} names a section the prototype does not have")
+        lines = [ln for ln in by_name[section].splitlines() if ln.startswith(prefix)]
+        if len(lines) != 1:
             raise SystemExit(
-                f"the prototype's sections have moved: line {index} is {lines[index][:60]!r}, "
-                f"expected it to start with {expected!r}. Re-derive KEEP before rebuilding."
+                f"extra {why!r}: {prefix!r} matched {len(lines)} lines in {section!r}, expected 1"
             )
+        extras.append(f"/* from the prototype's {section!r} section: {why} */\n{lines[0]}")
 
-    kept: list[str] = []
-    for lo, hi, _why in KEEP:
-        kept.extend(lines[lo:hi])
-    body = "\n".join(kept)
+    kept = "\n".join(extras + [chunk for name, chunk in found if name in wanted])
 
-    for old, new, why in PATCHES:
-        if body.count(old) != 1:
-            raise SystemExit(f"patch {why!r} matched {body.count(old)} times, expected exactly 1")
-        body = body.replace(old, new)
-
-    boot_at = body.index(OLD_BOOT_PREFIX)
-    boot_end = body.rindex("\n}")  # the IIFE's closing brace, which stays
-    body = body[:boot_at] + NEW_BOOT + body[boot_end:]
+    for page, old, new, why in PATCHES:
+        if page is not None and page not in PAGES:
+            continue
+        if kept.count(old) != 1:
+            raise SystemExit(f"patch {why!r} matched {kept.count(old)} times, expected exactly 1")
+        kept = kept.replace(old, new)
 
     header = HEADER % {
-        "kept": "".join(f" *   - lines {lo}-{hi - 1}: {why}\n" for lo, hi, why in KEEP),
-        "patched": "".join(f" *   - {why}\n" for _o, _n, why in PATCHES)
-        + " *   - the data source: window.AGENTDOCTOR_DATA instead of fetching two JSON files\n",
+        "kept": "".join(
+            f" *   - {name or '(preamble)'}: {why}\n"
+            for name, page, why in SECTIONS
+            if page is None or page in PAGES
+        ),
+        "patched": "".join(
+            f" *   - {why}\n" for page, _o, _n, why in PATCHES if page is None or page in PAGES
+        ),
     }
-    return header + body + "\n"
+    return header + "{\n" + kept + "\n" + TAIL + "\n}\n"
+
+
+#: Markup the prototype does not have, inserted where it belongs. Each is a thing 05b asks for.
+HTML_INSERTS: tuple[tuple[str, str, str], ...] = (
+    (
+        '<button id="mo">',
+        '<div id="logsw" role="group" aria-label="Which log the model read">'
+        '<button data-v="filt" aria-pressed="true">What the model saw</button>'
+        '<button data-v="full" aria-pressed="false">Full log</button></div>'
+        '<button id="mo">',
+        '05b 5.3b and 5.3c: the "Full log" switch, in the top bar so it is the same control on '
+        'every page that has two arms to choose between',
+    ),
+    (
+        '<div id="deskx">',
+        '<div id="deskgap" hidden></div><div id="deskx">',
+        '05b 7: "Missing data is named." Anything Python could not rebuild from the stored calls '
+        'is said here, in the place the rebuilt thing would have been',
+    ),
+)
+
+#: What a page's `<main>` and its sidebar link look like, so both can be filtered by PAGES.
+MAIN_RE = re.compile(r'<main id="(\w+)"[^>]*>.*?</main>', re.DOTALL)
+NAVLINK_RE = re.compile(r'<a href="#(\w+)">.*?</a>', re.DOTALL)
+
+
+def build_html() -> str:
+    text = PROTOTYPE.read_text(encoding="utf-8")
+    body = text[text.index("<body>") + len("<body>") : text.rindex('<script src="room.js">')]
+
+    found = {m.group(1) for m in MAIN_RE.finditer(body)}
+    linked = {m.group(1) for m in NAVLINK_RE.finditer(body)}
+    missing = set(PAGES) - found
+    if missing:
+        raise SystemExit(f"PAGES names no <main> in the prototype: {sorted(missing)}")
+    if found != linked:
+        raise SystemExit(
+            f"the prototype's <main> ids and sidebar links disagree: {sorted(found ^ linked)}"
+        )
+
+    # 05b §5 / TASK 5: an unfinished page is neither shown nor linked. Both are removed, because a
+    # link to a missing <main> is a dead link and a <main> with no link is unreachable markup.
+    body = MAIN_RE.sub(lambda m: m.group(0) if m.group(1) in PAGES else "", body)
+    body = NAVLINK_RE.sub(lambda m: m.group(0) if m.group(1) in PAGES else "", body)
+
+    for anchor, replacement, why in HTML_INSERTS:
+        if body.count(anchor) != 1:
+            raise SystemExit(f"insert {why!r} matched {body.count(anchor)} anchors, expected 1")
+        body = body.replace(anchor, replacement)
+
+    notes = "".join(f"     - {why}\n" for _a, _r, why in HTML_INSERTS)
+    skipped = [name for name in sorted(found) if name not in PAGES]
+    head = [
+        "<!DOCTYPE html>",
+        '<html lang="en"><head><meta charset="utf-8">',
+        "<title>AgentDoctor</title>",
+        '<link rel="icon" href="data:,">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">',
+        '<link rel="stylesheet" href="app.css">',
+        "</head><body>",
+        "<!-- GENERATED by scripts/build_dashboard_js.py from",
+        "     data/exports/frontend_prototype/index.html. Do not edit by hand.",
+        "",
+        f"     Pages built: {', '.join(PAGES)}.",
+        f"     Pages left out of the markup AND the menu: {', '.join(skipped) or 'none'}",
+        "     (05b section 5: never show an empty page).",
+        "",
+        "     Added to the prototype's markup:",
+        notes.rstrip("\n"),
+        "",
+        "     The stylesheet and the script moved out of the file, which is the only other",
+        "     structural change: Streamlit serves them from static/ as their own files,",
+        "     which is what DEC-103 settled. -->",
+    ]
+    tail = [
+        '<script src="room.js"></script>',
+        '<script src="app.js"></script>',
+        "</body></html>",
+    ]
+    return "\n".join(head) + "\n" + body.strip("\n") + "\n" + "\n".join(tail) + "\n"
+
+
+def build_css() -> str:
+    text = PROTOTYPE.read_text(encoding="utf-8")
+    start = text.index("<style>") + len("<style>")
+    end = text.index("</style>")
+    css = text[start:end].strip("\n")
+    old = 'src:url(hanken.woff2) format("woff2")'
+    if css.count(old) != 1:
+        raise SystemExit("could not find the single @font-face url to re-point at fonts/")
+    css = css.replace(old, 'src:url(fonts/hanken.woff2) format("woff2")')
+    return CSS_HEADER + css + "\n" + CSS_TAIL
 
 
 def main() -> int:
     if not PROTOTYPE.exists():
         print(f"no prototype at {PROTOTYPE}; nothing to build", file=sys.stderr)
         return 1
-    TARGET.parent.mkdir(parents=True, exist_ok=True)
-    generated = build()
-    TARGET.write_text(generated, encoding="utf-8", newline="\n")
-    print(f"wrote {TARGET} ({len(generated)} chars)")
+    STATIC.mkdir(parents=True, exist_ok=True)
+    built = (("index.html", build_html()), ("app.js", build_js()), ("app.css", build_css()))
+    for name, text in built:
+        (STATIC / name).write_text(text, encoding="utf-8", newline="\n")
+        print(f"wrote {STATIC / name} ({len(text)} chars)")
     return 0
 
 

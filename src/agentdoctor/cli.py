@@ -335,26 +335,61 @@ def _cmd_dashboard_cache(_args: argparse.Namespace) -> int:
     return cache_main()
 
 
-def _cmd_dashboard_streamlit(_args: argparse.Namespace) -> int:
-    """Print the Streamlit command. It is not launched from here on purpose.
+def _cmd_dashboard(args: argparse.Namespace) -> int:
+    """`agentdoctor dashboard` — start Streamlit on the static-folder host (DEC-103).
 
-    `streamlit run` takes over the terminal and installs its own signal handling; wrapping it in a
-    subprocess here would hide its output and its port, and would make Ctrl+C behave differently
-    from every other way of starting it.
+    Streamlit is launched through its own CLI in this process rather than imported, because
+    `streamlit run` sets up the server, the file watcher and the signal handling, and a hand-rolled
+    version of that would drift from the one `.streamlit/config.toml` configures.
     """
+    import sys
     from pathlib import Path
 
     from agentdoctor.dashboard.app import __file__ as app_file
     from agentdoctor.paths import REPO_ROOT
 
     try:
-        path = Path(app_file).resolve().relative_to(REPO_ROOT).as_posix()
-    except ValueError:  # pragma: no cover - an installed, out-of-tree package
-        path = Path(app_file).resolve().as_posix()
-    print("Install the optional group once:")
-    print("  uv sync --group dashboard")
-    print("Then:")
-    print(f"  uv run streamlit run {path}")
+        from streamlit.web import cli as st_cli
+    except ImportError:
+        print(
+            "streamlit is not installed. It is an optional group, so a clone that only wants "
+            "the numbers does not pull it.\n  uv sync --group dashboard",
+            file=sys.stderr,
+        )
+        return 4
+
+    script = Path(app_file).resolve()
+    print(f"AgentDoctor dashboard: http://127.0.0.1:{args.port}/ (Ctrl+C to stop)")
+    print(f"  the page itself is at http://127.0.0.1:{args.port}/app/static/index.html")
+    print(f"  config: {(REPO_ROOT / '.streamlit' / 'config.toml').as_posix()}")
+    sys.argv = [
+        "streamlit",
+        "run",
+        str(script),
+        "--server.port",
+        str(args.port),
+        "--server.address",
+        "127.0.0.1",
+        "--server.enableStaticServing",
+        "true",
+    ]
+    try:
+        st_cli.main()
+    except SystemExit as exc:  # Streamlit exits through SystemExit on Ctrl+C
+        return int(exc.code or 0)
+    return 0
+
+
+def _cmd_dashboard_data(args: argparse.Namespace) -> int:
+    """Write the page's JSON into `static/` without starting a server. Read-only, $0."""
+    from agentdoctor.dashboard import data as data_mod
+
+    meta = data_mod.write_static_data(set_name=args.set_name)
+    print(f"wrote {data_mod.STATIC_DIR.as_posix()}/runs.json")
+    print(
+        f"  set {meta['set']}, {meta['n_runs']} runs, {meta['n_with_router']} with a router "
+        f"value, step-exact {meta['step_exact']}%"
+    )
     return 0
 
 
@@ -779,27 +814,36 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.set_defaults(func=_cmd_third_open)
 
+    # `agentdoctor dashboard` with NO subcommand starts Streamlit (DEC-103). The subcommands are
+    # the two things you sometimes want without a server, plus the fallback host.
     dashboard = sub.add_parser(
-        "dashboard", help="the dashboard (DEC-102). Read-only, $0, never makes an API call"
+        "dashboard",
+        help="start the dashboard on Streamlit (DEC-103). Read-only, $0, never makes an API call",
     )
+    dashboard.add_argument("--port", type=int, default=8501, help="port (default 8501)")
+    dashboard.set_defaults(func=_cmd_dashboard)
     dashboard_sub = dashboard.add_subparsers(dest="dashboard_command", metavar="<subcommand>")
     p = dashboard_sub.add_parser(
-        "serve", help="serve it at http://127.0.0.1:8765/ with real data from the database"
+        "data", help="write the page's JSON into static/ and stop; starts no server"
     )
-    p.add_argument("--port", type=int, default=8765, help="port (default 8765)")
     p.add_argument(
         "--set", dest="set_name", default="testA", help="which run set to list (default testA)"
     )
-    p.set_defaults(func=_cmd_dashboard_serve)
+    p.set_defaults(func=_cmd_dashboard_data)
     p = dashboard_sub.add_parser(
         "cache",
         help="recompute the frozen policy's router value per run (minutes, $0, reads no label)",
     )
     p.set_defaults(func=_cmd_dashboard_cache)
     p = dashboard_sub.add_parser(
-        "streamlit", help="print the `streamlit run` command for the Streamlit host"
+        "serve",
+        help="the FALLBACK host (05b s3): a stdlib server. Also runs the fps meter and /shot",
     )
-    p.set_defaults(func=_cmd_dashboard_streamlit)
+    p.add_argument("--port", type=int, default=8765, help="port (default 8765)")
+    p.add_argument(
+        "--set", dest="set_name", default="testA", help="which run set to list (default testA)"
+    )
+    p.set_defaults(func=_cmd_dashboard_serve)
 
     researchdesk = sub.add_parser(
         "researchdesk", help="M6 / ResearchDesk (DEC-090: build only, no paid call)"

@@ -1,0 +1,31 @@
+# Streamlit settings for the AgentDoctor dashboard (DEC-103, 05b §3).
+#
+# These two lines are the whole host. `enableStaticServing` makes Streamlit serve
+# `src/agentdoctor/dashboard/static/` as ordinary files at `/app/static/...`, with their own MIME
+# types — which is what DEC-102 found that `st.html` could not do for a 517 KB script. `address`
+# binds the server to the loopback interface only.
+
+[server]
+# 05b §3, tested by the advisor on 28 Dec 2026 against Streamlit 1.69.0.
+enableStaticServing = true
+
+# LOCALHOST ONLY, on purpose. Without this, Streamlit binds every interface and prints a LAN and
+# an external URL — which it did on 27 Dec, offering 192.168.100.11 and 103.251.255.183 on a page
+# that shows run text whose licences (05b §9) do not allow it to be published. Nothing here should
+# be reachable from another machine.
+address = "127.0.0.1"
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+# The dashboard's own colours (05b §4), so Streamlit's redirect page does not flash white first.
+base = "dark"
+backgroundColor = "#100B0E"
+secondaryBackgroundColor = "#1B1318"
+textColor = "#F7EEE9"
+primaryColor = "#FF5C85"

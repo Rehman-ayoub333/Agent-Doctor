@@ -40,11 +40,15 @@ log = get_logger("dashboard.data")
 #: that shows their labels invites exactly the comparison the pre-specification forbids.
 OPENED_SETS: frozenset[str] = frozenset({"testA", "third_cal", "third_test"})
 
-#: The frozen pipeline (DEC-078's arm codes). A3 is the cheap arm, A4 the strong one. A1 and A2
-#: are the full-log arms and 05b §7 shows them only behind a "full log" switch, which step 1 of the
-#: build does not have — so they are not queried here at all.
+#: The frozen pipeline (DEC-078's arm codes). A3 is the cheap arm and A4 the strong one, both on
+#: the **filtered** view the frozen prompt uses. A1 and A2 are the same two models on the **full
+#: log**, and 05b §7 allows them only behind the "Full log" switch — so they travel in their own
+#: `full` block rather than being mixed into the headline keys, and a page that never touches the
+#: switch cannot accidentally quote a full-log number as the frozen pipeline's.
 CHEAP_ARM = "A3"
 STRONG_ARM = "A4"
+CHEAP_FULL_ARM = "A1"
+STRONG_FULL_ARM = "A2"
 
 #: How much of a step's text the page shows. The prototype truncates at 260 characters and marks
 #: the cut with an ellipsis; keeping the same number keeps the screenshots comparable.
@@ -54,7 +58,18 @@ STEP_TEXT_CHARS = 260
 #: prototype shows, and the one whose labels have been open since DEC-084.
 DEFAULT_SET = "testA"
 
-WEB_DIR = Path(__file__).resolve().parent / "web"
+#: **The folder must be called `static` and must sit beside `app.py`** — that is Streamlit's own
+#: rule for `server.enableStaticServing`, not a preference, and it is why 05b §3's suggested
+#: layout says `web/` while the host paragraph it was tested against says `static/`. The tested
+#: one wins (DEC-103).
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+#: What `app.py` writes into `static/` for the page to fetch. **Both are git-ignored**: they are a
+#: derived view of a git-ignored database, and they carry run text whose licences (05b §9) forbid
+#: publishing it.
+RUNS_JSON = STATIC_DIR / "runs.json"
+DESK_JSON = STATIC_DIR / "desk.json"
+
 ROUTER_CACHE_PATH = REPO_ROOT / "data" / "cache" / "dashboard_router.json"
 
 
@@ -315,7 +330,30 @@ def run_detail(
             payload["t"] = int(label["step"])
         payload["ta"] = label["agent"]
         payload["tr"] = label["reason"]
+
+    # The "Full log" switch (05b §5.3b and §5.3c). The five keys the page draws from are carried
+    # TWICE — once as A4/A3 on the filtered view, which is the frozen pipeline, and once as A2/A1
+    # on the full log — and the switch swaps one block in for the other. Keeping both as named
+    # blocks rather than mixing them means a page that never touches the switch cannot quote a
+    # full-log number as the frozen pipeline's, and the Blame page can say which arm it is showing.
+    payload["filt"] = {k: payload[k] for k in ("p", "pa", "c", "ex", "usd")}
+    payload["full"] = _arm_block(conn, run_id, STRONG_FULL_ARM)
+    payload["cheap_full_step"] = _arm_block(conn, run_id, CHEAP_FULL_ARM)["p"]
     return payload
+
+
+def _arm_block(conn: sqlite3.Connection, run_id: str, arm: str) -> dict[str, Any]:
+    """The five keys the page draws a diagnosis from, for one arm. Never a label."""
+    pred = _predictions(conn, [run_id], arm).get(run_id)
+    call = _answer_call(conn, run_id, arm)
+    _, _, usd = _call_totals(call)
+    return {
+        "p": None if pred is None or pred["abstain"] else pred["step"],
+        "pa": None if pred is None else pred["agent"],
+        "c": None if pred is None else pred["confidence"],
+        "ex": _reason_text(call),
+        "usd": usd,
+    }
 
 
 def _suspicion(score: float | None) -> float | None:
@@ -425,3 +463,69 @@ def page_payload(
         "n_labelled": labelled,
         "runs": runs,
     }
+
+
+# --------------------------------------------------------------- what `app.py` writes to disk
+
+
+def _assert_no_closed_labels(runs: list[dict[str, Any]], set_name: str) -> None:
+    """Refuse to write a file that carries a label from a set that was never opened.
+
+    **Why this is stricter than DEC-102's guard and not a duplicate of it.** That one stands in
+    front of a payload in memory, which dies with the process. This one stands in front of a
+    **file on disk**, which does not: a `static/runs.json` written once by a mistaken `--set`
+    survives the mistake, sits in a folder a web server is pointed at, and is exactly the artefact
+    DEC-060 exists to prevent. So the allowlist is checked again here, on the values rather than on
+    the set name, and the failure is a refusal rather than a warning.
+    """
+    if set_name in OPENED_SETS:
+        return
+    leaked = [
+        r["id"]
+        for r in runs
+        if r.get("t") is not None or r.get("ta") is not None or r.get("tr") is not None
+    ]
+    if leaked:
+        raise DashboardDataError(
+            f"refusing to write {len(leaked)} label(s) from the unopened set {set_name!r} into "
+            f"static/ — first: {leaked[0]}. This is DEC-060's guard; the set is not in "
+            f"OPENED_SETS ({sorted(OPENED_SETS)})."
+        )
+
+
+def write_static_data(
+    db_path: Path | None = None,
+    set_name: str = DEFAULT_SET,
+    *,
+    static_dir: Path | None = None,
+    desk: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Write `runs.json`, `desk.json` and `meta.json` into `static/` (DEC-103, 05b §3).
+
+    `runs.json` is a **plain array**, which is what the prototype's own boot fetches, so the page's
+    loading code needs no change. The page-level figures go to `meta.json` instead of being wrapped
+    around the array for the same reason.
+
+    Returns the meta block, so a caller can report what it wrote without re-reading the file.
+    """
+    directory = static_dir or STATIC_DIR
+    payload = page_payload(db_path, set_name)
+    runs = payload.pop("runs")
+    _assert_no_closed_labels(runs, set_name)
+
+    directory.mkdir(parents=True, exist_ok=True)
+    _write_json(directory / "runs.json", runs)
+    _write_json(directory / "desk.json", desk if desk is not None else [])
+    _write_json(directory / "meta.json", payload)
+    log.info(
+        "wrote %d runs to %s", len(runs), (directory / "runs.json").as_posix()
+    )
+    return payload
+
+
+def _write_json(path: Path, obj: Any) -> None:
+    path.write_text(
+        json.dumps(obj, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+        newline="\n",
+    )
