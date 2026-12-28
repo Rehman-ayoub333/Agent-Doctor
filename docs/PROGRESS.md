@@ -110,6 +110,23 @@
   the same file carries TRIAGE's wrong *(Short Papers)* venue; **left as written**, because the
   instruction was that one line.
 
+- 🛡️ **TASK 3 — `scripts/check_references.py`, and the first sweep says 32 of 32 agree.**
+  It compares every entry's **title and full author list** with the arXiv export API or the
+  paper's ACL Anthology `.bib`, and writes a **dated snapshot** to
+  `reports/reference_snapshots/references_2026-12-28.json`, committed as the evidence. `--network`
+  is **run by hand**; the **default mode is offline** against the snapshot, which is what the 16
+  tests run — so the suite stays offline, deterministic and free and still fails the moment an
+  author list is edited. **32 of 32 agree**, which independently confirms the twelfth session's 23
+  corrections and today's two.
+- 🔎 **Two things the writing of it turned up.** A name is compared as an **order-free bag of
+  parts**, because `Wang, Yawen` and `Yawen Wang` are the same person and `Ben Avraham, Elad` has
+  a two-word surname that "the last token is the surname" gets wrong. And **an ACL DOI is enough
+  to find the source**: `10.18653/v1/2026.acl-long.912` carries the id, so [3] TraceElephant is
+  checkable although it has no `url`. **No new dependency** — `urllib` and `xml.etree`, with
+  `certifi`'s CA bundle used **when importable** because this laptop's default store cannot build
+  a chain for `export.arxiv.org` (every fetch failed `CERTIFICATE_VERIFY_FAILED` while `curl` got
+  a 200 for the same URL). Verification is never switched off.
+
 ## 3-old. Status as of 28 Dec 2026 (twelfth session)
 
 ### 28 Dec (twelfth session) — THE BIBLIOGRAPHY WAS WRONG IN 23 OF 32 PLACES, AND A FRESH CLONE TRIPS OVER FOUR THINGS
