@@ -65,7 +65,41 @@
 
 > Dates, model names and prices inside `03`, `04`, `06` are from 6 Nov. Where they differ, `decisions.md` wins (DEC-045…070). `03`, `04`, `06`, `07` and `08` were synced to DEC-064…070 on 14 Dec, each changed line citing its DEC.
 
-## 3. Current status (28 Dec 2026, thirteenth session)
+## 3. Current status (29 Dec 2026, fourteenth session)
+
+### 29 Dec (fourteenth session) — THE BENCHMARK ACCEPTS TWO STEPS WHERE WE SCORE ONE, AND NO CONCLUSION MOVES
+
+- 🔬 **TASK 1 — DEC-105: `accepted_predictions` is honoured as a POST-HOC SENSITIVITY, and the
+  single-step score stays the result.** 109 `macnet` runs carry the field. The injected content sits
+  at a **critic** step — the one our label points at, through the `is_injected` route this family
+  uses — and the behaviour it causes surfaces at the **rewriter** step immediately after.
+- ✅ **All five counts verified exactly:** testB **9 of 120**, routerfit **4 of 100**, promptdev
+  **3 of 30**, val **15 of 915**, train **74 of 4,376**. Two things the check added: **`testA`
+  carries none**, because the field belongs to the injected-fault benchmark and not the
+  natural-failure one — **so nothing in the negative half of this paper can move for this reason** —
+  and the 109 partition as 74 train + 15 val + 20 test.
+- 🟢 **NO CONCLUSION CHANGES, and six verdicts were checked explicitly.** Cheap arm
+  **75.8 → 78.3**; strong arm **unchanged at 79.2**; **the router does not move from 90.0
+  [84.2, 95.0]**, because **8 of the 9 affected Test B runs were escalated** and the strong model
+  named the critic step on all nine; escalation stays **25%** and cost **38.1%**, because the policy
+  reads signals and not labels; the difference from always-strong is **+10.8 [+5.0, +16.7]** either
+  way; the margin over the matched random control **narrows from +13.3 to +11.4 points** and still
+  clears it; the **pre-specified criterion PASSES under both rules**. Calibration: cheap
+  **75.0 → 77.0**, strong unchanged at **82.0**. Validation scorer recall **unchanged at both k**
+  (84.6 at k = 1, 97.0 at k = 3, **zero** runs moved).
+- 🔒 **Nothing was refitted, retrained or re-called**, and the script **refuses to continue** unless
+  its single-step column reproduces `reports/m4_results.md` exactly — and refuses to run at all
+  unless every affected trajectory has one critic entry, one rewriter entry immediately after it,
+  one `is_injected` entry and our label on the critic. **All four hold on all 109.**
+- 🔴 **The rule's limit, stated in the report, in both papers and in the DEC:** the field pairs each
+  step with a **failure mode** and says the canonical (critic, `C.3`) pairing **alone is not
+  accepted** — which is exactly what our label records — and **we score the step and never the
+  mode.** So this is a bound on what the single-step convention costs, not a re-scoring under the
+  benchmark's own definition.
+- 📄 **The paper gains one sentence in the limitations and one appendix table** — `draft.md` §10 and
+  `submission.md` Appendix O. Main text **7,498 of 7,500**; `check_paper_claims` still **63 of 63**.
+
+## 3-old. Status as of 28 Dec 2026 (thirteenth session)
 
 ### 28 Dec (thirteenth session) — THE FREEZE IS GREEN ON A CLONE, AND THE PAPER HAS RELATED WORK AND REFERENCES
 
