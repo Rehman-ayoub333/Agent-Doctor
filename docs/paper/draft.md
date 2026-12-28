@@ -261,9 +261,12 @@ the algorithm subset and 29.1% on hand-crafted, with no cost in the main text. *
 (preprint) uses spectrum analysis over repeated re-runs for 29.35% step-level overall, which
 requires re-running the system under study.
 
-**TRIAGE** [19] (AACL-IJCNLP 2026, short papers) is the closest of these to our concern: it ranks
+**TRIAGE** [19] (AACL-IJCNLP 2026, **long papers** — the short-paper id we were given is a 404,
+see its bib note) is the closest of these to our concern: it ranks
 steps by severity and replays only the top 3, reaching top-1 42.4% and top-5 73.9% with Kimi K2.5,
-and it does report cost — about USD 0.09 per trace, USD 15.53 for 178 traces. It cascades
+and it does report cost — its Table 18 is an **estimated** decomposition totalling **≈USD 15.53
+for n = 178**, confirmed in the PDF on 29 Dec 2026; the per-trace figure of about USD 0.09 is
+**our own division** of that total by 178 and is not a number the paper states. It cascades
 *stages*, however, not *models*.
 
 ### 2.3 Trained and lightweight scorers
@@ -294,7 +297,8 @@ benchmark it reports **Cost-of-Pass down 71–74%** — which is the nearest thi
 a joint accuracy-and-cost measure, though still one point per configuration rather than a curve.
 Its own limitation is the one our filtered view shares: it needs collaboration to be *observable*
 in the log, and agents that coordinate through hidden state or paraphrase would defeat its rules.
-TRIAGE [19] cuts replay calls by more than 80%.
+TRIAGE [19] cuts replay calls by more than 80% — its §4.3 states that full replay would issue
+34–42 calls per trace where its gate issues 6, *"a >80% reduction"*.
 
 **ModCue** [36] (preprint, arXiv:2612.26013, 16 Dec 2026) is the newest and the most direct
 challenge to the cheap-component half of our design. It makes **one** LLM call per trace to turn
@@ -1250,7 +1254,7 @@ numbers can be inserted into: the methods use different models, prompts, subsets
 | FALAT (algorithm) | [10] | preprint | — | 46.0% | none in main text |
 | FALAT (hand-crafted) | [10] | preprint | — | 29.1% | none in main text |
 | FAMAS (overall) | [11] | preprint | — | 29.35% | not quantified in abstract |
-| TRIAGE (Kimi K2.5) | [19] | AACL-IJCNLP 2026 | — | 42.4% top-1, 73.9% top-5 | **yes: ~$0.09/trace, $15.53 / 178 traces** |
+| TRIAGE (Kimi K2.5) | [19] | AACL-IJCNLP 2026 | — | 42.4% top-1, 73.9% top-5 | **yes: ≈$15.53 estimated for 178 traces (its Table 18); ~$0.09/trace is our own division** |
 | StepFinder (algorithm) | [13] | KDD 2026 | — | 29.6% | 0.61 s/run |
 | StepFinder (hand-crafted) | [13] | KDD 2026 | — | 23.0% | 0.61 s/run |
 | ReCast (algorithm, Hit@1) | [15] | preprint | — | 45.4% | no $ |

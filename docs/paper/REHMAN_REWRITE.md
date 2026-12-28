@@ -18,6 +18,12 @@ confirm the number with your own eyes — not because it is wrong, but because y
 number in a viva that you have only ever read in a summary. Then close everything and write the
 section from memory. Compare afterwards, and fix only what is actually wrong.
 
+**Where you write it.** In **your own file**, not in `submission.md` — then paste the section to the
+advisor, who sends back the doc changes and the next prompt (DEC-050's loop). Claude Code is the
+only thing that commits to this repository, so a section edited here by hand is a section that can
+be overwritten by the next task; a section pasted to the advisor arrives as a committed change with
+the checkers run over it.
+
 ---
 
 ## Rules that apply to all four
@@ -34,10 +40,11 @@ checkers will fail on.
 2. **Write "pre-specified", never "pre-registered".** The plan was fixed in this repository's own
    dated decision log, not lodged with an external registry. The checker fails on
    "pre-registered" anywhere in the paper.
-3. **The main text has a hard budget of 7,500 words** and currently sits at **7,329**, measured by
-   the checker from `## Abstract` to `## A. `. You have about **170 words** of room. If a rewrite
-   needs more, move something to an appendix — never drop a caveat or a negative result to fit
-   (DEC-101 (b)).
+3. **The main text has a hard budget of 7,500 words** and currently sits at **7,498**, measured by
+   the checker from `## Abstract` to `## A. `. **There is no room at all: two words.** A rewrite
+   that is one sentence longer than what it replaces has to be paid for by moving something to an
+   appendix — never by dropping a caveat or a negative result (DEC-101 (b)). The checker prints the
+   count on every run, so check it after each pass rather than at the end.
 4. **Every negative result stays.** If your rewrite of a section loses one, the rewrite is wrong,
    not the result.
 5. **Say "real errors" and "planted errors".** Not "natural faults" and not "injected faults" — the
@@ -78,30 +85,30 @@ should not be improvised. **§1, §1.1 and §1.3 are yours.**
 |---|---|---|
 | 1 | The problem: when a multi-agent run fails, someone must find **which agent** and **which step**, and with a frontier model the diagnosis can cost more than the run. The best reported exact-step accuracy on the main benchmark is about **50–55%**. | `docs/paper/draft.md` §2 and its §6.1 table; the 27 Dec survey [arXiv:2612.05702](https://arxiv.org/abs/2612.05702) independently puts the spread at **25%–52%**. |
 | 2 | The **success criterion was fixed in advance** and is specific: keep ≥ 90% of the strong model's step accuracy at ≤ 50% of its cost, with the lower bound of the 95% interval on the difference above −5 points. | `docs/08_spec_freeze.md`; the figures it was evaluated against are in `reports/m4_results.md`. |
-| 3 | **The three-part story**, in this order: works on planted errors → the same frozen router fails on one set of real errors → fails again on a second, disjoint set of real errors, while local tuning improves on it and cannot be established. | §4.3 and §4.6 of the submission; `reports/m4_results.md` and `reports/third_dataset.md`. |
+| 3 | **The three-part story**, in this order: works on planted errors → the same frozen router fails on one set of real errors → fails again on a second, disjoint set of real errors, while local tuning improves on it and cannot be established. | §5.3 and §5.6 of the submission; `reports/m4_results.md` and `reports/third_dataset.md`. |
 | 4 | **The cause is the signal set as a whole, not the scorer and not the threshold.** A policy built only from the four signals that never touch the scorer *also* fails to beat its rate-matched control out of domain — 23.9% against 25.9%. | `reports/m4_exploratory.md`. This is a withdrawal the checker enforces: do not write that the scorer is the cause. |
 | 5 | **"Pre-specified" is bounded**, and the bound is stated once: the plan was dated in this repository's version-controlled log, **not** lodged with an external registry, so a reader is trusting commit history rather than a third party's timestamp. | `docs/decisions.md`; Appendix A lists every amendment. |
 
 **The trap.** §1.3 lists five contributions and two of them have already been narrowed —
-contribution 2 is **not** a first, and the learned policy is **no longer claimed**, because §5.7
+contribution 2 is **not** a first, and the learned policy is **no longer claimed**, because §6.7
 shows it makes the same calls as a one-signal rule on every in-domain test run and 180 of 184 out of
 domain. Write the contributions as what is left, not as what was hoped for.
 
 ---
 
-## 3. The discussion (§5, and §6's framing)
+## 3. The discussion (§6, and §7's framing)
 
-§5 is where the paper explains *why* it failed, and it is also where the paper is easiest to
-overclaim in. The individual findings in §5.1–§5.7 are measured and should keep their numbers; what
-you are rewriting is **the argument that holds them together**, plus the opening frame of §6.
+§6 is where the paper explains *why* it failed, and it is also where the paper is easiest to
+overclaim in. The individual findings in §6.1–§6.7 are measured and should keep their numbers; what
+you are rewriting is **the argument that holds them together**, plus the opening frame of §7.
 
 **The facts it must carry**
 
 | # | Fact | Where to check it |
 |---|---|---|
-| 1 | **Everything in §5 is post-hoc.** It was computed after the test sets were opened and the headline was already known. That sentence must survive your rewrite in some form. | DEC-084 records the opening — 23 December 2026, 12:27:58 UTC, at commit `ff75d4f`, committed *before* any test metric was computed. |
-| 2 | **It is a targeting failure, not an absent opportunity.** There was real headroom to capture out of domain; the policy escalated the wrong runs. Its confidence is **inverted** on the one target that decides whether escalating pays. | §5.4 and §5.5; `reports/m4_exploratory.md`. |
-| 3 | **No threshold would have rescued it.** On the pre-registered grid it beats the rate-matched random control at **none** of the 101 thresholds out of domain, against **71 of 101** in distribution. | `reports/escalation_thresholds.json` and Appendix F. |
+| 1 | **Everything in §6 is post-hoc.** It was computed after the test sets were opened and the headline was already known. That sentence must survive your rewrite in some form. | DEC-084 records the opening — 23 December 2026, 12:27:58 UTC, at commit `ff75d4f`, committed *before* any test metric was computed. |
+| 2 | **It is a targeting failure, not an absent opportunity.** There was real headroom to capture out of domain; the policy escalated the wrong runs. Its confidence is **inverted** on the one target that decides whether escalating pays. | §6.4 and §6.5; `reports/m4_exploratory.md`. |
+| 3 | **No threshold would have rescued it.** On the pre-specified grid it beats the rate-matched random control at **none** of the 101 thresholds out of domain, against **71 of 101** in distribution. | `reports/escalation_thresholds.json` and Appendix F. |
 | 4 | **One number bounds any method of this shape:** on **85 of 280** runs (30%) both models blame the *same wrong step*. Neither a disagreement rule nor a confidence threshold has anything to work with there. It is a property of the two models, not of the router. | Appendix N, Table N.1; `reports/third_dataset.md`. |
 | 5 | **What we cannot say.** We cannot say which component is responsible, we cannot separate the fault's origin from the training corpus, and the second real set's labels were produced with model-assisted pre-annotation whose measured anchoring points at **Gemini (76.8%)**, not at the Claude family our strong arm belongs to (64.5%). | §6 limitation 2 and Appendix N limit 2; the figures are the source paper's own Table 4, recorded in DEC-099. |
 
@@ -113,7 +120,7 @@ checker fails on both.
 
 ---
 
-## 4. The conclusion (§7)
+## 4. The conclusion (§8)
 
 It currently carries the right facts and reads as a summary. A conclusion should be an argument.
 
@@ -121,7 +128,7 @@ It currently carries the right facts and reads as a summary. A conclusion should
 
 | # | Fact | Where to check it |
 |---|---|---|
-| 1 | The answer to the title's question — *when is a cheap model enough?* — is **"it depends entirely on whether the signal transfers, and ours did not"**. | §4.3, §4.6. |
+| 1 | The answer to the title's question — *when is a cheap model enough?* — is **"it depends entirely on whether the signal transfers, and ours did not"**. | §5.3, §5.6. |
 | 2 | **Two separate sets of real errors, two failures of the same frozen artefact**, which is what moves the claim from "it failed on one benchmark" to "it did not transfer". | `reports/m4_results.md` (Test A) and `reports/third_dataset.md` (Test 1). |
 | 3 | **Non-inferiority alone is not a result.** Out of domain the policy cleared the non-inferiority margin on a technicality while delivering no saving at all — and the cost bar was written into the criterion in advance so that this case could not be reported as a success. | `docs/08_spec_freeze.md` for the criterion; `reports/m4_results.md` for the 103.1% cost figure. |
 | 4 | **Three findings carry forward independently of the router:** the label leak (`'is_injected': True` in the step text of 9.6% of training and 8.2% of validation, always on the labelled step); the step scorer being beaten by a TF-IDF probe in domain and by a trivial first-step rule out of domain; and trimming not being free — the 9 out-of-domain prompts over the provider's cap scored 0 of 9. | `reports/rq1_baselines.md`, `reports/m1_baselines.md`, `reports/m4_results.md`. |
@@ -134,11 +141,11 @@ version will fix this.
 
 ---
 
-## 5. Related work (§2) — added 28 December 2026
+## 5. Related work (§2) — added 28 December 2026, renumbered 29 December
 
 **This one is different from the four above: a draft exists.** §2 was written on 28 December
 because the paper had no related-work section and no reference list at all, and a submission
-cannot go out in that state. It is **449 words**, condensed from `docs/paper/draft.md` §2, and
+cannot go out in that state. It is **440 words**, condensed from `docs/paper/draft.md` §2, and
 every figure in it was re-checked at its source the same day. **So this is a review job, not a
 writing job** — but it is in your voice that it has to end up, like the other four, because a
 reviewer reads §2 as the authors' own judgement of the field.
@@ -166,10 +173,12 @@ uv run python scripts/build_reference_list.py          # regenerate from referen
 uv run python scripts/check_references.py              # offline: every entry vs its snapshot
 ```
 
-**One figure in §2's supporting table is marked `not verified` and must stay marked** until
-somebody opens the PDF: TRIAGE's cost figures (~$0.09 per trace, $15.53 for 178 traces, replay
-calls cut by more than 80%) and its model (Kimi K2.5) are in none of the text we could read. They
-are **not** quoted in §2 itself; if you want them there, read the PDF first.
+**Nothing in §2's supporting table is unverified any more.** The one entry that was —
+TRIAGE's cost figures — was confirmed in its PDF on 29 December: its Table 18 is an *estimated*
+decomposition totalling **≈$15.53 for n = 178** and its §4.3 states the gate cuts replay from 34–42
+calls per trace to 6, *"a >80% reduction"*. **The ≈$0.09 per trace is our own division** of $15.53
+by 178 and the paper does not state it, so it is labelled that way wherever it appears. Keep that
+label if you move the figure.
 
 ---
 

@@ -1065,13 +1065,12 @@ Subset labels are the authors'. A blank cell means the paper does not report tha
 it is zero. **This is not a leaderboard our numbers can be inserted into**: the methods use
 different models, prompts, subsets and settings.
 
-**Every figure was checked against its paper on 28 December 2026**, which this table reports per
-row. Until that day the figures were quoted here anonymously and from one literature review, and
-they are now named and sourced. `✓ abstract` = found in the paper's own abstract; `✓ full text` =
-found in the arXiv HTML full text; **`not verified`** = we could not find it in either, and it is
-marked rather than dropped so a reader knows which of our quotations rest on a source we could open
-and which do not. **Where a figure moved between arXiv versions, both are given** — that happened
-once, and it is the reason [8] is cited at a pinned version.
+**Every figure was checked against its paper**, which this table reports per row: `✓ abstract` =
+found in the paper's own abstract, `✓ full text` = found in the arXiv HTML full text, `✓ PDF` =
+found in the published PDF. Until 28 December 2026 these figures were quoted anonymously and from
+one literature review; they are now named and sourced, and **nothing in this table is unverified**.
+**Where a figure moved between arXiv versions, both are given** — that happened once, and it is the
+reason [8] is cited at a pinned version.
 
 *AG = algorithm-generated subset, HC = hand-crafted subset, of the natural-failure benchmark [1].*
 
@@ -1082,7 +1081,7 @@ once, and it is the reason [8] is cited at a pinned version.
 | [9] | Adaptive Influence Graphs | 55.2% step / 71.2% agent on AG with Opus-5; notes it costs more than reading the raw log | **no** token or dollar figures | ✓ full text |
 | [10] | FALAT | 46.0% step on AG, 29.1% on HC | not in the main text | ✓ abstract |
 | [11] | FAMAS | 29.35% step overall; requires re-running the system | no | ✓ full text |
-| [19] | TRIAGE | **73.9% top-5 against 42.4% top-1** on Who&When; 93.2% top-10 against 56.8% top-1 on multi-error TRAIL | yes — and **the figures we quote for it are `not verified`**: ~$0.09 per trace, $15.53 for 178 traces, replay calls cut by more than 80%, and Kimi K2.5 as the model are **in none of the abstract we can read**, and the paper is behind a PDF we did not parse | top-K accuracies ✓ abstract; **cost figures not verified** |
+| [19] | TRIAGE | **73.9% top-5 against 42.4% top-1** on Who&When with Kimi K2.5; 93.2% top-10 against 56.8% top-1 on multi-error TRAIL | **yes** — its Table 18 is an *estimated* cost decomposition totalling **≈$15.53 for n = 178**, and its §4.3 states that the gate cuts replay from 34–42 calls per trace to 6, **"a >80% reduction"**. ⚠️ **The ≈$0.09 per trace is our own division of $15.53 by 178, not a figure the paper states** | top-K ✓ abstract; cost ✓ **PDF, Table 18 and §4.3** |
 | [13] | StepFinder | 29.63% AG / 22.99% HC, at 0.61 s per run | runtime, not money | ✓ full text |
 | [15] | ReCast | 45.4% Hit@1 on AG; **91.4% on the injected-fault benchmark [2]** | no | ✓ full text |
 | [16] | MASPrism | top-1 on HC from 20.68% to 27.59% over its best baseline, at 6.69× the speed | speed, not money | ✓ full text |

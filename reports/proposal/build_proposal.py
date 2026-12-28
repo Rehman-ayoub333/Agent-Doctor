@@ -497,7 +497,7 @@ def build(path):
         "Y. Liu, H. Feng, J. Pu, Z. Chen. MASPrism: Lightweight Failure Attribution for Multi-Agent Systems Using Prefill-Stage Signals. Proceedings of the 41st IEEE/ACM International Conference on Automated Software Engineering (ASE), 2026. arXiv:2605.07509.",
         "J. Zhang, Z. Wang, D. Sun, C. Pei et al. Detect Before You Attribute: Cascade Failure Attribution for Multi-Agent Systems. 2026. arXiv:2608.29646.",
         "Y. Luo, Y. Ling, C. Fang. CoLFA: Collaboration-Guided Lightweight Failure Attribution for LLM-Based Multi-Agent Systems. 2026. arXiv:2611.14980.",
-        "X. Wang. TRIAGE: Severity-Ranked Multi-Agent Failure Attribution. Proceedings of the 2026 Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics and the International Joint Conference on Natural Language Processing (Short Papers), 2026. ACL Anthology.",
+        "X. Wang. TRIAGE: Severity-Ranked Multi-Agent Failure Attribution. Proceedings of the 15th International Joint Conference on Natural Language Processing and the 5th Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics (Volume 1: Long Papers), pages 6331-6352, 2026. ACL Anthology.",
         "R. A. Naagarajan, S. Streif. Structural Baselines Matter for Agent Failure Detection and Attribution. 2026. arXiv:2610.16661.",
         "T. Xu, J. Gao. Auditing Failure Attribution: Label Predictability and Judge Behavior. 2026. arXiv:2610.17747.",
         "K. Zhu, Z. Liu, B. Li et al. AgentDebug: Where LLM Agents Fail and How They Can Learn From Failures. ICML 2026 Workshop on Failure Modes in Agentic AI, 2026. arXiv:2509.25370.",
