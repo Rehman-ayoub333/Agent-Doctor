@@ -1392,7 +1392,9 @@ training runs are injected against 215 natural — so natural failures were adde
 rather than exchanged for it, and the corpora differ in log length, agent roles, task mix and harness
 as well.** The honest position is therefore: adding natural failures from outside did not transfer,
 a scorer fitted inside the target corpus does far better (30.7%), **and which of those two changes is
-responsible is not established by anything we have run.**
+responsible is not established by anything we have run.** **Who&When Pro also accepts a second
+correct step where we score one, on 9 of Test B's 120 runs: counting either lifts the cheap arm by
+2.5 points and leaves the router, the criterion and every verdict unchanged (§10).**
 
 **3. A label leak, and what it does and does not do.** §5.2 found `'is_injected': True` inside the
 step text on 8.2% of validation runs, always on the labelled step. Three things follow, each matched
@@ -1687,6 +1689,72 @@ operating-point rule (§3.6, as amended by DEC-082 above — before any test lab
 decision to withhold all test-set metrics until after the escalation-policy freeze (DEC-060) were
 all fixed in `docs/decisions.md` before any test set was touched, and each is dated in that file's
 git history.
+
+---
+
+## 10. Post-hoc sensitivity: two accepted steps in Who&When Pro
+
+**Found 29 December 2026, after everything above was written. DEC-105.** 109 runs of Who&When Pro's
+`macnet` family carry a `ground_truth.accepted_predictions` field our parser has always ignored. The
+injected review content sits at a **critic** step — the step our label points at, resolved through
+the `is_injected` route for this family — and the over-reliance behaviour it causes surfaces at the
+**rewriter** step immediately after it. The field states that either is a correct attribution.
+
+**Affected counts, verified against the split files rather than taken on trust:** 9 of Test B's 120
+runs, 4 of the 100 calibration runs, 3 of the 30 prompt-development runs, 15 of 915 validation runs
+and 74 of 4,376 training runs. **Who&When carries none** — the field is a property of the
+injected-fault benchmark — so nothing in §5.5, §5.7 or §5.8 can move for this reason.
+
+**This is a sensitivity analysis, not a re-scoring: the single-step figures of §5.4 remain the
+result.** Nothing was refitted, retrained or re-called; every figure is recomputed from predictions
+already in the database, with the frozen policy, threshold and coefficients unchanged. The script is
+`scripts/label_alternates.py`, which refuses to run unless each affected trajectory has exactly one
+critic entry, exactly one rewriter entry immediately after it, exactly one `is_injected` entry, and
+our stored label on the critic — all four hold on all 109 — and which refuses to continue unless its
+single-step column reproduces `reports/m4_results.md` exactly.
+
+| Test B (seed 0, n = 120) | single step (the result) | either step (sensitivity) |
+|---|---|---|
+| cheap arm (A3), filtered view | 75.8 [68.3, 83.3] | 78.3 [70.8, 85.8] |
+| strong arm (A4), filtered view | 79.2 [71.7, 85.8] | 79.2 [71.7, 85.8] |
+| **frozen router (cascade, τ = 0.80)** | **90.0 [84.2, 95.0]** | **90.0 [84.2, 95.0]** |
+| matched random control, same rate | 76.7 [72.5, 80.8] | 78.6 [75.0, 82.5] |
+| escalation rate | 25% | 25% |
+| cost as % of always-strong | 38.1% | 38.1% |
+| difference from always-strong | +10.8 [+5.0, +16.7] | +10.8 [+5.0, +16.7] |
+| difference from the matched random control | +13.3 points | +11.4 points |
+| McNemar p (exact) | 0.0010 | 0.0010 |
+| non-inferior (lower bound > −5)? | yes | yes |
+| beats the matched random control? | yes | yes |
+| **pre-specified criterion** | **PASS** | **PASS** |
+
+**Calibration set (routerfit, n = 100, 4 affected), reported and not refitted:** the cheap arm moves
+**75.0 → 77.0** and the strong arm does not move from **82.0**. Re-deriving a threshold under a
+different scoring rule would be a new policy and a new freeze, and this analysis does neither;
+`reports/escalation_calibration.md` is untouched.
+
+**Validation scorer recall is unchanged at both k:** **84.6 [82.2, 86.9]** at k = 1 and
+**97.0 [95.8, 98.1]** at k = 3, with **0** runs moved — on the 15 affected runs the scorer ranks the
+critic step wherever it ranks it at all, so the second accepted step adds nothing.
+
+**Why the router's own accuracy cannot move here.** 8 of Test B's 9 affected runs were escalated by
+the frozen policy, so the answer the router returns on them is the strong model's — and the strong
+model named the critic step on every one of the nine. What moves is the **cheap** arm, by 3 runs of
+120. The escalation rate cannot move either: the policy reads signals, not labels.
+
+🔴 **The limit of this analysis, and why it is not the headline.** The field pairs each step with a
+**failure mode** — critic with `R.1`/`R.2`, rewriter with `C.3` — and states that the canonical
+(critic, `C.3`) pairing *alone* is not accepted, which is exactly the pairing our label records.
+**We score the step and never the mode.** Accepting either step is therefore more generous than the
+benchmark's own rule in one direction: a critic-step answer counts here whatever mode it names, and
+§5.4's result already credits it. Scoring the mode would need a mode prediction from every arm,
+which these runs do not carry. `reports/label_alternates.md` carries the full analysis.
+
+**No conclusion changes.** Checked explicitly under both rules: non-inferiority against
+always-strong, the pre-specified criterion, beating the matched random control, the router scoring
+above always-strong, the difference interval excluding zero, and cost staying under half of
+always-strong. All six hold either way. What the single-step convention does is understate the
+**cheap** arm more than the strong one, because the cheap model is the one that names the rewriter.
 
 ---
 

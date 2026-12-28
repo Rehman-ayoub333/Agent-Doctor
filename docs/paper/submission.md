@@ -143,8 +143,7 @@ is worth more than either.** Its figures and both of its relevant quotations are
 ## 2. Related work
 
 Every claim here is **the cited paper's own**, re-checked at its source on 28 December 2026 and
-not re-run by us. **Appendix G.2** gives each figure with its paper and marks what we could not
-confirm.
+not re-run by us. **Appendix G.2** gives each figure with its paper and marks the unconfirmed.
 
 **Benchmarks bound the task.** Who&When [1] defined it — 184 naturally occurring failed runs
 labelled with the guilty agent and the decisive step, on which its own best method finds the agent
@@ -168,15 +167,14 @@ not choose between a cheap model and a strong model, which is the decision this 
 **Light scorers** are our step scorer's own family: AgenTracer [12], StepFinder [13], AFANet [14],
 ReCast [15] and MASPrism [16]. ReCast reports a figure above our scorer, which is why the scorer
 appears here as a free component rather than as a result. Two audits are requirements rather than
-background — position rules score close to published methods [20], and injected faults leave a
-surface cue a TF-IDF classifier reads 95–100% of the time in some frameworks [21].
+background: position rules score close to published methods [20], and injected faults leave a cue
+a TF-IDF classifier reads 95–100% of the time in some frameworks [21].
 
 **Cost-aware attribution, and routing.** DuoTrace [17], CoLFA [18] and ModCue [36] report token or
-Cost-of-Pass figures, each at one operating point, never a curve. Routing between
-models is established outside this task — FrugalGPT [26], RouteLLM [25] and TACIT-Switch [27] —
-and [28] sets out the controls a routing study needs, which §4 follows. The closest work to this
-paper [34] gates one judge on a rule score, and reaches three places we expected to reach first
-(§1.2, Appendix G.1).
+Cost-of-Pass figures at one operating point, never a curve. Routing between models is established
+outside this task — FrugalGPT [26], RouteLLM [25], TACIT-Switch [27] — and [28] sets out the
+controls a routing study needs, which §4 follows. The closest work [34] gates one judge on a rule
+score, and reaches three places we expected to reach first (§1.2, Appendix G.1).
 
 ---
 
@@ -225,8 +223,8 @@ trimming rule and what trimming costs.
 ### 3.3 The two models
 
 **Cheap:** `openai/gpt-oss-20b`, on a provider free tier for most of the study, so the cheap arm ran
-**one day's quota at a time** behind a resume-safe runner that stops *before* a call it cannot pay
-for. Three seeds. **Strong:** `claude-sonnet-5-5` on a batch API at half the token price, one seed;
+**one day's quota at a time** (Appendix H). Three seeds.
+**Strong:** `claude-sonnet-5-5` on a batch API at half the token price, one seed;
 **thinking cannot be disabled on this model**, so the closest available setting is adaptive thinking
 at low effort (Appendix H). An invalid JSON reply gets exactly one repair retry; a second failure is
 an abstention and is **counted as wrong**. An arm is usable only below a 5% invalid-plus-abstain
@@ -262,8 +260,8 @@ without learning anything.
 
 Every API call is logged with provider, model, purpose, run, seed, token counts, list price, billed
 amount, free-tier flag, latency and status. **Reported cost is tokens × list price regardless of
-what was billed**, because the cheap arm's free tier bills zero and a curve drawn against zero would
-make routing look free; the cheap arm therefore looks more expensive than it was, never less. A hard
+what was billed**: the cheap arm's free tier bills zero and a curve drawn against zero would make
+routing look free, so the cheap arm looks more expensive than it was, never less. A hard
 **USD 20 cap** is enforced in code with per-purpose sub-caps, and a call that would breach one is
 refused before it is sent.
 
@@ -272,7 +270,7 @@ refused before it is sent.
 ## 4. Experimental setup
 
 **Metrics.** The primary metric is **step-exact accuracy**: the predicted step equals the labelled
-step. Secondary metrics are agent accuracy, step accuracy within ±1, recall@k, mean reciprocal rank,
+step. Secondary ones are agent accuracy, step accuracy within ±1, recall@k, mean reciprocal rank,
 abstention rate, dollars per run and escalation rate. Intervals are a **percentile bootstrap
 resampling runs** (10,000 resamples, seed 42); paired comparisons use an exact **McNemar** test with
 **Holm** correction over a family declared in advance. **Appendix H** covers the unit of analysis and
@@ -291,7 +289,7 @@ is the published filtered-diagnosis baseline** [17] this work compares against. 
 lists them, states that every baseline is scored by one code path, and records the one cue detector
 we **deliberately did not implement**.
 
-**Seeds and budget** are as §3.3 and §3.5 give them: three cheap seeds, one strong, USD 20 in code.
+**Seeds and budget**, from §3.3 and §3.5: three cheap seeds, one strong, USD 20 in code.
 
 ## 5. Results
 
@@ -323,14 +321,14 @@ written rationale* rather than as being wrong.
 ### 5.2 A label leak in the training benchmark (validation and train)
 
 The literal string `'is_injected': True` appears in the step text both the scorer and the LLM arms
-are shown: in two frameworks a step's content is a serialised per-agent turn list still carrying the
-injection harness's flags. It affects **420 of 4,376 training runs (9.6%)**,
+are shown: in two frameworks a step's content is a serialised turn list still carrying the injection
+harness's flags. It affects **420 of 4,376 training runs (9.6%)**,
 **75 of 915 validation runs (8.2%)** and **102 of the 943-run injected-fault test pool (10.8%)**, and
 in **100%** of those runs the first flagged step **is** the labelled step.
 
 **Both test sets, and the calibration set, carry zero flagged runs — by construction rather than by
-luck**, and **no headline test number here can be contaminated by it**. A detector that greps for one
-fixed string is a perfect oracle on that slice, worth **+8.2 points over the position prior** on
+luck**, so **no headline test number here can be contaminated by it**. A grep for one fixed
+string is a perfect oracle on that slice, worth **+8.2 points over the position prior** on
 validation; **that figure measures the oracle, not inflation in our numbers**, since §5.1's leak-free
 column answers the inflation question directly and the answer is none. We **do not strip the flag**,
 and a second, weaker leak of the same family is known and **not** covered by it (§7, limitation 4).
@@ -394,8 +392,8 @@ so contamination cannot explain the gap.
 
 A trimmed prompt is a different question, so every metric is reported both ways. Out of domain **9 of
 184 runs (4.9%)** are trimmed and **not one of them is answered correctly**; in domain no run is
-trimmed. **This rules out the convenient assumption that trimming is harmless.** Appendix B.3 carries
-both intervals and what nine runs can and cannot support.
+trimmed. **This rules out the convenient assumption that trimming is harmless.** Appendix B.3 has
+both intervals and what nine runs support.
 
 
 ### 5.6 A third dataset of real errors
@@ -579,7 +577,9 @@ tested the nearest available remedy and it did not work**, and ⚠️ **it also 
 fault's origin from the corpus**, because the outside corpus we trained on is itself
 majority-planted. **The limitation therefore stands, unresolved**, and the closest published
 matched-pair work injects *both* members of its pairs, so it varies fault position rather than
-origin. Appendix M.1 has the figures.
+origin. Appendix M.1 has the figures. **It also accepts a second step where we score one, on 9 of
+Test B's 120 runs: counting either lifts the cheap arm 2.5 points and leaves the router, the
+criterion and every verdict unchanged (Appendix O).**
 
 **3. A label leak, and what it does and does not do.** It did **not** inflate our scorer's recall
 (§5.2). But **the LLM arms see the marker too**, so a validation-split arm answer on an affected run
@@ -1183,6 +1183,9 @@ anything**; the test suite repeats the hashes independently of the manifest, so 
 *and* updating the manifest still fails; and the policy freeze additionally hashes both calibration
 artefacts, so the threshold is re-derivable from bytes a reader can check.
 
+**The cheap arm's day-at-a-time running** (moved from §3.3 on 29 Dec 2026, unchanged): a
+resume-safe runner stops *before* a call it cannot pay for.
+
 **Two settings of the strong model, stated because neither is what we specified** (moved from §3.3 on
 28 Dec 2026, unchanged). Thinking cannot be disabled on `claude-sonnet-5-5`, so the setting closest
 to our specification is **adaptive thinking at low effort**; and the sampling temperature is recorded
@@ -1624,6 +1627,48 @@ planned and **stopped at its spending cap**: its measured output was 560 tokens 
 and is billed as output. The projection exceeded the cap, the pre-specified rule was to stop and
 report rather than shrink the sample, and that is what happened. **No accuracy figure for it exists
 or is quoted anywhere.**
+
+## O. Two accepted steps in the injected-fault benchmark (post-hoc)
+
+**109 runs of one framework family in the injected-fault benchmark [2] carry a ground-truth field
+naming a second correct step**, which our parser has always ignored and which we found on
+29 December 2026. The injected content sits at a **critic** step — the one our label points at —
+and the behaviour it causes surfaces at the **rewriter** step immediately after it; the field says
+either is a correct attribution. The affected counts are 9 of Test B's 120 runs, 4 of the 100
+calibration runs, 15 of 915 validation runs and 74 of 4,376 training runs. **The natural-failure
+test set carries none**, so nothing in this paper's negative half can move for this reason.
+
+**This is a sensitivity analysis and not a re-scoring. The single-step figures stay the result.**
+Nothing was refitted, retrained or re-called: every number below is recomputed from predictions
+already paid for, with the frozen policy, threshold and coefficients unchanged.
+
+| Test B (seed 0, n = 120) | single step (the result) | either step (sensitivity) |
+|---|---|---|
+| cheap arm (A3), filtered view | 75.8 [68.3, 83.3] | 78.3 [70.8, 85.8] |
+| strong arm (A4), filtered view | 79.2 [71.7, 85.8] | 79.2 [71.7, 85.8] |
+| **frozen router (cascade, τ = 0.80)** | **90.0 [84.2, 95.0]** | **90.0 [84.2, 95.0]** |
+| matched random control, same rate | 76.7 [72.5, 80.8] | 78.6 [75.0, 82.5] |
+| escalation rate · cost as % of always-strong | 25% · 38.1% | 25% · 38.1% |
+| difference from always-strong | +10.8 [+5.0, +16.7] | +10.8 [+5.0, +16.7] |
+| difference from the random control | +13.3 points | +11.4 points |
+| **pre-specified criterion** | **PASS** | **PASS** |
+
+Calibration set: the cheap arm moves 75.0 → 77.0 and the strong arm does not move from 82.0.
+Validation scorer recall is unchanged at both k: **84.6 [82.2, 86.9]** at k = 1 and
+**97.0 [95.8, 98.1]** at k = 3, because the scorer already ranks the critic step where it ranks it
+at all. **The router's own accuracy cannot move here:** 8 of Test B's 9 affected runs were
+escalated by the frozen policy, so the answer it returns on them is the strong model's, and the
+strong model named the critic step on every one. What moves is the **cheap** arm, by 3 runs.
+
+🔴 **The limit of this analysis, which is also why it is not the headline.** The field pairs each
+step with a **failure mode** — critic with `R.1`/`R.2`, rewriter with `C.3` — and states that the
+canonical (critic, `C.3`) pairing *alone* is not accepted, which is exactly the pairing our label
+records. **We score the step and never the mode.** So accepting either step is more generous than
+the benchmark's own rule in one direction: a critic-step answer counts here whatever mode it names,
+and the main result already credits it. Scoring the mode would need a mode prediction from every
+arm, which these runs do not carry. `reports/label_alternates.md` has the full analysis, the
+refusals the script makes when the trajectory is not the shape this rule assumes, and the per-split
+counts.
 
 ---
 
