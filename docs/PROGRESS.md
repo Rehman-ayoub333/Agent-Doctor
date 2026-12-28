@@ -127,6 +127,38 @@
   a chain for `export.arxiv.org` (every fetch failed `CERTIFICATE_VERIFY_FAILED` while `curl` got
   a 200 for the same URL). Verification is never switched off.
 
+- 📄 **TASK 4 — THE PAPER HAS A RELATED-WORK SECTION, A REFERENCE LIST, AND A G.2 THAT NAMES
+  EVERY SOURCE.** `submission.md` had none of the three. **New §2, 449 words**, condensed from
+  `draft.md` §2 — benchmarks, LLM-based attribution, light scorers, cost-aware work, routing, and
+  the closest work — and it says plainly that **TRIAGE [19] cascades *stages* with one judge and
+  does not choose between a cheap and a strong model.** §2–§7 were renumbered **§3–§8**; the three
+  references to the *other* paper's sections (*"its §5.5.5"*) were left alone.
+- 🔍 **G.2 is a table now, and every figure was checked at its source.** Each row names and cites a
+  paper and records where the number was read — **`✓ abstract`** or **`✓ full text`**. 🔴 **One
+  entry is marked `not verified` and stays marked:** TRIAGE's cost figures (~$0.09 per trace,
+  $15.53 for 178 traces, replay calls cut by more than 80%) and its model (Kimi K2.5) are **in none
+  of the text we could read**. 🔁 **One correction, and it is not ours:** **[8] CHIEF's
+  algorithm-generated pair changed between arXiv versions** — v1 says **76.80 / 52.00**, v3 says
+  **76.7 / 51.6**. The table carries both; the entry pins v3.
+- 🔗 **Citations at first use, and five new entries.** Both benchmarks, **LightGBM [32]**,
+  **model2vec [33]**, **TrajErrBench [31]**, **τ²-bench [30]**, **AssistantBench [29]** and the two
+  audits. Each new entry was checked at its own source. [32] and [33] have **no arXiv and no ACL
+  id**, so they sit on an **explicit hand-checked list** rather than being silently skipped.
+- 🛡️ **The reference list is GENERATED** by `scripts/build_reference_list.py`, from the bib and
+  nothing else, **after the appendices so the word budget cannot see it**; `--check` fails on
+  drift. **The paper checker now fails on three new things:** a citation with no entry, an entry
+  nothing cites, and **an external percentage or price with no citation** in §1, §2, G.2 or G.3.
+  All three were made to fire on a mutated copy of the paper.
+- ✂️ **Main text 7,491 of 7,500, with nine blocks MOVED to appendices**, each marked with where it
+  came from: the trimming result → B.3, the provenance correction → A.5, the superseded selection
+  rule → A.1, why the leak flag stays → D, two strong-model settings and the unit of analysis → H,
+  the baseline scoring note → C.3. **No limitation and no negative result was dropped**, and
+  `check_paper_claims.py` still finds **63 of 63**.
+- ✍️ **`REHMAN_REWRITE.md` has a fifth item — related work** — with its five facts, where to check
+  each, the new citation traps, and **no draft prose**. It says in its own words that §2 is a
+  review job rather than a writing job, because the section had to exist for the paper to have a
+  reference list at all.
+
 ## 3-old. Status as of 28 Dec 2026 (twelfth session)
 
 ### 28 Dec (twelfth session) — THE BIBLIOGRAPHY WAS WRONG IN 23 OF 32 PLACES, AND A FRESH CLONE TRIPS OVER FOUR THINGS
