@@ -7,7 +7,9 @@ was not tuned is worth exactly as much as its enforcement.
 
 from __future__ import annotations
 
+import hashlib
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -120,6 +122,104 @@ def test_an_edited_calibration_artefact_is_a_violation(tmp_path: Path) -> None:
     assert not report.ok
     assert any("escalation_calibration.md has changed" in v for v in report.violations)
     assert any("DEC-080" in v for v in report.violations)
+
+
+# ------------------------------------------- DEC-104: a frozen text file is hashed from LF bytes
+
+
+def _git_bytes(args: list[str]) -> bytes | None:
+    """Run git in the repository and return stdout, or None when git cannot be asked.
+
+    None rather than a failure: a tarball export, or a machine with no git on PATH, is not a
+    freeze violation. What must never pass silently is git answering and disagreeing.
+    """
+    try:
+        done = subprocess.run(
+            ["git", *args], cwd=REPO_ROOT, capture_output=True, check=True, timeout=120
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout
+
+
+def _frozen_file_entries() -> dict[str, dict]:
+    """Every path `verify` re-hashes, from all three blocks, with its recorded entry."""
+    frozen = freeze.load_freeze()
+    entries: dict[str, dict] = {}
+    entries.update(frozen.get("prompts") or {})
+    entries.update(frozen.get("models") or {})
+    entries.update((frozen.get("policy") or {}).get("artefacts") or {})
+    return entries
+
+
+def test_every_frozen_text_file_is_hashed_from_lf_bytes() -> None:
+    """The bug DEC-104 corrects, pinned so it cannot come back.
+
+    `reports/escalation_calibration.md` and `reports/escalation_thresholds.json` were hashed into
+    the `policy:` block from the CRLF copies on one laptop, while `.gitattributes` pins
+    `* text=auto eol=lf`. The content was byte-identical, so nothing had moved — but
+    `agentdoctor freeze` was red on every other checkout, which is the one check that makes
+    DEC-060's pre-registration auditable to somebody who is not us.
+
+    Scoped to COMMITTED files on purpose. `.gitattributes` governs what git checks out; it says
+    nothing about a git-ignored artefact rebuilt locally by a library (`models/scorer_lgbm_v1.txt`
+    is written with CRLF by LightGBM on Windows and is hashed as it is written). Only a tracked
+    file carries the cross-machine LF guarantee this test is about.
+    """
+    tracked_raw = _git_bytes(["ls-files", "-z"])
+    if tracked_raw is None:
+        pytest.skip("git is not available, so 'committed as LF' cannot be established here")
+    tracked = {entry for entry in tracked_raw.decode("utf-8").split("\0") if entry}
+
+    checked: list[str] = []
+    for relative, entry in _frozen_file_entries().items():
+        if relative not in tracked:
+            continue
+        path = REPO_ROOT / relative
+        assert path.is_file(), f"{relative} is tracked and frozen but missing from the checkout"
+        raw = path.read_bytes()
+        if b"\x00" in raw:
+            continue  # binary: line endings are not a thing it has
+        checked.append(relative)
+
+        assert b"\r\n" not in raw, (
+            f"{relative} has CRLF line endings in the working tree, but .gitattributes pins "
+            "`* text=auto eol=lf`. Normalise it before hashing: a hash taken from these bytes is "
+            "red on every other machine (DEC-104)."
+        )
+        as_lf = raw.replace(b"\r\n", b"\n")
+        assert entry["sha256"] == hashlib.sha256(as_lf).hexdigest(), (
+            f"{relative} is frozen at a hash that is not the hash of its LF bytes. This is the "
+            "DEC-104 failure exactly: it means the value was recorded from a CRLF copy."
+        )
+        assert entry["bytes"] == len(as_lf), (
+            f"{relative} is frozen at {entry['bytes']} bytes but its LF form is {len(as_lf)}"
+        )
+
+    # Not a tautology: the two artefacts DEC-104 corrects must actually be among them.
+    assert set(POLICY_ARTEFACTS) <= set(checked), (
+        f"the policy artefacts were not checked for LF hashing; checked {checked}"
+    )
+
+
+def test_the_frozen_hash_is_the_hash_of_the_committed_blob() -> None:
+    """Stronger than the disk check, and machine-independent.
+
+    The disk can be made right by hand. What a reader downstream actually receives is the blob,
+    so the recorded sha256 must be the hash of that. DEC-104's two corrected values were taken
+    from the blobs at the tag `policy-freeze-v1` for this reason.
+    """
+    if _git_bytes(["rev-parse", "--verify", "HEAD"]) is None:
+        pytest.skip("git is not available, so the committed blob cannot be read here")
+
+    for relative, entry in _frozen_file_entries().items():
+        blob = _git_bytes(["show", f"HEAD:{relative}"])
+        if blob is None:
+            continue  # git-ignored by design (models/), so HEAD has nothing to compare
+        assert hashlib.sha256(blob).hexdigest() == entry["sha256"], (
+            f"{relative}: the frozen sha256 is not the hash of the bytes committed at HEAD. "
+            "Whoever clones this repository will see a freeze violation (DEC-104)."
+        )
 
 
 @needs_scorer_artefacts

@@ -170,15 +170,31 @@ policy:
     strong_accuracy: 0.8200
     target_accuracy: 0.7380
     target_met: true
+  # THE ONLY CORRECTION EVER MADE TO THIS BLOCK: DEC-104 (28 Dec 2026, Rehman).
+  # The two hashes below were recorded on 22 Dec from the CRLF copies on Rehman's laptop, while
+  # `.gitattributes` pins `* text=auto eol=lf`, so the committed bytes are LF. `agentdoctor freeze`
+  # was therefore red on every checkout that is not that laptop - the one check that makes DEC-060's
+  # pre-registration auditable failed for the auditor. DEC-104 replaces them with the sha256 of the
+  # bytes in the git blobs AT THE TAG `policy-freeze-v1` (commit a0b0cd6), recomputed, not retyped:
+  #   reports/escalation_calibration.md  blob ba1d2d7e59bc810557e34636aa3da03534269d1d
+  #   reports/escalation_thresholds.json blob f42710200fa7409cc8bb5dfb55d4978685be4423
+  # The tag was NOT moved and no artefact was rewritten. The content is byte-identical once line
+  # endings are normalised: 12,840 - 12,646 = 194 and 5,696 - 5,496 = 200, one byte per line in
+  # each file. tau = 0.8000 is unchanged and no result moved.
+  # THE SUPERSEDED (CRLF) VALUES, kept so a reader can check the above rather than believe it:
+  #   reports/escalation_calibration.md
+  #     sha256: b42fba42e9df92c72f04fd41f916584c6832aa90d124694fd73de0e1712ebe76  bytes: 12840
+  #   reports/escalation_thresholds.json
+  #     sha256: 0761d861f7e8fea3757fdbdb13f692ea78b4f7c5cacdee9118a8fe61cf0fd8e8  bytes: 5696
   artefacts:
     reports/escalation_calibration.md:
-      sha256: b42fba42e9df92c72f04fd41f916584c6832aa90d124694fd73de0e1712ebe76
-      bytes: 12840
-      short: b42fba42e9df
+      sha256: e78dd8665ccd8b87389180a44243ae19a2119c37d06de00db4490f7125777a6c
+      bytes: 12646
+      short: e78dd8665ccd
     reports/escalation_thresholds.json:
-      sha256: 0761d861f7e8fea3757fdbdb13f692ea78b4f7c5cacdee9118a8fe61cf0fd8e8
-      bytes: 5696
-      short: 0761d861f7e8
+      sha256: 18265bdd0aed35e78171a669d0a4f2d8835f2c5d4ad670c0a4b36aea4c042f9d
+      bytes: 5496
+      short: 18265bdd0aed
 
 # THE TEST 3 ROUTER (DEC-099). Chosen on the 120 CALIBRATION runs of the third dataset,
 # by a rule and a tie-break written down before any of these numbers existed.
