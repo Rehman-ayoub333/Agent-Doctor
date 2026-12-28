@@ -522,6 +522,13 @@ def write_static_data(
     else:
         payload["desk_gaps"] = []
 
+    # 05b §5.3d: the Router page's figures are the report's, parsed out of it rather than copied.
+    # A report that cannot be parsed stops the write — the page would otherwise fall back to the
+    # prototype's arrays and look right while being unchecked.
+    from agentdoctor.dashboard import router_figures
+
+    payload["gt"] = router_figures.build()
+
     directory.mkdir(parents=True, exist_ok=True)
     _write_json(directory / "runs.json", runs)
     _write_json(directory / "desk.json", desk)

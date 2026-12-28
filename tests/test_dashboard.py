@@ -290,6 +290,118 @@ def test_the_files_actually_written_carry_no_closed_label(tmp_path: Path) -> Non
     assert (tmp_path / "desk.json").exists()
 
 
+# ------------------------------------------- the Router page (05b §5.3d)
+
+
+def test_the_router_figures_are_the_reports_own() -> None:
+    """05b §5.3d: "All numbers are the stored ones in `reports/m4_exploratory.md`, sections (d)
+    and (g), and a test compares them."
+
+    They are parsed out of the report rather than copied into the page, so this compares what the
+    page is handed with what the report says — row by row, both sets, all four series.
+    """
+    from agentdoctor.dashboard import router_figures as rf
+
+    report = rf.REPORT_PATH.read_text(encoding="utf-8")
+    built = {entry["set"]: entry for entry in rf.build()}
+    assert set(built) == {"testA", "testB"}
+
+    for set_name, entry in built.items():
+        for index, tau in enumerate(rf.TAUS):
+            # Section (d): accuracy, escalation rate and cost per run.
+            row = re.search(
+                rf"^\|\s*{tau:.2f}\s*(?:\*\*\(frozen\)\*\*)?\s*\|(.+)\|$",
+                report,
+                re.MULTILINE,
+            )
+            assert row, f"section (d) has no tau {tau:.2f} row"
+            cells = [c.strip() for c in row.group(1).split("|")]
+            offset = 0 if set_name == "testA" else 3
+            assert entry["acc"][index] == float(cells[offset].rstrip("%"))
+            assert entry["usd"][index] == float(cells[offset + 2].lstrip("$"))
+            rate = float(cells[offset + 1].rstrip("%"))
+            assert entry["cum"][index] == round(rate / 100 * entry["n"])
+
+    # Section (g): the rate-matched random control, at the frozen point, on both sets.
+    assert built["testA"]["rnd"][rf.FROZEN_INDEX] == 34.6
+    assert built["testB"]["rnd"][rf.FROZEN_INDEX] == 76.7
+    # ...and the frozen point really is tau = 0.80.
+    assert rf.TAUS[rf.FROZEN_INDEX] == 0.80
+
+
+def test_the_two_sets_do_not_borrow_each_others_control_rows() -> None:
+    """A fixed-size window over section (g) read Test A's table and ran on into Test B's, and
+    because the rows are keyed by tau the second silently overwrote the first. Pinned, because
+    the wrong numbers looked entirely plausible."""
+    from agentdoctor.dashboard import router_figures as rf
+
+    built = {entry["set"]: entry for entry in rf.build()}
+    assert built["testA"]["rnd"] != built["testB"]["rnd"]
+    assert built["testA"]["rnd"][0] == 23.4  # Test A's cheap arm
+    assert built["testB"]["rnd"][0] == 75.8  # Test B's
+
+
+def test_any_gate_but_the_frozen_one_says_exploratory() -> None:
+    """05b §5.3d, word for word."""
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "The setting we fixed before the test. This is the real result." in js
+    assert "Exploratory: not the setting we tested." in js
+    # The frozen index is 8 of 0..10, i.e. tau = 0.80.
+    assert "gt===8?'The setting we fixed before the test." in js
+
+
+def test_the_page_is_handed_the_report_figures_not_the_prototypes() -> None:
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function gtFromMeta()" in js
+    assert "GT=META.gt" in js
+
+
+# ------------------------------------------- the Blame page (05b §5.3c)
+
+
+@needs_db
+def test_the_blame_counts_are_recomputed_for_both_arms() -> None:
+    """05b §5.3c: "The real page uses A4 and has the 'Full log' switch. Recompute every number:
+    with A2, WebSurfer made 33 of the 184 mistakes and was blamed for 3 of those, and the
+    Orchestrator got the blame for 28."
+
+    The spec's three figures are the A2 ones and this reproduces them from the database. It also
+    pins A4's, which are different — 1 and 30 — which is the whole reason the sentence on the page
+    had to stop being a constant.
+    """
+
+    def counts(arm: str) -> tuple[int, int, int]:
+        with data_mod.open_read_only() as conn:
+            ids = [row.run_id for row in data_mod.list_runs(conn, "testA")]
+            labels = data_mod._labels(conn, ids, "testA")
+            preds = data_mod._predictions(conn, ids, arm)
+        made = blamed = orchestrator = 0
+        for run_id in ids:
+            label, pred = labels.get(run_id), preds.get(run_id)
+            if not label or (label["agent"] or "").replace("_", " ") != "WebSurfer":
+                continue
+            made += 1
+            if pred is None or pred["abstain"]:
+                continue
+            named = (pred["agent"] or "").replace("_", " ")
+            blamed += named == "WebSurfer"
+            orchestrator += named == "Orchestrator"
+        return made, blamed, orchestrator
+
+    assert counts("A2") == (33, 3, 28), "05b §5.3c's own figures for the full-log arm"
+    assert counts("A4") == (33, 1, 30), "and the frozen pipeline's, which differ"
+
+
+def test_the_blame_sentence_is_counted_rather_than_written_down() -> None:
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "function webSurferLine()" in js
+    assert "blamed the Orchestrator for 28" not in js, (
+        "the A2 count was hard-coded into a page that opens on A4"
+    )
+    # The switch must empty the Blame cache, or the threads keep the other arm's shape.
+    assert "if(typeof BT!=='undefined')BT=[]" in js
+
+
 # ------------------------------------------- the ResearchDesk source (05b §5.2)
 
 

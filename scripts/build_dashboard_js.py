@@ -36,7 +36,7 @@ SCRIPT_END = "</script></body></html>"
 #: never show an empty page, and TASK 5 of the 28 Dec brief says never to list an unfinished one.
 #: Flipping a name on here turns on its `<main>`, its sidebar link and its script section together,
 #: because any one of them without the others is a crash or a dead link.
-PAGES: tuple[str, ...] = ("room", "diagnosis")
+PAGES: tuple[str, ...] = ("room", "diagnosis", "blame", "router")
 
 #: Every `/* ... */` section of the prototype's script, in order, with the page it belongs to
 #: (`None` = shared code every page needs). **Order here is the prototype's order**, which the
@@ -99,7 +99,7 @@ PATCHES: tuple[tuple[str | None, str, str, str], ...] = (
         ".then(r=>{if(!r.ok)throw 0;return r.json()}))).then(async([d,k])=>{RUNS=d;DESK=k;",
         "Promise.all(['runs.json','desk.json','meta.json'].map(f=>fetch(f)"
         ".then(r=>{if(!r.ok)throw 0;return r.json()}))).then(async([d,k,m])=>{RUNS=d;DESK=k;"
-        "META=m;applyLog();",
+        "META=m;metaReady();",
         "a third file carries the page-level figures Python computes, and the arm blocks are "
         "resolved once before anything draws",
     ),
@@ -152,6 +152,16 @@ PATCHES: tuple[tuple[str | None, str, str, str], ...] = (
         "empty desk.json the room opened on `DESK[dq].q` and threw",
     ),
     (
+        "blame",
+        "if(!h)t='WebSurfer made 33 of the 184 mistakes. The strong model blamed it for only 3 "
+        "of those, and blamed the Orchestrator for 28.';",
+        "if(!h)t=webSurferLine();",
+        "05b 5.3c: 'Recompute every number.' The prototype's opening sentence carries the A2 "
+        "full-log counts (33 / 3 / 28) and the page opens on A4, where the same three are "
+        "33 / 1 / 30. A sentence that does not move with the switch above it is wrong half "
+        "the time",
+    ),
+    (
         "room",
         "$('ans').textContent=d.a;$('gold').textContent=d.c;",
         "$('ans').textContent=d.a==null?'not stored':d.a;"
@@ -181,9 +191,11 @@ PATCHES: tuple[tuple[str | None, str, str, str], ...] = (
     (
         "router",
         "const GT=[",
-        "const GT=window.__GT||[",
-        "the Router page's figures come from reports/m4_exploratory.md through Python, so the "
-        "page cannot drift from the report; the prototype's arrays stay as the fallback",
+        "let GT=[",
+        "the Router page's figures come from reports/m4_exploratory.md through Python (see "
+        "gtFromMeta below), so the page cannot drift from the report; the prototype's arrays, "
+        "which were checked against the report and agree with it exactly, stay as the fallback "
+        "for a page opened without meta.json",
     ),
 )
 
@@ -211,7 +223,10 @@ TAIL = """
 const HOME=Object.keys(PG).find(k=>$(k))||'diagnosis';
 
 let LOGMODE='filt';
-function applyLog(){RUNS.forEach(r=>{const b=r[LOGMODE];if(b)Object.assign(r,b)});if(typeof BT!=='undefined')BT=null}
+function applyLog(){RUNS.forEach(r=>{const b=r[LOGMODE];if(b)Object.assign(r,b)});
+  /* The Blame page caches its threads in BT and rebuilds only when it is empty, so an
+     arm change has to empty it. `[]` and not `null`: `flow` tests `BT.length`. */
+  if(typeof BT!=='undefined')BT=[]}
 function setLog(v){if(v===LOGMODE)return;LOGMODE=v;applyLog();
   document.querySelectorAll('#logsw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
   document.querySelectorAll('.logtag').forEach(e=>{e.textContent=v==='full'?'Full log (A2)':'What the model saw (A4)';e.classList.toggle('warn',v==='full')});
@@ -222,11 +237,35 @@ document.querySelectorAll('#logsw').forEach(el=>{el.onclick=e=>{const b=e.target
    An empty desk.json means the pills stay hidden rather than offering a source that is not there,
    and 05b 7's "Missing data is named" is honoured by saying what could not be rebuilt, in the
    place the rebuilt thing would have been. */
-function deskReady(){if(typeof fxFromMeta==='function'){fxFromMeta();if(typeof fx==='function')fx()}
+/* Everything that has to wait for meta.json, in one place, called once by the boot. Each piece
+   guards on its own page being built, because PAGES decides which of them exist at all. */
+function metaReady(){applyLog();
+  if(typeof fxFromMeta==='function'){fxFromMeta();if(typeof fx==='function')fx()}
+  gtFromMeta();deskReady()}
+
+/* 05b 5.3d: "All numbers are the stored ones in reports/m4_exploratory.md, sections (d) and (g)."
+   Python parses them out of the report; the page draws what it is given. */
+function gtFromMeta(){if(typeof GT==='undefined'||!META||!META.gt||!META.gt.length)return;
+  GT=META.gt;if(typeof gate0==='function'){gg=null;gate0()}}
+
+function deskReady(){
   const ok=Array.isArray(DESK)&&DESK.length>0,p=$('src'),g=$('deskgap');
   if(p)p.hidden=!ok;if(!ok&&src==='desk')src='run';
   const gaps=(META&&META.desk_gaps)||[];
   if(g){g.hidden=!gaps.length;g.innerHTML=gaps.map(t=>`<p>${esc(t)}</p>`).join('')}}
+
+/* 05b 5.3c: "Recompute every number." The Blame page's opening sentence is about WebSurfer, and
+   it has to be counted from whichever arm the Full log switch is on - the prototype's wording is
+   the A2 count and the page opens on A4. Counted from BT, which is built from the same r.ta and
+   r.pa the threads are drawn from, so the sentence and the picture cannot disagree. */
+function webSurferLine(){if(typeof BT==='undefined'||!BT.length)return '';
+  const WS=BG.indexOf('WebSurfer');if(WS<0)return '';
+  const mine=BT.filter(d=>d.a===WS),own=mine.filter(d=>d.b===WS).length,by={};
+  mine.forEach(d=>{if(d.b!==WS)by[BG[d.b]]=(by[BG[d.b]]||0)+1});
+  const top=Object.entries(by).sort((x,y)=>y[1]-x[1])[0];
+  const arm=LOGMODE==='full'?'reading the full log':'reading what it was shown';
+  return `WebSurfer made ${mine.length} of the ${BT.length} mistakes. The strong model, ${arm}, `
+    +`blamed it for ${own} of those`+(top?`, and blamed the ${top[0]} for ${top[1]}.`:'.')}
 
 /* 05b 4 forbids "a chart that shows no real data". The paragraph shelf has no data at all when
    the corpus was never written to the ledger, so the header, the cards and the "click any
