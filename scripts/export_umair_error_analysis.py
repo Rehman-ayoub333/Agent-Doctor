@@ -29,6 +29,20 @@ CHEAP, STRONG = "A1", "A2"
 SEED = 0
 FORBIDDEN = ("testA", "testB")
 
+
+def _removed_run_ids() -> dict[str, str]:
+    """DEC-105's three exclusions, read from the comparison script so there is one list of them."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "compare_error_analysis", Path(__file__).with_name("compare_error_analysis.py")
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module.REMOVED_RUN_IDS
+
 COLUMNS = [
     "run_id",
     "set",
@@ -123,6 +137,14 @@ def main() -> int:
                 continue
             cheap_wrong = bool(cheap["abstain"]) or cheap["step"] != label["step"]
             if not cheap_wrong:
+                continue
+            if run_id in _removed_run_ids():
+                # DEC-105: the cheap answer is the accepted **rewriter** step, which this
+                # benchmark's `accepted_predictions` field lists as a correct attribution. It is
+                # "wrong" only against our single-step label, and asking two people why the model
+                # was wrong on a run where it was arguably right is asking the wrong question.
+                # Skipped here as well as refused by the comparison script, so a re-export does
+                # not quietly put the three back.
                 continue
 
             guilty = conn.execute(

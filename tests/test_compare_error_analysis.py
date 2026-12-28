@@ -7,7 +7,7 @@ Every fixture here is invented in the test itself.
 
 The two things worth pinning are the refusal and the arithmetic:
 
-* it **refuses** below 34 rows filled in both, and says how many are missing on each side;
+* it **refuses** below 31 rows filled in both, and says how many are missing on each side;
 * kappa is right, including the two edges a hand-rolled implementation gets wrong — perfect
   agreement on one category only (undefined, not 1.0 by division) and agreement no better than
   chance (0.0, not a cheerful percentage).
@@ -39,16 +39,32 @@ def module():
     return mod
 
 
-def sheet(path: Path, labels: list[str], notes: list[str] | None = None, n: int = 40) -> Path:
+def ids(n: int = 40) -> tuple[str, ...]:
+    """The roster the invented sheets use. Passed to `compare` as `expected_ids`.
+
+    The real roster is 31 production run ids and `compare` checks the real sheets against it; a
+    test about what 30 agreements make should not have to carry those 31 ids to say so.
+    """
+    return tuple(f"made_up_{index:03d}" for index in range(n))
+
+
+def sheet(
+    path: Path,
+    labels: list[str],
+    notes: list[str] | None = None,
+    n: int = 40,
+    run_ids: tuple[str, ...] | None = None,
+) -> Path:
     """A made-up sheet: `n` rows, the first `len(labels)` carrying a category."""
     notes = notes or [""] * len(labels)
+    names = run_ids or ids(n)
     with path.open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=["run_id", "task", "reason_category", "note"])
         writer.writeheader()
         for index in range(n):
             writer.writerow(
                 {
-                    "run_id": f"made_up_{index:03d}",
+                    "run_id": names[index],
                     "task": f"invented task {index}",
                     "reason_category": labels[index] if index < len(labels) else "",
                     "note": notes[index] if index < len(notes) else "",
@@ -60,15 +76,15 @@ def sheet(path: Path, labels: list[str], notes: list[str] | None = None, n: int 
 # ------------------------------------------------------------------ the refusal
 
 
-def test_it_refuses_below_34_rows_and_says_what_is_missing(tmp_path: Path) -> None:
+def test_it_refuses_below_31_rows_and_says_what_is_missing(tmp_path: Path) -> None:
     mod = module()
-    a = sheet(tmp_path / "a.csv", ["x"] * 33)
-    b = sheet(tmp_path / "b.csv", ["x"] * 33)
+    a = sheet(tmp_path / "a.csv", ["later_symptom"] * 30)
+    b = sheet(tmp_path / "b.csv", ["later_symptom"] * 30)
     with pytest.raises(mod.NotEnoughRows) as caught:
-        mod.compare(a, b)
+        mod.compare(a, b, expected_ids=ids())
     message = str(caught.value)
-    assert "only 33" in message
-    assert "34 are needed" in message
+    assert "only 30" in message
+    assert "31 are needed" in message
     assert "Nothing is computed" in message
 
 
@@ -79,10 +95,10 @@ def test_a_row_filled_on_one_side_only_does_not_count(tmp_path: Path) -> None:
     can actually be compared is the overlap, and here it is 30.
     """
     mod = module()
-    a = sheet(tmp_path / "a.csv", ["x"] * 34)  # rows 0..33
-    b = sheet(tmp_path / "b.csv", [""] * 4 + ["x"] * 34, n=40)  # rows 4..37
+    a = sheet(tmp_path / "a.csv", ["later_symptom"] * 34)  # rows 0..33
+    b = sheet(tmp_path / "b.csv", [""] * 4 + ["later_symptom"] * 34, n=40)  # rows 4..37
     with pytest.raises(mod.NotEnoughRows) as caught:
-        mod.compare(a, b)
+        mod.compare(a, b, expected_ids=ids())
     message = str(caught.value)
     assert "only 30 of 40" in message
     # ...and the refusal says what each side is missing, so the two of them know who owes what.
@@ -92,19 +108,109 @@ def test_a_row_filled_on_one_side_only_does_not_count(tmp_path: Path) -> None:
 
 def test_it_refuses_when_the_two_sheets_are_not_the_same_runs(tmp_path: Path) -> None:
     mod = module()
-    a = sheet(tmp_path / "a.csv", ["x"] * 40)
-    b = sheet(tmp_path / "b.csv", ["x"] * 40)
+    a = sheet(tmp_path / "a.csv", ["later_symptom"] * 40)
+    b = sheet(tmp_path / "b.csv", ["later_symptom"] * 40)
     rows = b.read_text(encoding="utf-8-sig").replace("made_up_000", "a_different_run")
     b.write_text(rows, encoding="utf-8-sig")
     with pytest.raises(mod.NotEnoughRows, match="not the same runs"):
-        mod.compare(a, b)
+        mod.compare(a, b, expected_ids=ids())
 
 
 def test_a_missing_sheet_refuses_rather_than_crashes(tmp_path: Path) -> None:
     mod = module()
-    a = sheet(tmp_path / "a.csv", ["x"] * 40)
+    a = sheet(tmp_path / "a.csv", ["later_symptom"] * 40)
     with pytest.raises(mod.NotEnoughRows, match="no sheet at"):
-        mod.compare(a, tmp_path / "there_is_no_such.csv")
+        mod.compare(a, tmp_path / "there_is_no_such.csv", expected_ids=ids())
+
+
+# --------------------------------------------- the roster and the seven categories (DEC-105)
+
+
+def test_the_roster_is_the_31_runs_and_names_the_three_that_were_removed() -> None:
+    """It was 34 until 29 Dec 2026; the three removals carry their reason in the script."""
+    mod = module()
+    assert len(mod.EXPECTED_RUN_IDS) == 31
+    assert len(set(mod.EXPECTED_RUN_IDS)) == 31
+    assert mod.MIN_ROWS == 31
+    assert set(mod.REMOVED_RUN_IDS) == {
+        "humaneval_macnet_0001",
+        "humaneval_macnet_0015",
+        "bigcodebench_macnet_0145",
+    }
+    assert not set(mod.REMOVED_RUN_IDS) & set(mod.EXPECTED_RUN_IDS)
+    for reason in mod.REMOVED_RUN_IDS.values():
+        assert "DEC-105" in reason
+
+
+def test_a_missing_row_is_refused_even_when_both_sheets_agree(tmp_path: Path) -> None:
+    """Two sheets can agree with each other and still be the wrong 30 runs."""
+    mod = module()
+    short = mod.EXPECTED_RUN_IDS[:30]
+    a = sheet(tmp_path / "a.csv", ["later_symptom"] * 30, n=30, run_ids=short)
+    b = sheet(tmp_path / "b.csv", ["later_symptom"] * 30, n=30, run_ids=short)
+    with pytest.raises(mod.NotEnoughRows, match="not the expected 31 runs"):
+        mod.compare(a, b)
+
+
+def test_a_removed_run_coming_back_is_named_in_the_refusal(tmp_path: Path) -> None:
+    """The failure mode this guards: somebody re-exports the sheet and the three return."""
+    mod = module()
+    roster = (*mod.EXPECTED_RUN_IDS, "humaneval_macnet_0001")
+    a = sheet(tmp_path / "a.csv", ["later_symptom"] * 32, n=32, run_ids=roster)
+    b = sheet(tmp_path / "b.csv", ["later_symptom"] * 32, n=32, run_ids=roster)
+    with pytest.raises(mod.NotEnoughRows) as caught:
+        mod.compare(a, b)
+    message = str(caught.value)
+    assert "REMOVED RUNS ARE BACK" in message
+    assert "humaneval_macnet_0001" in message
+    assert "accepted rewriter step" in message
+
+
+def test_only_the_seven_categories_are_allowed(tmp_path: Path) -> None:
+    mod = module()
+    assert mod.REASONS == (
+        "no_answer",
+        "cut_off",
+        "format_rule",
+        "missing_check",
+        "later_symptom",
+        "different_mistake",
+        "other",
+    )
+    labels = ["later_symptom"] * 39 + ["reasoning"]  # the old free-text habit
+    with pytest.raises(mod.NotEnoughRows) as caught:
+        mod.compare(
+            sheet(tmp_path / "a.csv", labels),
+            sheet(tmp_path / "b.csv", ["later_symptom"] * 40),
+            expected_ids=ids(),
+        )
+    assert "not one of the seven allowed" in str(caught.value)
+    assert "'reasoning'" in str(caught.value)
+
+
+def test_other_without_a_note_is_refused(tmp_path: Path) -> None:
+    """`other` is the escape hatch, and one with no explanation is a silent category."""
+    mod = module()
+    labels = ["later_symptom"] * 39 + ["other"]
+    with pytest.raises(mod.NotEnoughRows, match="with no note"):
+        mod.compare(
+            sheet(tmp_path / "a.csv", labels),
+            sheet(tmp_path / "b.csv", ["later_symptom"] * 40),
+            expected_ids=ids(),
+        )
+
+
+def test_other_with_a_note_is_allowed(tmp_path: Path) -> None:
+    mod = module()
+    labels = ["later_symptom"] * 39 + ["other"]
+    notes = [""] * 39 + ["the log stops mid-sentence and no rule covers that"]
+    result = mod.compare(
+        sheet(tmp_path / "a.csv", labels, notes),
+        sheet(tmp_path / "b.csv", labels, notes),
+        expected_ids=ids(),
+    )
+    assert result.n_both == 40
+    assert "other" in result.categories
 
 
 # ------------------------------------------------------------------ the arithmetic
@@ -112,8 +218,11 @@ def test_a_missing_sheet_refuses_rather_than_crashes(tmp_path: Path) -> None:
 
 def test_perfect_agreement_over_two_categories_is_kappa_one(tmp_path: Path) -> None:
     mod = module()
-    labels = ["reasoning", "tool"] * 20
-    result = mod.compare(sheet(tmp_path / "a.csv", labels), sheet(tmp_path / "b.csv", labels))
+    labels = ["later_symptom", "missing_check"] * 20
+    result = mod.compare(
+        sheet(tmp_path / "a.csv", labels), sheet(tmp_path / "b.csv", labels),
+        expected_ids=ids(),
+    )
     assert result.n_both == 40
     assert result.agreed == 40
     assert result.percent == pytest.approx(100.0)
@@ -127,9 +236,12 @@ def test_agreement_no_better_than_chance_is_kappa_zero(tmp_path: Path) -> None:
     A raw percentage calls this 50% agreement, which sounds like something. Kappa calls it 0.
     """
     mod = module()
-    a_labels = ["reasoning"] * 20 + ["tool"] * 20
-    b_labels = (["reasoning"] * 10 + ["tool"] * 10) * 2
-    result = mod.compare(sheet(tmp_path / "a.csv", a_labels), sheet(tmp_path / "b.csv", b_labels))
+    a_labels = ["later_symptom"] * 20 + ["missing_check"] * 20
+    b_labels = (["later_symptom"] * 10 + ["missing_check"] * 10) * 2
+    result = mod.compare(
+        sheet(tmp_path / "a.csv", a_labels), sheet(tmp_path / "b.csv", b_labels),
+        expected_ids=ids(),
+    )
     assert result.percent == pytest.approx(50.0)
     assert result.kappa == pytest.approx(0.0, abs=1e-9)
 
@@ -137,10 +249,13 @@ def test_agreement_no_better_than_chance_is_kappa_zero(tmp_path: Path) -> None:
 def test_one_category_everywhere_does_not_divide_by_zero(tmp_path: Path) -> None:
     """Both wrote the same single category 40 times. Agreement is total and kappa is undefined."""
     mod = module()
-    labels = ["reasoning"] * 40
-    result = mod.compare(sheet(tmp_path / "a.csv", labels), sheet(tmp_path / "b.csv", labels))
+    labels = ["later_symptom"] * 40
+    result = mod.compare(
+        sheet(tmp_path / "a.csv", labels), sheet(tmp_path / "b.csv", labels),
+        expected_ids=ids(),
+    )
     assert result.kappa == 1.0
-    assert result.categories == ["reasoning"]
+    assert result.categories == ["later_symptom"]
     report = mod.render(result, tmp_path / "a.csv", tmp_path / "b.csv")
     assert "kappa is undefined" in report
 
@@ -157,13 +272,19 @@ def test_partial_agreement_is_computed_by_hand_and_matches(tmp_path: Path) -> No
     kappa    = (30/34 - 596/1156) / (1 - 596/1156) = 0.757...
     """
     mod = module()
-    a_labels = ["reasoning"] * 20 + ["tool"] * 14
-    b_labels = ["reasoning"] * 18 + ["tool"] * 2 + ["tool"] * 12 + ["reasoning"] * 2
-    result = mod.compare(sheet(tmp_path / "a.csv", a_labels), sheet(tmp_path / "b.csv", b_labels))
+    a_labels = ["later_symptom"] * 20 + ["missing_check"] * 14
+    b_labels = (
+        ["later_symptom"] * 18 + ["missing_check"] * 2 + ["missing_check"] * 12
+        + ["later_symptom"] * 2
+    )
+    result = mod.compare(
+        sheet(tmp_path / "a.csv", a_labels), sheet(tmp_path / "b.csv", b_labels),
+        expected_ids=ids(),
+    )
     assert result.n_both == 34
     assert result.agreed == 30
-    assert result.counts_a == {"reasoning": 20, "tool": 14}
-    assert result.counts_b == {"reasoning": 20, "tool": 14}
+    assert result.counts_a == {"later_symptom": 20, "missing_check": 14}
+    assert result.counts_b == {"later_symptom": 20, "missing_check": 14}
     observed, expected = 30 / 34, 596 / 1156
     assert result.kappa == pytest.approx((observed - expected) / (1 - expected))
     assert result.kappa == pytest.approx(0.7571, abs=1e-4)
@@ -174,13 +295,14 @@ def test_partial_agreement_is_computed_by_hand_and_matches(tmp_path: Path) -> No
 
 def test_the_report_lists_every_disagreement_with_both_notes(tmp_path: Path) -> None:
     mod = module()
-    a_labels = ["reasoning"] * 34
-    b_labels = ["reasoning"] * 32 + ["tool", "verification"]
+    a_labels = ["later_symptom"] * 34
+    b_labels = ["later_symptom"] * 32 + ["missing_check", "format_rule"]
     notes_a = [""] * 32 + ["I read it as a bad inference", ""]
     notes_b = [""] * 32 + ["the tool returned nothing", "nobody checked it"]
     result = mod.compare(
         sheet(tmp_path / "a.csv", a_labels, notes_a),
         sheet(tmp_path / "b.csv", b_labels, notes_b),
+        expected_ids=ids(),
     )
     assert len(result.differences) == 2
     report = mod.render(result, tmp_path / "a.csv", tmp_path / "b.csv")
@@ -194,18 +316,20 @@ def test_the_report_lists_every_disagreement_with_both_notes(tmp_path: Path) -> 
 
 def test_the_command_line_exits_two_on_a_refusal(tmp_path: Path) -> None:
     mod = module()
-    a = sheet(tmp_path / "a.csv", ["x"] * 10)
-    b = sheet(tmp_path / "b.csv", ["x"] * 10)
+    a = sheet(tmp_path / "a.csv", ["later_symptom"] * 10)
+    b = sheet(tmp_path / "b.csv", ["later_symptom"] * 10)
     assert mod.main(["--a", str(a), "--b", str(b)]) == 2
 
 
 def test_the_command_line_writes_the_report_when_asked(tmp_path: Path) -> None:
     mod = module()
-    a = sheet(tmp_path / "a.csv", ["reasoning"] * 34)
-    b = sheet(tmp_path / "b.csv", ["reasoning"] * 34)
+    # The real roster, because `main` checks the real roster and must keep doing so.
+    roster = mod.EXPECTED_RUN_IDS
+    a = sheet(tmp_path / "a.csv", ["later_symptom"] * 31, n=31, run_ids=roster)
+    b = sheet(tmp_path / "b.csv", ["later_symptom"] * 31, n=31, run_ids=roster)
     out = tmp_path / "report.md"
     assert mod.main(["--a", str(a), "--b", str(b), "--out", str(out)]) == 0
-    assert "34 of 40 rows" in out.read_text(encoding="utf-8")
+    assert "31 of 31 rows" in out.read_text(encoding="utf-8")
 
 
 # ------------------------------------------------- the real sheets stay untouched
@@ -222,7 +346,7 @@ def test_the_two_real_sheets_are_blank_and_nothing_here_fills_them() -> None:
             pytest.skip("data/exports/ is git-ignored; the sheets are not in a fresh clone")
         with path.open(encoding="utf-8-sig", newline="") as handle:
             rows = list(csv.DictReader(handle))
-        assert len(rows) == 34
+        assert len(rows) == 31
         assert "note" in rows[0]
         assert all(row["reason_category"] == "" for row in rows), (
             f"{path.name} has a category in it already — it must be filled by a person, "
