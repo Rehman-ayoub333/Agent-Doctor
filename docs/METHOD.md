@@ -119,9 +119,17 @@ uv run agentdoctor leak-scan             # the is_injected marker count per spli
 uv run agentdoctor router headroom       # reference escalation policies, calibration set ($0)
 uv run agentdoctor data backfill-arm     # attribute old ledger rows to an arm ($0)
 uv run agentdoctor freeze                # verify the freeze; non-zero on a violation
-uv run agentdoctor budget                # spend so far, by purpose and by model
+uv run agentdoctor budget                # spend so far; does not create a database
+uv run agentdoctor dashboard             # the dashboard on Streamlit, read-only ($0)
+uv run agentdoctor dashboard data        # write the page's JSON, start no server ($0)
+uv run agentdoctor dashboard cache       # recompute the router value per run; minutes, reads no label
+uv run python scripts/compare_error_analysis.py   # two filled annotation sheets: agreement and kappa
 uv run agentdoctor arms run --arm A1 --set promptdev --dry-run   # project a run, call nothing
 ```
+
+Everything above reads; nothing above writes to the database except `data build`, `scorer run`
+and `scorer score`. **No command here can reach a provider before 11 January 2027** — DEC-100's
+spend freeze refuses at the point a provider client is built.
 
 ### See one diagnosis
 
@@ -145,6 +153,27 @@ is not committed.
 | `configs/` · `prompts/` · `models/` | model roles, dated prices, `frozen.yaml`, the frozen prompt, scorer artefacts |
 | `reports/` · `results/` | reports and outputs; every number quoted elsewhere comes from here |
 | `tests/` · `scripts/` · `data/` · `logs/` | the suite with its freeze check, helpers, and the git-ignored database and logs |
+| `.streamlit/config.toml` | the dashboard host's settings: static serving on, bound to 127.0.0.1 only (DEC-103) |
 
-No dashboard directory exists: the Streamlit pages are specified, not written. See also
-[CONTRIBUTING.md](../CONTRIBUTING.md) and [SECURITY.md](../SECURITY.md).
+**The dashboard is built** (DEC-103, 28 December 2026). It lives in
+`src/agentdoctor/dashboard/`: `app.py` is the Streamlit host, `data.py` the read-only queries, and
+`static/` the page itself — `index.html`, `app.css`, `app.js`, `room.js`, the font, and the three
+JSON files `app.py` writes for the page to fetch. All seven of `docs/05b_frontend_spec.md`'s pages
+draw real data; Upload and Repair are not built, and Repair waits for RQ3.
+
+Streamlit serves `static/` as ordinary files rather than through a component, which is what
+DEC-103 settled: `server.enableStaticServing = true`, and the visitor is sent to
+`/app/static/index.html`. `serve.py` is the fallback 05b §3 provides for, and is what the
+frame-rate meter and the fixed-width screenshot harness run on.
+
+```bash
+uv sync --group dashboard                # Streamlit is an optional group
+uv run agentdoctor dashboard             # then open http://127.0.0.1:8501/app/static/index.html
+uv run agentdoctor dashboard data        # write the page's JSON and stop; starts no server
+```
+
+**The three JSON files are git-ignored**, like the database they derive from: they carry run text
+whose dataset licences do not allow it to be published. A clone without the database gets a page
+that says what is missing rather than one that fails.
+
+See also [CONTRIBUTING.md](../CONTRIBUTING.md) and [SECURITY.md](../SECURITY.md).
