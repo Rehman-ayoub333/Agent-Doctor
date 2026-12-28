@@ -1,6 +1,6 @@
 # 05b: Front-end specification
 
-**Date:** 27 December 2026 (fifth version, after Rehman's reference video). **Status:** proposed by the advisor; needs a DEC when the build starts.
+**Date:** 28 December 2026 (sixth version: every page fills the window, livelier Agent room, two new pages). **Status:** proposed by the advisor; needs a DEC when the build starts.
 **Replaces:** the look and wireframes in `05_dashboard_design.md`. **Keeps:** its six pages, user flows and safety rules (DEC-016, DEC-035).
 **Visual reference:** the working prototype in `data/exports/frontend_prototype/` (`index.html`, `room.js`, `room.src.js`, `runs.json`, `desk.json`, `hanken.woff2`, git-ignored). When this text and the prototype differ on looks, follow the prototype. When they differ on data or safety, follow this text.
 
@@ -10,28 +10,30 @@ A person who has never seen the project should understand one failed run in ten 
 
 ## 2. The idea behind the look
 
-A living control room. Seven ideas come from Rehman's reference video, each with real AgentDoctor data and our own colours and characters:
+A living control room. Six ideas come from Rehman's reference video, each with real AgentDoctor data and our own colours and characters:
 
 | Idea in the video | Where it is used |
 |---|---|
 | Dotted sphere with lines in and out | Overview: the router |
-| Pipeline with counts | Overview: how one failed run is checked |
 | Lines meeting at one point | Lab: where the free scorer looked |
-| Bars that show why things fail | Lab: what happened to the 280 new real runs |
+| Bars that show why things fail | Lab, now balls that sort themselves: what happened to the 280 new real runs |
 | Star map with a "now" panel | Runs |
 | List beside a detail view | Diagnosis |
 | 3D room with agents at desks | Agent room |
+
+**Sixth version, the rule against a "picture" or "PDF" feel:** a page is one live screen, not a document. On a computer the page itself never scrolls; only lists inside it do. No page starts with a big title and a paragraph: the title is in the top bar and the explanation is behind the "?" button. Lists, details and results sit on or beside the main drawing.
 
 Everything can be touched. **Rose means the blamed step or a wrong result, and nothing else.** Do not copy the video's names, text, green-and-blue colours or figures.
 
 ## 3. Technology
 
 - Streamlit stays the host and Python stays the only server language (DEC-016). Python reads SQLite and passes JSON to the page.
-- The visible pages are plain HTML, CSS and JavaScript files loaded as a Streamlit component. No React, no build step, no chart library for the main visuals: they are canvas, as in the prototype. The 3D room uses three.js 0.180.0 (MIT, licence file included), already bundled in `room.js`. Its source is `room.src.js`. Copy the bundle; Node is only needed to change the room.
+- **Host (tested by the advisor on 28 December with Streamlit 1.69.0):** put the whole page (`index.html`, `app.css`, `app.js`, `room.js`, fonts, data JSON) in the `static/` folder beside `app.py`, set `server.enableStaticServing = true`, and open `/app/static/index.html`. Streamlit sends `.js` as `application/javascript` and `.html` as `text/html`; the 3D room was built, with no frame and no double scroll bar. `app.py` reads the database, writes the data JSON into `static/` (git-ignored) and sends the visitor to the page. Do not pass scripts through `st.html`: large ones are removed.
+- The visible pages are plain HTML, CSS and JavaScript files. No React, no build step, no chart library for the main visuals: they are canvas, as in the prototype. The 3D room uses three.js 0.180.0 (MIT, licence file included), already bundled in `room.js`. Its source is `room.src.js`. Copy the bundle; Node is only needed to change the room.
 - Suggested layout: `src/agentdoctor/dashboard/app.py` (host), `data.py` (read-only queries), `web/index.html`, `web/app.css`, `web/app.js`, `web/room.js`, `web/fonts/`.
 - Remove Streamlit's menu, footer, padding and colours. The page must fill the window.
 - Check the current Streamlit component API and pin the version in an optional `dashboard` dependency group.
-- **If Streamlit cannot show the prototype at full window size without a visible frame or double scroll bars, stop and report it.** The fallback, which needs Rehman's OK, is a small Python web server using the same files.
+- If the static route fails on Rehman's laptop, use the small Python web server already written (`serve.py`) and say so in the HANDOFF.
 
 ## 4. Design tokens
 
@@ -39,7 +41,7 @@ Everything can be touched. **Rose means the blamed step or a wrong result, and n
 |---|---|---|
 | bg | `#100B0E` with two very soft glows | page |
 | panel | `#1B1318` to `#150E12`, 20px corners, thin line | all panels |
-| sidebar | 216px, on the left; becomes a row on phones | pages |
+| sidebar | 92px rail on the left, icon with its name below; a bar at the bottom on phones | pages |
 | ink | `#F7EEE9` | text, selected button, first agent |
 | soft | `#B0A2A8` | secondary text |
 | rose | `#FF5C85` | blamed step, wrong results |
@@ -47,7 +49,7 @@ Everything can be touched. **Rose means the blamed step or a wrong result, and n
 | sand | `#EBC894` | strong model, second agent, played part of the time line |
 | mauve | `#C8A4C4` | fourth agent |
 
-- **Type:** Hanken Grotesk (variable, bundled with its licence), weights 250 to 450. Page title 29 to 46px, text 16px, the agent's words 19px.
+- **Type:** Hanken Grotesk (variable, bundled with its licence), weights 250 to 450. Page title 19px in the top bar, text 16px.
 - **Buttons:** pills at least 44px high; the selected one is filled ivory.
 - **Motion:** on by default, one clock for all of it, only the visible drawing is updated. A "Pause motion" button is always in the header. In the final app, start paused when the system asks for reduced motion, but show a clear "Turn motion on" button. (The third version switched all motion off in that case without saying so, and the page looked like a picture.)
 
@@ -55,31 +57,44 @@ Everything can be touched. **Rose means the blamed step or a wrong result, and n
 
 ## 5. Pages
 
-Sidebar: Watch (Overview, Agent room), Failed runs (Runs, Diagnosis), Evidence (Lab). Upload and Repair are added when they work; never show an empty page. The top bar shows real recorded actions and the words "Recorded runs". Never write "Live".
+Seven pages: Overview, Agent room, Runs, Diagnosis, Blame, Router, Lab. Upload and Repair are added when they work; never show an empty page. Nine is the most there will ever be. Never write "Live": all runs are recordings.
+
+Top bar on every page: page title, "?" (what this page shows), "Find a run" (also Ctrl+K: search tasks, agents and pages), the run being watched with its step, and "Pause motion". **The run and the step stay the same when the page changes** between Agent room and Diagnosis. Space plays and pauses; the arrow keys move one step.
 
 ### 5.1 Overview
-- Title = the finding. Five numbers: runs in the final tests, router result on the three test sets, spend.
-- **Router sphere:** choose a test set on the left. Each run travels in, the sphere ripples, and the run leaves as right or wrong. The share of sand-coloured dots is the share sent to the strong model. Buttons: router, always cheap, always strong. A click on the sphere replays.
-- **Pipeline:** failed run, free scorer, cheap model, router, strong model, answer, with run counts.
-- **Bars** and one plain sentence for the chosen case.
+- **Router sphere** fills the page. Choose a test set on the left. Each run travels in, the sphere ripples, and the run leaves as right or wrong on the right. The share of sand-coloured dots is the share sent to the strong model. Buttons: router, always cheap, always strong. A click on the sphere replays.
+- The finding is the headline. Bars and one plain sentence for the chosen case at the bottom.
 - The prototype knows the totals, not which single run went where. The real page must use the real per-run results.
 
 ### 5.2 Agent room
-- A 3D room. One desk per agent. The working agent types, its desk and screen light up, and the screen shows its action and its words. The wall screen shows the task and the step number.
-- A parcel of light flies between desks at each hand-off. The blamed step turns the desk rose, with rings on the floor.
-- Views: whole room, follow the work, from above. Drag to look around. Click an agent to sit beside it and read: what it is doing, its words, its part in the run.
+- The 3D room fills the page; the running log is on the right and each line is a button.
+- **Body language is the message.** Working: the agent faces its screen and types. Not working: it turns its chair and looks at whoever is speaking. Hand-off: the sender turns and throws a parcel of light, the receiver turns and catches it. Blamed: it turns to us, head and arms down, with rose eyes.
+- The working agent's words appear in a bubble above it. Its desk and screen light up. The wall screen shows the task and the step number.
+- Light paths on the floor join the agents that hand work to each other; a used path is brighter.
+- At the blamed step the camera moves in, rings spread on the floor and a caption says whether people agree. After it, the room light turns rose, and so does the desk edge of every agent that worked after the mistake.
+- Views: whole room, follow the work (the camera moves by itself; the default on phones), from above. Drag to look around, scroll to move closer, click an agent to sit beside it.
 - Two sources: a real failed run, or ResearchDesk with its ten questions, the ten paragraphs as books on the shelf and as cards, the app's answer beside the correct one, and before and after our search fix.
-- Actions come from fixed text rules, never from a model.
+- Actions come from fixed text rules, never from a model. The looks and gestures are our drawing, not data; say so in the "?" text of the final app.
 - Without WebGL the flat view (silk spheres) is used by itself.
 
 ### 5.3 Runs
 - Every run is a star: size = steps, green = found, rose = missed. Group by blamed agent, result or length. Search dims the rest.
-- The panel on the right shows the run being looked at and moves on by itself every five seconds. The same runs are listed below.
+- The panel on the right shows the run being looked at and moves on by itself every five seconds. The "List" button shows the same runs as a list.
 
 ### 5.3b Diagnosis (built first)
 - List of runs on the left, each with its suspicion curve. On the right: the task, "It broke at step 13", the reason, what people marked, the prices, the live thread drawing, the time line and every step.
 - The final page adds the router value ("0.62 is below 0.80, so this run went to the strong model") and a switch between "Full log" and "What the model saw".
 - Unopened data never shows a true label.
+
+### 5.3c Blame
+- Left: the agent that people marked. Right: the agent that the model blamed. One thread per run: green when it is the same agent, rose when not. Point at a name for its numbers; click a thread to open that run.
+- The prototype uses the strong model on the full log (A2). The real page uses A4 and has the "Full log" switch. Recompute every number: with A2, WebSurfer made 33 of the 184 mistakes and was blamed for 3 of those, and the Orchestrator got the blame for 28. This is descriptive and was looked at after the tests.
+
+### 5.3d Router
+- One ball per run, sorted by the router value. A gate can be dragged from 0.00 to 1.00 in steps of 0.10. Runs left of the gate fly up to the strong model.
+- Beside it: found, random at the same rate, runs sent, cost as a share of always strong, and a small cost and accuracy curve.
+- All numbers are the stored ones in `reports/m4_exploratory.md`, sections (d) and (g), and a test compares them. At 0.80 the page says "The setting we fixed before the test. This is the real result." At any other value: "Exploratory: not the setting we tested."
+- Two sets: planted (Test B) and real (Test A). The third dataset is added only if its per-run router values are stored.
 
 ### 5.4 Upload
 - Drop or choose a JSON file. Show the reading result before any cost: steps, agents, problems found.
@@ -92,9 +107,10 @@ Sidebar: Watch (Overview, Agent room), Failed runs (Runs, Diagnosis), Evidence (
 - Later: the fix on the left, then two rows of three runs, "With the fix" and "Plain re-run", and the verdict.
 
 ### 5.6 Lab
-- **Where the free scorer looked:** one line per real run. Each line adds up how much more suspicious than usual the scorer was (z-scores within the run, divided by the square root of the number of steps). All lines are moved so that they meet at the real mistake. Its top suspect was the real mistake in 11 of 181 runs (recompute from the database).
-- What happened to the 280 new real runs, and whether the strong model was worth calling: 149 both wrong, 50 fixed, 38 already right, 15 broken.
-- Table of all final results. Later: a cost and accuracy curve with a threshold slider. The frozen 0.80 is marked; any other value shows "Exploratory: not the value we tested".
+Three views behind three buttons, one at a time:
+- **Where the scorer looked:** one line per real run. Each line adds up how much more suspicious than usual the scorer was (z-scores within the run, divided by the square root of the number of steps). All lines meet at the real mistake. Its top suspect was the real mistake in 11 of 181 runs (recompute from the database).
+- **Was it worth it:** the 280 new real runs as balls that sort themselves: 28 kept, 149 both wrong, 50 fixed, 38 already right, 15 broken.
+- **All results:** the table.
 
 ## 6. Main components
 
@@ -128,7 +144,7 @@ Plain words. "Real errors", not "natural faults". "Blamed step", not "predicted 
 
 ## 9. Quality bar
 
-- Works at 390, 768, 1080, 1440 and 1920px with no sideways scroll. The right column moves under the main one below 1160px.
+- Works at 390, 768, 1080, 1440 and 1920px with no sideways scroll. From 901px up, a page fills the window and does not scroll, also at 1366 by 680. Below that it scrolls like a phone page.
 - Text contrast at least 4.5:1. Nothing relies on colour alone. Every control works by keyboard with a visible focus ring. Every drawing has a text equivalent on the same page.
 - At least 30 frames per second on Rehman's 8 GB laptop on every page, the 3D room included. If not: lower the room's resolution first, then its lights.
 - First view under 3 seconds and opening a run under 0.5 seconds on an 8 GB laptop.
@@ -137,10 +153,10 @@ Plain words. "Real errors", not "natural faults". "Blamed step", not "predicted 
 
 ## 10. Build order
 
-1. Host, sidebar, tokens, fonts, Diagnosis and Agent room with real frozen-pipeline data. **Stop for Rehman's review.**
-2. Overview and Runs.
-3. Lab.
-4. Upload with mocked answers, then Repair.
+1. Done 27 December: Diagnosis and Agent room with real frozen-pipeline data (fifth-version look).
+2. Host by static files, the new shell (rail, top bar, search, kept step), and Agent room and Diagnosis in the sixth-version look. ResearchDesk from the stored calls.
+3. Overview, Runs, Blame, Router, Lab.
+4. Upload with mocked answers. Repair after RQ3 has results.
 5. Phone sizes, keyboard, tests and speed.
 
 A page is done when its screenshots at 1440 and 390px have been compared with the prototype and the differences fixed or listed.
