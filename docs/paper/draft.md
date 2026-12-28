@@ -232,7 +232,7 @@ derived from over 1,600 traces, with expert agreement of κ = 0.88. It classifie
 rather than localising the step, so it is complementary to this work.
 
 **A survey now exists, and it corroborates our framing on three points while contradicting us on
-none.** [37] (arXiv:2612.05702, 3 Dec 2026, accepted to IEEE TSE) covers 55 papers from early 2025
+none.** [37] (arXiv:2612.05702, 3 Dec 2026; published as IEEE TSE 52(11):3406-3426) covers 55 papers from early 2025
 to April 2026 and sorts attribution into four paradigms — pattern analysis, LLM reasoning, model
 fine-tuning and dynamic runtime — of which our pipeline is the second feeding the first. Three
 things we take from it. (i) It puts Who&When step-level accuracy at **25% (baseline prompting) to
@@ -1696,7 +1696,14 @@ See `docs/paper/references.bib` — **32 references**, checked 14 December 2026,
 24 December 2026 (`reports/novelty_check_2026-12-24.md`, which added [34]) and swept again on
 27 December 2026, which added **[36] ModCue** (arXiv:2612.26013) and **[37] the trajectory-analysis
 survey** (arXiv:2612.05702); CoLFA [18] was already cited and its entry was extended from the full
-text rather than re-added. All three were read in full before being cited. All 26 arXiv
+text rather than re-added. All three were read in full before being cited.
+
+✅ **All three were checked against the arXiv export API on 28 December 2026**, and the check found
+two things. **[18] CoLFA's author names were wrong** — recorded as *Yifan Luo* and *Yue Ling*,
+where the record says **Yufei Luo** and **Yuchen Ling**; corrected, and the error predates this
+sweep. And **[37] is no longer "accepted to" IEEE TSE: it is published**, at 52(11):3406–3426,
+with the DOI we already had. Titles, identifiers, submission dates and every other author name
+resolve exactly. **No claim changed** — these are bibliographic facts. All 26 arXiv
 identifiers in the 14 December set were verified against the arXiv export API on 17 December 2026
 and every one resolves; `reports/reference_check.md` records the check and the two titles it
 corrected. **The three added on 27 December are not in that report and have not been through the

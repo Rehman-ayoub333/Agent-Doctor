@@ -1082,7 +1082,7 @@ than a curve. **Its stated limitation is one our filtered view shares:** it need
 be *observable* in the log, so agents coordinating through hidden state or paraphrase would defeat
 its rules.
 
-**A survey of 55 papers** (December 2026, accepted to a software-engineering journal). It puts
+**A survey of 55 papers** (December 2026, published in a software-engineering journal). It puts
 step-level accuracy on the natural-failure benchmark at **25% (baseline prompting) to 52%** and at
 about **33%** on the full-observability benchmark, which is the source of the 50–55% figure §1 uses
 for the best reported result. Two of its findings bear on this paper. (i) **Across all 55 papers,
