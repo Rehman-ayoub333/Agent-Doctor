@@ -1,6 +1,6 @@
 {
-  "checked_at": "2026-12-28T15:49:31+00:00",
-  "bib_sha256": "8e5c12abff1f431b7a7f42dfbca2d6bd2346cb5ddd77f9af2d285106de25cb2d",
+  "checked_at": "2026-12-28T16:05:47+00:00",
+  "bib_sha256": "150e27a045b097acb661fccfd92a60076374f1a3c9722fa1deb024c985dc1c1a",
   "entries": {
     "zhang2025whowhen": {
       "source": "arxiv",
@@ -470,6 +470,60 @@
       ],
       "published": "2026-10-05T20:22:34Z",
       "updated": "2026-10-05T20:22:34Z"
+    },
+    "yoran2024assistantbench": {
+      "source": "arxiv",
+      "source_id": "2407.15711",
+      "url": "http://arxiv.org/abs/2407.15711v2",
+      "title": "AssistantBench: Can Web Agents Solve Realistic and Time-Consuming Tasks?",
+      "authors": [
+        "Ori Yoran",
+        "Samuel Joseph Amouyal",
+        "Chaitanya Malaviya",
+        "Ben Bogin",
+        "Ofir Press",
+        "Jonathan Berant"
+      ],
+      "published": "2024-07-22T15:18:45Z",
+      "updated": "2024-10-21T15:45:31Z"
+    },
+    "barres2025tau2bench": {
+      "source": "arxiv",
+      "source_id": "2506.07982",
+      "url": "http://arxiv.org/abs/2506.07982v2",
+      "title": "$τ^2$-Bench: Evaluating Conversational Agents in a Dual-Control Environment",
+      "authors": [
+        "Victor Barres",
+        "Honghua Dong",
+        "Soham Ray",
+        "Xujie Si",
+        "Karthik Narasimhan"
+      ],
+      "published": "2025-06-09T17:52:18Z",
+      "updated": "2026-12-23T02:44:47Z"
+    },
+    "qi2026trajdebug": {
+      "source": "arxiv",
+      "source_id": "2608.06346",
+      "url": "http://arxiv.org/abs/2608.06346v1",
+      "title": "TRAJDEBUG: Tracing Error Lifecycle to Identify Critical Failures in Long-Horizon Agent Trajectories",
+      "authors": [
+        "Yunjia Qi",
+        "Zehua Yin",
+        "Xintong Shi",
+        "Hao Peng",
+        "Songyuanyi Lu",
+        "Yixian Liu",
+        "Richeng Xuan",
+        "Yuhong Liu",
+        "Zhichao Hu",
+        "Xiaozhi Wang",
+        "Lei Hou",
+        "Bin Xu",
+        "Juanzi Li"
+      ],
+      "published": "2026-08-06T17:51:20Z",
+      "updated": "2026-08-06T17:51:20Z"
     },
     "nair2026judgegate": {
       "source": "arxiv",

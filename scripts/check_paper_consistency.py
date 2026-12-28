@@ -25,6 +25,7 @@ Usage: `uv run python scripts/check_paper_consistency.py` — exits non-zero on 
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import sys
 from dataclasses import dataclass
@@ -220,6 +221,100 @@ WORD_BUDGET_END = "## A. "
 _WORDLIKE = re.compile(r"[A-Za-z0-9]")
 
 
+# --------------------------------------------------------------------------- citations (TASK 4d)
+#
+# Added 28 Dec 2026. Three failures this catches, each of which had already happened here:
+#
+# * a citation `[n]` with no entry in `references.bib` — a number a reader cannot resolve;
+# * an entry in the bib that nothing cites — dead weight that still has to be checked, and the
+#   shape a quietly dropped claim leaves behind;
+# * an **external number with no citation** — the defect Appendix G.2 was made of until this day:
+#   two dozen published figures quoted as "one method" and "another", which cannot be checked by
+#   anybody, including us.
+#
+# The third check is scoped to the sections that quote other people's figures. Our own results are
+# cited to `reports/`, which is `check_paper_claims.py`'s job, not this one's.
+CITED = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
+#: A figure that belongs to somebody else: a percentage, or a price.
+EXTERNAL_NUMBER = re.compile(r"\d+(?:\.\d+)?\s?%|\$\s?\d")
+#: Section heading -> where that section ends. Everything between is held to the citation rule.
+EXTERNAL_SECTIONS = (
+    ("## 1. The problem", "### 1.1"),
+    ("## 2. Related work", "## 3. Method"),
+    ("### G.2", "### G.3"),
+    ("### G.3", "## H. "),
+)
+#: A paragraph may carry an uncited external number if it says, in as many words, that the figure
+#: could not be checked. That is the honest case and it must stay sayable.
+UNVERIFIED_MARKERS = ("not verified", "could not find it", "could not check")
+REFERENCE_BLOCK = "<!-- REFERENCES:BEGIN"
+
+
+def _bib_numbers() -> dict[int, str]:
+    """`{n: bib key}` from the `Ref [n]` note of every entry, using the one bib parser we have."""
+    spec = importlib.util.spec_from_file_location(
+        "check_references", Path(__file__).with_name("check_references.py")
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    numbers: dict[int, str] = {}
+    for entry in module.parse_bib(module.BIB_PATH.read_text(encoding="utf-8")):
+        found = re.search(r"Ref \[(\d+)\]", entry.fields.get("note", ""))
+        if found:
+            numbers[int(found.group(1))] = entry.key
+    return numbers
+
+
+def _paragraphs(text: str) -> list[str]:
+    return [block for block in re.split(r"\n\s*\n", text) if block.strip()]
+
+
+def citation_problems(paper: str) -> list[str]:
+    """Citations without an entry, entries never cited, external numbers without a citation."""
+    problems: list[str] = []
+    known = _bib_numbers()
+    if not known:
+        return ["references.bib records no `Ref [n]` numbers, so citations cannot be checked"]
+
+    # The generated reference list cites every entry by construction, so counting it would make
+    # "never cited" impossible to fail. Only the paper's own prose counts.
+    body = paper.split(REFERENCE_BLOCK)[0]
+    cited: set[int] = set()
+    for match in CITED.finditer(body):
+        cited.update(int(part) for part in match.group(1).split(","))
+
+    for number in sorted(cited - set(known)):
+        problems.append(
+            f"CITATION  [{number}] is cited in the paper but has no entry in references.bib"
+        )
+    for number in sorted(set(known) - cited):
+        problems.append(
+            f"UNCITED  references.bib entry {known[number]} is [{number}] and is never cited. "
+            "Cite it, or remove the entry"
+        )
+
+    for start, stop in EXTERNAL_SECTIONS:
+        head = body.find(f"\n{start}")
+        if head < 0:
+            problems.append(f"SECTION  {start!r} is missing, so its citations cannot be checked")
+            continue
+        tail = body.find(f"\n{stop}", head + 1)
+        section = body[head : tail if tail > 0 else len(body)]
+        for paragraph in _paragraphs(section):
+            flat = re.sub(r"\s+", " ", paragraph)
+            if not EXTERNAL_NUMBER.search(flat) or CITED.search(flat):
+                continue
+            if any(marker in flat.lower() for marker in UNVERIFIED_MARKERS):
+                continue
+            problems.append(
+                f"UNCITED NUMBER  in {start!r}: {flat[:90]!r} quotes an external figure with no "
+                "citation. Name the paper, or say it is not verified"
+            )
+    return problems
+
+
 def main_text_words(text: str) -> int:
     """Words in the submission's main text, appendices excluded."""
     lines = text.splitlines()
@@ -288,7 +383,10 @@ def main() -> int:
         for match in DOUBLED_WORD.finditer(flat):
             problems.append(f"DOUBLED  {rel}: {match.group(0)!r}")
 
-    words = main_text_words((REPO / WORD_BUDGET_FILE).read_text(encoding="utf-8"))
+    paper = (REPO / WORD_BUDGET_FILE).read_text(encoding="utf-8")
+    problems.extend(citation_problems(paper))
+
+    words = main_text_words(paper)
     if words < 0:
         problems.append(f"{WORD_BUDGET_FILE}: could not find the main-text markers to count words")
     elif words > WORD_BUDGET:
@@ -300,8 +398,8 @@ def main() -> int:
 
     print(
         f"checked {len(FILES)} files, {len(FACTS)} restated facts, {len(RETRACTED)} retractions, "
-        f"plus tautologies, doubled words and the main text at {words:,} of "
-        f"{WORD_BUDGET:,} words"
+        f"{len(_bib_numbers())} references cited and resolvable, plus tautologies, doubled words "
+        f"and the main text at {words:,} of {WORD_BUDGET:,} words"
     )
     if problems:
         print(f"\n{len(problems)} problem(s):")

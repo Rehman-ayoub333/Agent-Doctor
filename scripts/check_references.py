@@ -62,6 +62,16 @@ ATOM = "{http://www.w3.org/2005/Atom}"
 ARXIV_DELAY_SECONDS = 3.0
 TIMEOUT_SECONDS = 30
 
+#: Entries with no arXiv id and no ACL id, checked BY HAND at the page named here and recorded as
+#: such rather than passed over in silence. Deliberately an explicit list and not a rule like "skip
+#: anything unfetchable": an entry nobody has checked must look different from one somebody has.
+#: Each must still carry a `url` or a `doi`, so a reader can repeat the check in one click.
+MANUALLY_CHECKED = {
+    "ke2017lightgbm": "https://papers.nips.cc/paper_files/paper/2017/hash/"
+    "6449f44a102fde848669bdd9eb6b76fa-Abstract.html",
+    "tulkens2024model2vec": "https://github.com/MinishLab/model2vec",
+}
+
 
 # --------------------------------------------------------------------------- the bib file
 
@@ -290,12 +300,13 @@ def fetch_anthology(identifier: str) -> dict:
 @dataclass
 class Finding:
     key: str
-    status: str  # ok | title | authors | no_snapshot | no_source | unavailable
+    status: str  # ok | manual | title | authors | no_snapshot | no_source | unavailable
     detail: str = ""
 
     @property
     def bad(self) -> bool:
-        return self.status != "ok"
+        """`manual` is not a failure and is not `ok` either - it is reported on its own line."""
+        return self.status not in ("ok", "manual")
 
 
 def compare(entry: BibEntry, recorded: dict) -> list[Finding]:
@@ -374,6 +385,9 @@ def take_snapshot(entries: list[BibEntry], *, only: str | None = None) -> dict:
     for entry in entries:
         if only and entry.key != only:
             continue
+        if entry.key in MANUALLY_CHECKED:
+            print(f"  {entry.key}: checked by hand at {MANUALLY_CHECKED[entry.key]}")
+            continue
         where = entry.source()
         if where is None:
             unavailable[entry.key] = (
@@ -411,7 +425,21 @@ def check(entries: list[BibEntry], snapshot: dict) -> list[Finding]:
     unavailable = snapshot.get("unavailable") or {}
     findings: list[Finding] = []
     for entry in entries:
-        if entry.key in recorded:
+        if entry.key in MANUALLY_CHECKED:
+            # Not "ok": it is not this script that checked it. It must still carry a link, so the
+            # reader can do in one click what the script cannot do at all.
+            has_link = bool(entry.fields.get("url") or entry.fields.get("doi"))
+            findings.append(
+                Finding(
+                    entry.key,
+                    "manual" if has_link else "no_source",
+                    f"checked by hand at {MANUALLY_CHECKED[entry.key]}"
+                    if has_link
+                    else "on the manual list but carries neither a url nor a doi, so the check "
+                    "cannot be repeated",
+                )
+            )
+        elif entry.key in recorded:
             findings.extend(compare(entry, recorded[entry.key]))
         elif entry.key in unavailable:
             status = "no_source" if entry.source() is None else "unavailable"
@@ -479,8 +507,11 @@ def main() -> int:
     bad = [finding for finding in findings if finding.bad]
     for finding in bad:
         print(f"  [{finding.status}] {finding.key}: {finding.detail}")
-    ok = len(findings) - len(bad)
+    manual = [finding for finding in findings if finding.status == "manual"]
+    ok = len(findings) - len(bad) - len(manual)
     print(f"{ok} of {len(findings)} entries agree with their source")
+    for finding in manual:
+        print(f"  [manual] {finding.key}: {finding.detail}")
     if bad:
         print(
             f"{len(bad)} need attention. A title or author mismatch is a wrong citation; "

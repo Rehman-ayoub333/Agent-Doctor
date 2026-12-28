@@ -1,13 +1,16 @@
 # What Rehman must rewrite in his own words
 
-**Written 27 December 2026. This file contains no replacement text, on purpose.**
+**Written 27 December 2026; a fifth item added 28 December 2026. This file contains no
+replacement text, on purpose.**
 
 Four sections of `docs/paper/submission.md` are the ones a reader judges the author by, and all four
 are currently in a voice that is not yours. They have to come out of your own head, in your own
 English, or the AI-use disclosure on page 1 is doing work it should not have to do.
 
 **What this file is:** for each of the four, the facts the section must carry, and **where to check
-each fact for yourself**. Nothing here is a draft. If you find a sentence in this file that reads
+each fact for yourself**. Nothing here is a draft. **Item 5, related work (§2), is a review job
+rather than a writing job** — that section did not exist on 27 December and had to be written for
+the paper to have a reference list at all — but it still has to end up in your voice. If you find a sentence in this file that reads
 like paper prose, do not copy it — it is a description of a fact, not a way of saying it.
 
 **How to use it.** Take one section at a time. Read the three to five facts. Open each source and
@@ -131,11 +134,51 @@ version will fix this.
 
 ---
 
+## 5. Related work (§2) — added 28 December 2026
+
+**This one is different from the four above: a draft exists.** §2 was written on 28 December
+because the paper had no related-work section and no reference list at all, and a submission
+cannot go out in that state. It is **449 words**, condensed from `docs/paper/draft.md` §2, and
+every figure in it was re-checked at its source the same day. **So this is a review job, not a
+writing job** — but it is in your voice that it has to end up, like the other four, because a
+reviewer reads §2 as the authors' own judgement of the field.
+
+**The facts it must carry** (all of them are in the draft already; the column on the right is how
+to check each one yourself rather than take it from me).
+
+| # | Fact | Where to check it |
+|---|---|---|
+| 1 | **The benchmarks bound the task before any method is judged.** The three-expert agreement figure — only **16.2%** of failing steps chosen by all three of three experts, [7] — is a ceiling on every exact-step number in this literature, ours included, and it is the single most important sentence in §2. | Appendix G.2's row for [7]; the figure was read in that paper's full text on 28 Dec 2026, recorded in `reports/reference_snapshots/references_2026-12-28.json`. |
+| 2 | **TRIAGE [19] cascades *stages*, not *models*** — suspicion scoring, then structural impact, then simulated replay of the top-ranked steps, with one judge throughout. It does not choose between a cheap model and a strong one, and that distinction is the whole of our question. **Say it plainly**; an earlier draft left a reader to work it out. | The paper's own abstract at <https://aclanthology.org/2026.aacl-long.287/> — *"a zero-shot, cost-aware cascade combining LLM-as-judge suspicion scoring, structural impact, and LLM-simulated replay"*. |
+| 3 | **Light scorers are our scorer's own family, and one of them beats it.** ReCast [15] reports 91.4% hit@1 on the injected-fault benchmark against our 84.6% recall@1 — different split, different protocol, and still the reason the scorer is presented as a free component rather than as a result. | Appendix G.2's rows for [15] and Appendix C.1 for ours. |
+| 4 | **Routing between models is established outside this task** — [26], [25], [27] — and [28] is where our four reference policies come from. §2 must not imply we invented the controls. | `docs/decisions.md` DEC-092 for why; Appendix G.2's routing rows. |
+| 5 | **The closest work [34] is named in §2 and argued in §1.2 and Appendix G.1, not three times over.** §2 points at it in one sentence on purpose. Check the three withdrawn claims are still withdrawn wherever you touch this. | `scripts/check_paper_consistency.py`'s `RETRACTED` list — it fails if a withdrawn phrasing returns. |
+
+**The trap, and it is a new one.** §2 is the first part of this paper with a **citation apparatus**,
+and the apparatus is now checked: `check_paper_consistency.py` fails on a citation with no bib
+entry, on a bib entry nothing cites, and on an external percentage or price with no citation in
+§1, §2, G.2 or G.3. So if you cut a sentence, you may orphan a reference; if you add a figure from
+a paper, it needs a `[n]`. **Run the checker after every pass.** The reference list is generated —
+do not edit it by hand:
+
+```bash
+uv run python scripts/build_reference_list.py          # regenerate from references.bib
+uv run python scripts/check_references.py              # offline: every entry vs its snapshot
+```
+
+**One figure in §2's supporting table is marked `not verified` and must stay marked** until
+somebody opens the PDF: TRIAGE's cost figures (~$0.09 per trace, $15.53 for 178 traces, replay
+calls cut by more than 80%) and its model (Kimi K2.5) are in none of the text we could read. They
+are **not** quoted in §2 itself; if you want them there, read the PDF first.
+
+---
+
 ## When you have rewritten all four
 
 ```bash
-uv run python scripts/check_paper_consistency.py   # 7,500-word ceiling, retractions, tautologies
+uv run python scripts/check_paper_consistency.py   # 7,500-word ceiling, retractions, citations
 uv run python scripts/check_paper_claims.py        # 63 claims against the reports
+uv run python scripts/build_reference_list.py --check   # the list still matches references.bib
 ```
 
 Both must pass. If the word count fails, move text to an appendix. If a retraction fires, the

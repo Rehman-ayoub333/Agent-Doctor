@@ -337,6 +337,77 @@
   note      = {Ref [28]. Preprint. Source of the oracle / random-at-a-matched-rate controls}
 }
 
+% Refs [29]-[33], added 28 Dec 2026 for the datasets, libraries and benchmarks the paper uses
+% but had no entry for. Each was checked at its own source on that day; the check is recorded in
+% `reports/reference_snapshots/` for the three with an arXiv id, and in the note for the two
+% without one.
+
+@misc{yoran2024assistantbench,
+  author    = {Yoran, Ori and Amouyal, Samuel Joseph and Malaviya, Chaitanya and Bogin, Ben and
+               Press, Ofir and Berant, Jonathan},
+  title     = {{AssistantBench}: Can Web Agents Solve Realistic and Time-Consuming Tasks?},
+  year      = {2024},
+  eprint    = {2407.15711},
+  archivePrefix = {arXiv},
+  note      = {Ref [29]. Preprint, verified on the arXiv API 28 Dec 2026 (v2, 21 Oct 2024). The
+               second web-browsing benchmark of the out-of-domain set's provenance: 31 of its 33
+               development questions appear verbatim among that set's 142 distinct questions
+               (`reports/fresh_dataset_check.md`)}
+}
+
+@misc{barres2025tau2bench,
+  author    = {Barres, Victor and Dong, Honghua and Ray, Soham and Si, Xujie and
+               Narasimhan, Karthik},
+  title     = {$\tau^2$-{Bench}: Evaluating Conversational Agents in a Dual-Control Environment},
+  year      = {2025},
+  eprint    = {2506.07982},
+  archivePrefix = {arXiv},
+  note      = {Ref [30]. Preprint, verified on the arXiv API 28 Dec 2026 (v2; v1 9 Jun 2025). The
+               tool-use benchmark the third dataset's trajectories are drawn from: one agent with
+               tools and a simulated user, not a multi-agent team}
+}
+
+@misc{qi2026trajdebug,
+  author    = {Qi, Yunjia and Yin, Zehua and Shi, Xintong and Peng, Hao and Lu, Songyuanyi and
+               Liu, Yixian and Xuan, Richeng and Liu, Yuhong and Hu, Zhichao and Wang, Xiaozhi
+               and Hou, Lei and Xu, Bin and Li, Juanzi},
+  title     = {{TRAJDEBUG}: Tracing Error Lifecycle to Identify Critical Failures in Long-Horizon
+               Agent Trajectories},
+  year      = {2026},
+  eprint    = {2608.06346},
+  archivePrefix = {arXiv},
+  note      = {Ref [31]. Preprint, verified on the arXiv API 28 Dec 2026 (6 Aug 2026). The paper
+               that introduces TrajErrBench, this work's third dataset; the artefacts are released
+               as `THU-KEG/TrajDebug`, used here at commit
+               `5b04f98b1995ec758d9aba70940d17bb7d2d169b` (DEC-099). The benchmark and the paper
+               carry different names, which is why both appear in this entry}
+}
+
+@inproceedings{ke2017lightgbm,
+  author    = {Ke, Guolin and Meng, Qi and Finley, Thomas and Wang, Taifeng and Chen, Wei and
+               Ma, Weidong and Ye, Qiwei and Liu, Tie-Yan},
+  title     = {{LightGBM}: A Highly Efficient Gradient Boosting Decision Tree},
+  booktitle = {Advances in Neural Information Processing Systems 30 (NIPS 2017)},
+  year      = {2017},
+  url       = {https://papers.nips.cc/paper_files/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html},
+  note      = {Ref [32]. Peer reviewed. Title, authors and venue read off that page on
+               28 Dec 2026. The library behind this paper's LambdaRank step scorer; the pinned
+               version is in `pyproject.toml`. NOT in the reference snapshot: it has no arXiv id
+               and no ACL id, so `scripts/check_references.py` cannot re-check it automatically}
+}
+
+@software{tulkens2024model2vec,
+  author    = {Tulkens, Stephan and {van Dongen}, Thomas},
+  title     = {{Model2Vec}: Fast State-of-the-Art Static Embeddings},
+  year      = {2024},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.17270888},
+  url       = {https://github.com/MinishLab/model2vec},
+  note      = {Ref [33]. Software. Copied from the repository's own CITATION block, read on
+               28 Dec 2026. The static sentence embeddings behind the scorer's 20 semantic
+               features. NOT in the reference snapshot, for the same reason as [32]}
+}
+
 @misc{nair2026judgegate,
   author    = {Narayanan Nair, Naveen Babu and Naveen Babu Nair, Navanith},
   title     = {When Should the Judge Be Asked? Gating {LLM} Judges in Rule-Based Root-Cause

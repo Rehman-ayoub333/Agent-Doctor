@@ -71,11 +71,37 @@ def test_every_entry_agrees_with_its_source(refs, entries, snapshot) -> None:
 
 def test_every_entry_has_a_source_that_can_be_checked(refs, entries) -> None:
     """An entry nothing can be checked against is how [19] TRIAGE stayed unverified."""
-    unverifiable = [entry.key for entry in entries if entry.source() is None]
+    unverifiable = [
+        entry.key
+        for entry in entries
+        if entry.source() is None and entry.key not in refs.MANUALLY_CHECKED
+    ]
     assert not unverifiable, (
         f"{len(unverifiable)} entries have no arXiv eprint and no ACL id: {unverifiable}. "
-        "Add one, or the entry cannot be checked by anybody."
+        "Add one, or put the entry on MANUALLY_CHECKED with the page it was read at."
     )
+
+
+def test_a_hand_checked_entry_is_reported_as_such_and_carries_a_link(refs, entries) -> None:
+    """`manual` is neither a pass nor a failure, and it must stay a short, named list.
+
+    [32] LightGBM and [33] model2vec have no arXiv id and no ACL id, so no script can re-check
+    them. The risk that creates is a general "skip what cannot be fetched" rule, which would hide
+    the next unverified entry. The list is explicit, each item names the page it was read at, and
+    each must carry a `url` or a `doi` so a reader can repeat the check.
+    """
+    by_key = {entry.key: entry for entry in entries}
+    assert set(refs.MANUALLY_CHECKED) <= set(by_key), "MANUALLY_CHECKED names a key not in the bib"
+    assert len(refs.MANUALLY_CHECKED) <= 4, "the hand-checked list is growing; most entries fetch"
+    for key, page in refs.MANUALLY_CHECKED.items():
+        assert page.startswith("https://")
+        entry = by_key[key]
+        assert entry.fields.get("url") or entry.fields.get("doi"), f"{key} carries no link"
+        assert "28 Dec 2026" in entry.fields.get("note", ""), f"{key}'s note gives no check date"
+    findings = {f.key: f for f in refs.check(entries, {"entries": {}, "unavailable": {}})}
+    for key in refs.MANUALLY_CHECKED:
+        assert findings[key].status == "manual"
+        assert not findings[key].bad
 
 
 def test_the_offline_check_makes_no_network_call(refs, entries, snapshot, monkeypatch) -> None:
