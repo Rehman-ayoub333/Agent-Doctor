@@ -90,6 +90,26 @@
   be red. The LF test is scoped to tracked files for that reason and says so. Changing a frozen
   `models:` hash is outside DEC-104.
 
+- 📚 **TASK 2 — [19] TRIAGE's author is confirmed and its venue is NOT.** The author correction is
+  right at the source: the paper's page gives **one** author, **Xizhi Wang**. 🔴 **But the
+  short-paper ID does not exist.** `2026.aacl-short.27` is **HTTP 404**; so are `short.26`,
+  `short.28` and `short.35`; and the short volume's index does not list the paper. **So
+  `2026.aacl-long.287` is not a duplicate of a short version — on the evidence available it is the
+  only page there is**, and pages **376–397 appear nowhere**. The entry cites the long page with
+  its booktitle, editors, month, address, publisher, pages **6331–6352** and ISBN copied from that
+  page's own BibTeX, the `NOT VERIFIED` note is gone, and a note records the 404. **This
+  contradicts what was sent and needs Rehman's confirmation** — writing a 404 and an unconfirmable
+  page range into the bibliography is the defect the whole sweep is about.
+- 🔁 **[8] CHIEF was renamed between versions, and the old entry was not invented.** v1
+  (27 Feb 2026) reads *"Causal Graphs"*; **v3 (19 Dec 2026) reads "Dependency Graphs"**. The entry
+  cites **v3** — the version the bare id resolves to and whose title it already carried — and
+  `eprint` is now `2602.23701v3`, because the two versions do not share a title so an unversioned
+  citation names neither. **No quoted figure changed.**
+- ✏️ **`build_proposal.py` line 503 only:** *"K. Zhu, M. Tian, B. Li et al."* → **"K. Zhu, Z. Liu,
+  B. Li et al."**, confirmed against `arXiv:2509.25370`. **The PDFs were not rebuilt.** Line 500 of
+  the same file carries TRIAGE's wrong *(Short Papers)* venue; **left as written**, because the
+  instruction was that one line.
+
 ## 3-old. Status as of 28 Dec 2026 (twelfth session)
 
 ### 28 Dec (twelfth session) — THE BIBLIOGRAPHY WAS WRONG IN 23 OF 32 PLACES, AND A FRESH CLONE TRIPS OVER FOUR THINGS
