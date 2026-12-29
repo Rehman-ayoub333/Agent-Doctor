@@ -270,7 +270,7 @@ document.querySelectorAll('#logsw').forEach(el=>{el.onclick=e=>{const b=e.target
    place the rebuilt thing would have been. */
 /* Everything that has to wait for meta.json, in one place, called once by the boot. Each piece
    guards on its own page being built, because PAGES decides which of them exist at all. */
-function metaReady(){applyLog();
+function metaReady(){applyLog();upMax();
   if(typeof fxFromMeta==='function'){fxFromMeta();if(typeof fx==='function')fx()}
   gtFromMeta();setsFromMeta();deskReady()}
 
@@ -323,6 +323,166 @@ function webSurferLine(){if(typeof BT==='undefined'||!BT.length)return '';
 function shelf(d){const has=Array.isArray(d.p)&&d.p.length>0;
   const x=$('deskx');if(!x)return;
   [x.firstElementChild,$('cards'),$('peek')].forEach(e=>{if(e)e.hidden=!has})}
+
+/* ---------------------------------------------------------------- 05b 5.4: Upload.
+   READ IN THE BROWSER (DEC-106). DEC-103 serves this page as static files, so Streamlit never
+   sees a request from it and there is no endpoint an upload could be posted to. FileReader is
+   therefore not a workaround - it is the only route that does not add a second server, and it has
+   a property a server route does not: THE FILE NEVER LEAVES THE LAPTOP. Nothing here writes
+   anywhere; the page has no POST, no database handle and no provider client.
+
+   EVERY STRING FROM THE FILE REACHES THE SCREEN THROUGH textContent. 05b 9 asks that HTML in an
+   uploaded file does not run, and the way to be sure is to have no path by which it could. */
+/* META arrives with the fetch, long after this script is parsed, so the upload block is read
+   LAZILY. Reading it into a const here gave an empty object and a $0.0000 price - the page
+   looked right and priced nothing, which is the worst of both. */
+const UP=()=>((typeof META!=='undefined'&&META&&META.upload)||{});
+let UPRUN=null;
+const upTxt=(id,s)=>{const e=$(id);if(e)e.textContent=s==null?'':String(s)};
+function upSay(s,bad){const e=$('upsay');if(!e)return;e.textContent=s||'';
+  e.classList.toggle('mock',!!bad)}
+function upClear(){UPRUN=null;const r=$('upread');if(r)r.hidden=true}
+/* Called from metaReady, not at parse time, for the same reason UP is a function. */
+function upMax(){upTxt('upmax',((UP().max_bytes||2097152)/1048576).toFixed(0)+' MB')}
+
+/* Refusals, 05b 5.4 and 9. Each one says what is wrong and what to do about it, in plain words,
+   and none of them throws: a file a person chose by mistake is not an error condition. */
+function upCheck(obj){
+  if(obj===null||obj===undefined)return 'That file is empty. Choose a file with a run in it.';
+  if(Array.isArray(obj)&&!obj.length)return 'That file holds an empty list. Choose a run.';
+  const r=Array.isArray(obj)?obj[0]:obj;
+  if(typeof r!=='object'||r===null)return 'That file is JSON, but not a run: it holds '
+    +(Array.isArray(obj)?'a list of plain values':'a single value')+' rather than an object.';
+  const raw=r.s||r.steps||r.history||r.trajectory;
+  if(raw===undefined)return 'No steps in that file. A run needs a "steps" list (our export) or a '
+    +'"history" list (the Who&When format).';
+  if(!Array.isArray(raw))return 'The steps field is a '+typeof raw+', not a list.';
+  if(!raw.length)return 'That run has no steps in it.';
+  for(let i=0;i<raw.length;i++){const e=raw[i];
+    if(typeof e!=='object'||e===null){
+      if(!Array.isArray(raw[i])&&typeof raw[i]!=='string')
+        return 'Step '+(i+1)+' is a '+typeof e+', not a step.'}}
+  return ''}
+
+/* Our own export and the Who&When format, normalised to the shape the Diagnosis page already
+   draws. Anything the file does not carry is left out rather than invented. */
+function upNorm(obj,name){
+  const r=Array.isArray(obj)?obj[0]:obj,out={id:'upload',q:'',s:[],mock:true,set:'upload'};
+  const raw=r.s||r.steps||r.history||r.trajectory||[];
+  out.q=String(r.q||r.question||r.task||name||'Uploaded run');
+  out.s=raw.map((e,i)=>{
+    if(Array.isArray(e))return [String(e[0]??'agent'),Number(e[1])||0,Number(e[2])||0,
+      String(e[3]??'')];
+    if(typeof e==='string')return ['agent',0,0,e];
+    const who=e.name||e.agent||e.agent_id||e.role||('agent '+(i+1));
+    const txt=e.content||e.output||e.text||e.message||'';
+    return [String(who),Math.ceil(String(txt).length/4),0,String(txt)]});
+  /* Who&When carries its own answer. Kept as the file's own claim and never as ours. */
+  const step=r.t??r.mistake_step,who=r.ta??r.mistake_agent;
+  if(step!==undefined&&step!==null&&isFinite(Number(step)))out.t=Math.max(1,Number(step)+ (r.t!==undefined?0:1));
+  if(who)out.ta=String(who);
+  if(r.tr||r.mistake_reason)out.tr=String(r.tr||r.mistake_reason);
+  return out}
+
+/* 05b 5.4: "Show the reading result before any cost: steps, agents, problems found." */
+function upProblems(run){const p=[];
+  const blank=run.s.filter(s=>!s[3].trim()).length;
+  if(blank)p.push(blank+' of '+run.s.length+' steps have no text in them.');
+  const noname=run.s.filter(s=>!s[0]||/^agent( [0-9]+)?$/.test(s[0])).length;
+  if(noname)p.push(noname+' steps name no agent, so they are listed as "agent".');
+  if(run.t===undefined)p.push('The file carries no answer of its own, so there is nothing to '
+    +'score this against.');
+  const cap=UP().prompt_cap_tokens||0,tok=run.s.reduce((a,s)=>a+s[1],0);
+  if(cap&&tok>cap)p.push('About '+tok.toLocaleString()+' tokens, over the frozen '
+    +cap.toLocaleString()+'-token cap: a real run would be trimmed, which changes the question.');
+  return p}
+
+function upPrice(run){
+  const u=UP(),tok=run.s.reduce((a,s)=>a+s[1],0),cap=u.prompt_cap_tokens||tok,
+    inTok=Math.min(tok,cap),outTok=u.output_tokens||0,
+    usd=inTok/1e6*(u.input_per_1m||0)+outTok/1e6*(u.output_per_1m||0);
+  return {tok:inTok,usd:usd}}
+
+function upShow(run,name){
+  UPRUN=run;
+  const f=$('upfacts');if(f){f.textContent='';
+    const add=(k,v)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=k;dd.textContent=v;f.append(dt,dd)};
+    add('File',name);
+    add('Steps',String(run.s.length));
+    const who=[...new Set(run.s.map(s=>s[0]))];
+    add('Agents',String(who.length));
+    add('Its own answer',run.t===undefined?'none in the file'
+      :'step '+run.t+(run.ta?' by '+run.ta:''));
+    $('upagents').textContent='Agents read: '+who.join(', ')}
+  const probs=upProblems(run),box=$('upprob');
+  if(box){box.textContent='';
+    if(probs.length){const h=document.createElement('p');h.className='soft';
+      h.textContent='Problems found while reading it:';const ul=document.createElement('ul');
+      probs.forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.append(li)});
+      box.append(h,ul)}
+    else{const ok=document.createElement('p');ok.className='soft';
+      ok.textContent='Nothing looked wrong while reading it.';box.append(ok)}}
+  const pr=upPrice(run),u=UP();
+  upTxt('upcost','About $'+pr.usd.toFixed(4)+' at list price — tokens times public price, '
+    +pr.tok.toLocaleString()+' in'+(u.output_tokens?' and '+u.output_tokens+' out':'')
+    +' on '+(u.cheap_model||'the cheap model')+'.');
+  upTxt('upoff',u.frozen?('Live calls are off until '+(u.spend_freeze_until||'the freeze lifts')
+    +', so this button will show an example answer and spend nothing.')
+    :'Live calls are off on this page: it shows an example answer and spends nothing.');
+  $('upread').hidden=false;
+  upSay('Read '+run.s.length+' steps. Nothing has been sent anywhere.')}
+
+function upFile(file){
+  if(!file)return;
+  const max=UP().max_bytes||2097152;
+  if(file.size===0)return upSay('That file is empty (0 bytes).',true),upClear();
+  if(file.size>max)return upSay('That file is '+(file.size/1048576).toFixed(1)+' MB, over the '
+    +(max/1048576).toFixed(0)+' MB this page reads. Upload one run rather than a whole dataset.',
+    true),upClear();
+  const fr=new FileReader();
+  fr.onerror=()=>{upSay('That file could not be read.',true);upClear()};
+  fr.onload=()=>{let obj;
+    try{obj=JSON.parse(String(fr.result))}
+    catch(err){upSay('That file is not JSON. The reader stopped at: '+String(err.message||err),
+      true);return upClear()}
+    const bad=upCheck(obj);
+    if(bad){upSay(bad,true);return upClear()}
+    upShow(upNorm(obj,file.name),file.name)};
+  fr.readAsText(file)}
+
+/* The mocked answer. It blames the FIRST step, always, and says so - 05b 5.4's "mocked answers"
+   with the one property that matters: a reader must not be able to mistake it for a result. */
+function upDiagnose(){if(!UPRUN)return;
+  const pr=upPrice(UPRUN),r=Object.assign({},UPRUN,{
+    p:1,pa:UPRUN.s[0][0],c:0,usd:0,cheap_usd:0,ti:pr.tok,to:UP().output_tokens||0,
+    ex:'Example answer. No model was called. This placeholder always blames the first step, so it '
+      +'is not a diagnosis of anything: it exists to show where a real answer would appear.',
+    labels_open:false,router:0,cheap_step:1,cheap_full_step:1});
+  r.filt=r.full={p:r.p,pa:r.pa,c:r.c,ex:r.ex,usd:r.usd};
+  const at=RUNS.findIndex(x=>x.id==='upload');
+  if(at>=0)RUNS[at]=r;else RUNS.push(r);
+  cur=RUNS.findIndex(x=>x.id==='upload');gone=0;
+  location.hash='diagnosis'}
+
+/* The banner on the Diagnosis page, shown whenever the open run is an uploaded one. Wrapped
+   around the prototype's own openRun rather than edited into it. */
+function upBanner(){const e=$('upmock');if(e)e.hidden=!(RUNS[cur]&&RUNS[cur].mock)}
+if(typeof openRun==='function'){const _openRun=openRun;
+  openRun=function(...a){_openRun(...a);upBanner()}}
+
+if($('upload')){
+  PG.upload=['Upload a run','Read a run of your own and see where a diagnosis would appear. '
+    +'The file is read in this browser and goes nowhere else. No model is called: the answer is '
+    +'an example, and it says so.'];
+  const drop=$('updrop'),input=$('upfile');
+  if(input)input.onchange=e=>upFile(e.target.files&&e.target.files[0]);
+  if(drop){['dragenter','dragover'].forEach(n=>drop.addEventListener(n,e=>{e.preventDefault();
+    drop.classList.add('over')}));
+    ['dragleave','drop'].forEach(n=>drop.addEventListener(n,()=>drop.classList.remove('over')));
+    drop.addEventListener('drop',e=>{e.preventDefault();
+      upFile(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0])})}
+  const go=$('upgo');if(go)go.onclick=upDiagnose}
 
 /* 05b 9 asks for at least 30 frames per second. OFF unless the address carries `?fps=1`, so it
    draws nothing and registers nothing when it is not asked for.
@@ -387,6 +547,22 @@ CSS_TAIL = """
 #fps{position:fixed;right:10px;bottom:10px;z-index:99;padding:8px 12px;border-radius:12px;
   background:#1b1318f2;border:1px solid var(--line);color:var(--soft);font-size:14px;
   pointer-events:none}
+/* 05b 5.4: Upload. No new look - the drop zone is the existing .glass card, the facts are the
+   existing .facts list, and the only new rules are the dashed edge that says "drop here" and the
+   colour that says "this answer is an example". */
+.upwrap{max-width:70ch;display:flex;flex-direction:column;gap:14px;padding:4px}
+.up{border:1px dashed var(--line);padding:18px;border-radius:16px}
+.up.over{border-color:var(--ink);background:var(--lift)}
+.up p{margin:6px 0}
+#upfile{color:var(--soft);font:inherit}
+.upnote{margin:10px 0;font-size:16px;color:var(--soft);max-width:70ch}
+.upnote.mock{color:var(--sand);border-left:3px solid var(--sand);padding-left:10px;
+  font-weight:420}
+#upmock{margin:10px 16px}
+#upprob ul{margin:6px 0 0 18px;color:var(--sand)}
+#upprob li{margin:3px 0}
+#upfacts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}
+#upfacts dt{color:var(--soft)}
 """
 
 
@@ -473,6 +649,33 @@ def build_js() -> str:
     return header + "{\n" + kept + "\n" + TAIL + "\n}\n"
 
 
+#: 05b §5.4's Upload page, written here because the prototype has no Upload page at all.
+#:
+#: **Every piece of text from the uploaded file reaches the screen through `textContent`**, never
+#: through `innerHTML`: 05b §9 asks that HTML in an uploaded file does not run, and the way to be
+#: sure of that is to have no path by which it could. The markup below is therefore empty of
+#: content — the script fills the nodes it names.
+UPLOAD_MAIN = (
+    '<main id="upload" hidden><div class="full"><div class="upwrap">'
+    '<div class="glass up" id="updrop" role="group" aria-labelledby="uplead">'
+    '<p id="uplead"><strong>Drop a run here, or choose a file.</strong></p>'
+    '<p class="soft">A JSON file, up to <span id="upmax"></span>. Our own export, or the '
+    'Who&amp;When format. <a id="upsample" href="sample_upload.json" download>Download a small '
+    "example</a> — we wrote that one, so it carries no benchmark text.</p>"
+    '<p><input id="upfile" type="file" accept="application/json,.json" '
+    'aria-label="Choose a JSON file"></p></div>'
+    '<p class="upnote" id="upsay" role="status"></p>'
+    '<div id="upread" hidden>'
+    '<p class="upnote mock">Example answer. No model was called.</p>'
+    '<dl class="facts" id="upfacts"></dl>'
+    '<p class="soft" id="upagents"></p>'
+    '<div id="upprob"></div>'
+    '<p class="ctl"><button id="upgo">Diagnose with the cheap model</button> '
+    '<span class="logtag" id="upcost"></span></p>'
+    '<p class="soft" id="upoff"></p>'
+    "</div></div></div></main>"
+)
+
 #: Markup the prototype does not have, inserted where it belongs. Each is a thing 05b asks for.
 HTML_INSERTS: tuple[tuple[str, str, str], ...] = (
     (
@@ -489,6 +692,26 @@ HTML_INSERTS: tuple[tuple[str, str, str], ...] = (
         '<div id="deskgap" hidden></div><div id="deskx">',
         '05b 7: "Missing data is named." Anything Python could not rebuild from the stored calls '
         'is said here, in the place the rebuilt thing would have been',
+    ),
+    (
+        "</nav></aside>",
+        '<a href="#upload"><svg viewBox="0 0 24 24" aria-hidden="true">'
+        '<path d="M12 16V4M8 8l4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>'
+        "Upload</a></nav></aside>",
+        "05b 5.4: the Upload page's menu link. The prototype has no Upload page at all, so its "
+        "link, its <main> and its script are all additions rather than slices",
+    ),
+    (
+        '<p id="load" class="soft">Loading runs</p>',
+        UPLOAD_MAIN + '\n<p id="load" class="soft">Loading runs</p>',
+        "05b 5.4: the Upload page itself. Written here because the prototype does not have it",
+    ),
+    (
+        '<main id="diagnosis" hidden>',
+        '<main id="diagnosis" hidden><p id="upmock" class="upnote mock" role="status" hidden>'
+        "Example answer. No model was called.</p>",
+        "05b 5.4: the banner the Diagnosis page shows while an uploaded run is open. A mocked "
+        "answer must never look like a measured one",
     ),
 )
 

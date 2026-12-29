@@ -535,6 +535,12 @@ def write_static_data(
     with open_read_only(db_path) as conn:
         payload["scorer_top1"] = page_figures.scorer_top1(conn)
 
+    # 05b §5.4: the Upload page prices a call it will not make, from the dated list price rather
+    # than from a number typed into a static page (DEC-106).
+    from agentdoctor.dashboard import upload_meta
+
+    payload["upload"] = upload_meta.build()
+
     directory.mkdir(parents=True, exist_ok=True)
     _write_json(directory / "runs.json", runs)
     _write_json(directory / "desk.json", desk)

@@ -140,3 +140,19 @@ main{height:auto;padding:0 10px 14px}#note{left:10px;top:56px;width:calc(100vw -
 #fps{position:fixed;right:10px;bottom:10px;z-index:99;padding:8px 12px;border-radius:12px;
   background:#1b1318f2;border:1px solid var(--line);color:var(--soft);font-size:14px;
   pointer-events:none}
+/* 05b 5.4: Upload. No new look - the drop zone is the existing .glass card, the facts are the
+   existing .facts list, and the only new rules are the dashed edge that says "drop here" and the
+   colour that says "this answer is an example". */
+.upwrap{max-width:70ch;display:flex;flex-direction:column;gap:14px;padding:4px}
+.up{border:1px dashed var(--line);padding:18px;border-radius:16px}
+.up.over{border-color:var(--ink);background:var(--lift)}
+.up p{margin:6px 0}
+#upfile{color:var(--soft);font:inherit}
+.upnote{margin:10px 0;font-size:16px;color:var(--soft);max-width:70ch}
+.upnote.mock{color:var(--sand);border-left:3px solid var(--sand);padding-left:10px;
+  font-weight:420}
+#upmock{margin:10px 16px}
+#upprob ul{margin:6px 0 0 18px;color:var(--sand)}
+#upprob li{margin:3px 0}
+#upfacts{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0}
+#upfacts dt{color:var(--soft)}

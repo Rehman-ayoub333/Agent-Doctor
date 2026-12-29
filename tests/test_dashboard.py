@@ -60,11 +60,18 @@ def generator():
 
 
 def test_every_built_page_has_a_main_a_link_and_nothing_else_does() -> None:
-    """05b §5: never show an empty page — and never hide a built one behind a missing link."""
+    """05b §5: never show an empty page — and never hide a built one behind a missing link.
+
+    `PAGES` names the pages **sliced out of the prototype**. Upload is not one of them: the
+    prototype has no Upload page at all, so its `<main>`, its link and its script are additions
+    (DEC-106). It still has to satisfy the rule this test is about, which is why it is added to the
+    expected set here rather than excused from it.
+    """
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     mains = set(re.findall(r'<main id="(\w+)"', html))
     links = set(re.findall(r'<a href="#(\w+)"', html))
-    pages = set(generator().PAGES) if (PROTOTYPE / "index.html").exists() else mains
+    built = (PROTOTYPE / "index.html").exists()
+    pages = set(generator().PAGES) | {"upload"} if built else mains
     assert mains == links, f"shown without a link, or linked but not shown: {mains ^ links}"
     assert mains == pages, f"index.html and PAGES disagree: {mains ^ pages}"
 

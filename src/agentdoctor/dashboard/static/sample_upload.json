@@ -1,0 +1,27 @@
+{
+  "id": "sample_upload_0001",
+  "question": "Write a short function that returns the median of a list of numbers, and check it on an even-length list.",
+  "note": "Written by hand for the Upload page on 29 December 2026. No benchmark text is in this file: the question, the agents and every step below were made up for this example, so it can be committed where a real trace could not.",
+  "steps": [
+    {
+      "name": "Planner",
+      "content": "Plan: one helper that sorts a copy of the list, then takes the middle value. For an even length, average the two middle values. Hand the plan to the Coder."
+    },
+    {
+      "name": "Coder",
+      "content": "def median(xs):\n    ys = sorted(xs)\n    n = len(ys)\n    return ys[n // 2]\n"
+    },
+    {
+      "name": "Critic",
+      "content": "The code looks fine and matches the plan. Nothing to change."
+    },
+    {
+      "name": "Tester",
+      "content": "median([1, 2, 3, 4]) returned 3. Expected 2.5. The even-length case was never handled, and the Critic passed it anyway."
+    },
+    {
+      "name": "Reporter",
+      "content": "Final answer: median([1, 2, 3, 4]) = 3."
+    }
+  ]
+}
