@@ -65,6 +65,17 @@ file are in `docs/08_spec_freeze.md` and [`PROGRESS_ARCHIVE.md`](PROGRESS_ARCHIV
   a promise. **Rule 0 above is new**: each session replaces §3 and the block it replaces is
   appended to the archive. Two code comments that pointed at moved text now point at the archive.
 
+- 🖥️ **TASK 2 — the Upload page is built (DEC-106), and the file is read in the browser.**
+  DEC-103 serves this page as static files, so **there is no endpoint an upload could be posted
+  to**; `FileReader` is the only route that adds no second server, and the file never leaves the
+  laptop. It takes **our own export and the Who&When format**, shows steps, agents and problems
+  **before any cost**, prices the call from `pricing.yaml` through `meta.json`, and names DEC-100's
+  freeze date. **The answer is mocked and three places say so**, every figure in it is zero, and
+  **nothing is ever written**. Checked in a browser: both schemas, **eight refusals**, a file
+  carrying `<script>` (nothing ran), and the three widths — **1366×680 fills the window without
+  scrolling**. `reports/upload_page.md` has the run. **Repair stays unbuilt**, which is 05b §5's
+  own rule.
+
 ## 5. Milestones (re-dated 11 Dec, DEC-045)
 | Milestone | Dates | Status |
 |---|---|---|
