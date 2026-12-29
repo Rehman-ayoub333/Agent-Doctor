@@ -95,7 +95,7 @@ DEFAULT_SEEDS: tuple[int, ...] = (0, 1, 2)
 TEMPLATE_OVERHEAD_TOKENS = 276
 
 #: Output tokens to budget per call when the ledger has too few calls to average. Measured on the
-#: router-fit run: 535 per call (docs/PROGRESS.md §3).
+#: router-fit run: 535 per call (docs/PROGRESS_ARCHIVE.md §3, the 19 Dec status).
 FALLBACK_OUTPUT_TOKENS = 535
 
 #: Minimum number of past calls before their mean output length is trusted over the fallback.

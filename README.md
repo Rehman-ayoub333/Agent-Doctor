@@ -156,7 +156,8 @@ Specified in [`docs/05b_frontend_spec.md`](docs/05b_frontend_spec.md) and
 DEC-099's tests are answered. **M7 moves 15% → 70% for all seven pages on real data**, and no
 further: Upload and Repair are not built, the presented frame rate has not been read with the
 window in front, and one of the spec's own figures recomputes differently (10 of 181, not 11).
-[`docs/PROGRESS.md`](docs/PROGRESS.md) is the authoritative status file;
+[`docs/PROGRESS.md`](docs/PROGRESS.md) is the authoritative status file — short, with the history in
+[`docs/PROGRESS_ARCHIVE.md`](docs/PROGRESS_ARCHIVE.md);
 [`docs/STATUS_HISTORY.md`](docs/STATUS_HISTORY.md) says what each percentage means.
 
 ## Quick start

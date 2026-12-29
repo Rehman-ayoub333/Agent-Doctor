@@ -573,7 +573,8 @@ def _rate_limit_section() -> list[str]:
         "final-run window, let alone the 7 Feb freeze.",
         "",
         "**Per DEC-058 this is a stop-and-ask, not a decision Claude Code makes.** The options and "
-        "a recommendation are in `docs/PROGRESS.md` §7.",
+        "a recommendation are in `docs/PROGRESS_ARCHIVE.md` §7 (moved there on 29 Dec 2026 when "
+        "PROGRESS.md was shortened; the question is answered).",
         "",
     ]
 
