@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from agentdoctor.llm.client import LlmClient
+from agentdoctor.researchdesk.reask import ReaskSetting
 
 #: See the module docstring. Raising this changes the pilot's cost and must be re-dry-run.
 MAX_OUTPUT_TOKENS = 1600
@@ -89,6 +90,13 @@ class LedgeredClient:
     #: temperature 0 suppressed and sampling brings back), and `output_parse_failed` is the
     #: provider refusing its own generation. A single "errors" count hides which one is happening.
     error_codes: Counter[str] = field(default_factory=Counter)
+    #: PROPOSED DEC-107, **off unless `configs/models.yaml` turns it on**. When off, `attempts`
+    #: is 1 and the loop below behaves exactly as it did before this field existed.
+    reask: ReaskSetting = field(default_factory=ReaskSetting)
+    #: How many extra attempts were spent on refusals, and how many of them produced a reply.
+    #: Reported, never netted off: "we re-asked until it worked" must be visible.
+    reasks: int = 0
+    reask_rescued: int = 0
 
     def complete(self, agent: str, prompt: str) -> str:
         """One agent turn, with one retry if the model returns no text.
@@ -110,6 +118,21 @@ class LedgeredClient:
         #:   its own limit (8 attempts, plus one JSON repair), so retrying here just pays again
         #:   for the same refusal. An earlier version of this method did exactly that.
         if str(getattr(record, "status", "ok")) != "ok":
+            #: PROPOSED DEC-107. Off by default, in which case `attempts` is 1 and this loop does
+            #: not execute at all. When on, the SAME prompt is asked again: at temperature 0.7
+            #: every attempt is a fresh sample, and Groq's `tool_choice` is already `none` because
+            #: we send no tools, so there is no stricter request to make instead. The budget is a
+            #: small fixed number, every attempt is a real logged call, and both counters below
+            #: are reported rather than netted off.
+            for _ in range(self.reask.attempts - 1):
+                if not self.reask.covers(_error_code(record)):
+                    break
+                self.reasks += 1
+                text, record = self._attempt(prompt, MAX_OUTPUT_TOKENS)
+                self._record(agent, record)
+                if str(getattr(record, "status", "ok")) == "ok" and text.strip():
+                    self.reask_rescued += 1
+                    return text
             self.provider_failures += 1
             self.technical_failures += 1
             return TECHNICAL_FAILURE

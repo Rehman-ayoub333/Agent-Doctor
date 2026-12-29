@@ -34,12 +34,42 @@ Every count is the spec's own. The replayed prefix of each RQ3 run is re-read fr
 
 Below 03 §3.6's >= 25 per fault type, so per-fault rows become illustrative and the pooled interval widens by roughly 1.6x. Choose it for budget, not for speed.
 
+## full plan (03 §3.2, §3.6 as written), with a bounded re-ask (x1.1996)
+
+| stage | model | calls | USD |
+|---|---|---:|---:|
+| seed sampling: clean runs for stability | `openai/gpt-oss-20b` | 5,399 | $1.4513 |
+| injection: rewriting one step | `openai/gpt-oss-120b` | 350 | $0.1586 |
+| injection: live continuation after the injected step | `openai/gpt-oss-20b` | 840 | $0.2258 |
+| attribution: diagnosing the kept traces | `openai/gpt-oss-20b` | 180 | $0.1218 |
+| RQ3: one Fixer patch per trace | `openai/gpt-oss-20b` | 100 | $0.0349 |
+| RQ3: 3 fix runs + 3 control runs + 2 regression runs | `openai/gpt-oss-20b` | 4,799 | $1.2900 |
+| **total** | | **11,668** | **$3.2823** |
+
+Every count is the spec's own. The replayed prefix of each RQ3 run is re-read from cache and costs nothing, so only the live continuation is priced.
+
+## smaller option (reduced seeds and traces), with a bounded re-ask (x1.1996)
+
+| stage | model | calls | USD |
+|---|---|---:|---:|
+| seed sampling: clean runs for stability | `openai/gpt-oss-20b` | 2,160 | $0.5806 |
+| injection: rewriting one step | `openai/gpt-oss-120b` | 210 | $0.0952 |
+| injection: live continuation after the injected step | `openai/gpt-oss-20b` | 504 | $0.1355 |
+| attribution: diagnosing the kept traces | `openai/gpt-oss-20b` | 72 | $0.0487 |
+| RQ3: one Fixer patch per trace | `openai/gpt-oss-20b` | 40 | $0.0139 |
+| RQ3: 3 fix runs + 3 control runs + 2 regression runs | `openai/gpt-oss-20b` | 1,920 | $0.5161 |
+| **total** | | **4,906** | **$1.3900** |
+
+Below 03 §3.6's >= 25 per fault type, so per-fault rows become illustrative and the pooled interval widens by roughly 1.6x. Choose it for budget, not for speed.
+
 ## Against the remaining budget
 
-Remaining under the $20 cap: **$12.1779**.
+Remaining under the $20 cap: **$8.1864**.
 
-* full plan (03 §3.2, §3.6 as written): $2.7680 = 22.7% of what is left — fits.
-* smaller option (reduced seeds and traces): $1.1765 = 9.7% of what is left — fits.
+* full plan (03 §3.2, §3.6 as written): $2.7680 = 33.8% of what is left — fits.
+* smaller option (reduced seeds and traces): $1.1765 = 14.4% of what is left — fits.
+* full plan (03 §3.2, §3.6 as written), with a bounded re-ask (x1.1996): $3.2823 = 40.1% of what is left — fits.
+* smaller option (reduced seeds and traces), with a bounded re-ask (x1.1996): $1.3900 = 17.0% of what is left — fits.
 
 ## What this does not authorise
 

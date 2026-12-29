@@ -232,3 +232,35 @@ caps:
   # `claude-opus-5-6` on the 120 calibration runs only. The tightest of the three relative to its
   # worst case, because this model's thinking cannot be switched off (see `side_opus` above).
   third_opus: 2.25
+
+# --- PROPOSED DEC-107, 29 Dec 2026: re-asking a refused agent turn -------------------------
+#
+# NOT APPROVED AND OFF BY DEFAULT. Built so Rehman can read the code and the tests before
+# deciding, which is the same order DEC-098 and DEC-099 used.
+#
+# THE PROBLEM IT ADDRESSES. At temperature 0.7 the ResearchDesk trial lost 11-14.5% of runs to
+# provider refusals: `tool_use_failed`, "Tool choice is none, but model called a tool". Measured
+# over the 25 Dec calls, 200 of 1,173 (17.05%) were refused. At temperature 0 that was zero, but
+# temperature 0 also made the app near-deterministic, which is what DEC-098 dropped.
+#
+# WHY A RE-ASK IS THE RIGHT SHAPE. Groq's own API reference (read 29 Dec 2026) says `tool_choice`
+# defaults to `none` when no tools are sent, and `none` means "the model will not call any tool and
+# instead generates a message" - so the request is already as strict as it can be and the refusal
+# is the SAMPLE, not the request. At temperature 0.7 each attempt is a fresh sample. A 400 is not
+# retryable in `llm/client.py` by design (only 5xx and transport are), so today one refusal ends
+# the turn.
+#
+# WHAT IT MUST NOT DO: hide the failure. `max_attempts` is a hard, small number; every attempt is
+# logged to the ledger; and the counts are reported, so "we re-asked until it worked" is visible
+# rather than buried. A turn still refused after the last attempt is a TECHNICAL_FAILURE exactly
+# as it is today.
+researchdesk:
+  reask_on_refusal:
+    enabled: false
+    # Total attempts per turn, including the first. 3 = the first try plus two re-asks.
+    max_attempts: 3
+    # Only these provider codes are re-asked. A 429 or a 5xx is `LlmClient`'s business, and a
+    # schema failure has its own repair path; this is for the refusal sampling causes.
+    codes:
+      - tool_use_failed
+      - output_parse_failed

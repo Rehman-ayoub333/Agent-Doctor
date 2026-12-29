@@ -412,7 +412,17 @@ def _cmd_researchdesk_cost(args: argparse.Namespace) -> int:
             remaining = max(0.0, budget_usd() - read_spend(conn).paid_usd)
     except Exception:  # noqa: BLE001 - a missing database must not block a projection
         remaining = None
-    text = cost.render((cost.full_plan(), cost.smaller_plan()), budget_remaining=remaining)
+    # PROPOSED DEC-107: the same two plans priced again with the measured refusal rate and a
+    # bounded re-ask. Both pairs are shown, because the retry allowance is a proposal and a
+    # projection that quietly included it would be a decision taken by a default.
+    factor = cost.retry_factor()
+    plans = (
+        cost.full_plan(),
+        cost.smaller_plan(),
+        cost.full_plan(retries=factor),
+        cost.smaller_plan(retries=factor),
+    )
+    text = cost.render(plans, budget_remaining=remaining)
     out = REPO_ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8", newline="\n")

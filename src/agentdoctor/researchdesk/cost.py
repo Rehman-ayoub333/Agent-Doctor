@@ -13,6 +13,7 @@ preconditions a real run needs, and a dry run against the remaining budget is on
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -36,6 +37,31 @@ TOKENS_PER_FIXER_CALL_OUT = 260
 
 #: One clean run is roughly this many model calls: 1 planner + ~3 researcher + 1 verifier.
 CALLS_PER_RUN = 5
+
+#: **Measured, not assumed** (`scripts/rq3_failure_scan.py`, 29 Dec 2026): of the 1,173 stored
+#: ResearchDesk calls made on 25 December at temperature 0.7, **200 were refused** by the provider
+#: — 17.05% per call. That is the rate PROPOSED DEC-107's re-ask would be paying against.
+MEASURED_REFUSAL_RATE = 200 / 1173
+
+#: Total attempts per refused turn under PROPOSED DEC-107, the first included.
+REASK_ATTEMPTS = 3
+
+
+def retry_factor(rate: float = MEASURED_REFUSAL_RATE, attempts: int = REASK_ATTEMPTS) -> float:
+    """Expected calls per turn when a refused turn is asked again up to `attempts` times.
+
+    `1 + p + p^2 + ...`, which is the expected number of attempts if each sample is independent.
+    **That independence is an assumption and it may be optimistic**: if some prompts are
+    systematically refusal-prone, the later attempts fail more often than this and the factor is
+    too low. It is used for a projection, and the run reports its real attempt counts, which is how
+    the assumption gets checked rather than carried.
+    """
+    return sum(rate**power for power in range(max(1, attempts)))
+
+
+def still_refused(rate: float = MEASURED_REFUSAL_RATE, attempts: int = REASK_ATTEMPTS) -> float:
+    """Share of turns still refused after the last attempt, under the same assumption."""
+    return rate ** max(1, attempts)
 
 
 def list_price(model: str, *, on: date | None = None) -> tuple[float, float]:
@@ -97,17 +123,25 @@ def build_plan(
     rq3_traces: int,
     on: date | None = None,
     note: str = "",
+    retries: float = 1.0,
 ) -> Plan:
-    """Itemise one plan. Arithmetic only; every count is an argument, nothing is hidden."""
+    """Itemise one plan. Arithmetic only; every count is an argument, nothing is hidden.
+
+    `retries` is the expected calls per turn once a refused turn is asked again (PROPOSED
+    DEC-107): 1.0 is today's behaviour, `retry_factor()` is the measured allowance. It multiplies
+    the **agent-call** lines only — the turns that were actually refused — and never the injector
+    or the Fixer, which make one call each and were not part of that measurement.
+    """
+    agent_calls = lambda n: math.ceil(n * retries)  # noqa: E731 - one expression, used six times
     injections_attempted = kept_per_fault * fault_types * 2  # ~50% kept (03 §3.4 step 5)
     lines = (
         Line(
             "seed sampling: clean runs for stability",
             AGENT_MODEL,
-            seed_questions * stability_runs * CALLS_PER_RUN,
+            agent_calls(seed_questions * stability_runs * CALLS_PER_RUN),
             _usd(
                 AGENT_MODEL,
-                seed_questions * stability_runs * CALLS_PER_RUN,
+                agent_calls(seed_questions * stability_runs * CALLS_PER_RUN),
                 TOKENS_PER_AGENT_CALL_IN,
                 TOKENS_PER_AGENT_CALL_OUT,
                 on,
@@ -128,10 +162,10 @@ def build_plan(
         Line(
             "injection: live continuation after the injected step",
             AGENT_MODEL,
-            injections_attempted * 2,
+            agent_calls(injections_attempted * 2),
             _usd(
                 AGENT_MODEL,
-                injections_attempted * 2,
+                agent_calls(injections_attempted * 2),
                 TOKENS_PER_AGENT_CALL_IN,
                 TOKENS_PER_AGENT_CALL_OUT,
                 on,
@@ -140,10 +174,10 @@ def build_plan(
         Line(
             "attribution: diagnosing the kept traces",
             AGENT_MODEL,
-            attribution_cap,
+            agent_calls(attribution_cap),
             _usd(
                 AGENT_MODEL,
-                attribution_cap,
+                agent_calls(attribution_cap),
                 TOKENS_PER_AGENT_CALL_IN * 3,
                 TOKENS_PER_AGENT_CALL_OUT,
                 on,
@@ -164,10 +198,10 @@ def build_plan(
         Line(
             "RQ3: 3 fix runs + 3 control runs + 2 regression runs",
             AGENT_MODEL,
-            rq3_traces * 8 * CALLS_PER_RUN,
+            agent_calls(rq3_traces * 8 * CALLS_PER_RUN),
             _usd(
                 AGENT_MODEL,
-                rq3_traces * 8 * CALLS_PER_RUN,
+                agent_calls(rq3_traces * 8 * CALLS_PER_RUN),
                 TOKENS_PER_AGENT_CALL_IN,
                 TOKENS_PER_AGENT_CALL_OUT,
                 on,
@@ -177,10 +211,11 @@ def build_plan(
     return Plan(name=name, lines=lines, note=note)
 
 
-def full_plan(on: date | None = None) -> Plan:
+def full_plan(on: date | None = None, *, retries: float = 1.0) -> Plan:
     """03 §3.2 and §3.6 as written: 300 seeds x 3, 25 kept per fault, 150 diagnosed, 100 RQ3."""
+    suffix = "" if retries <= 1.0 else f", with a bounded re-ask (x{retries:.4f})"
     return build_plan(
-        name="full plan (03 §3.2, §3.6 as written)",
+        name=f"full plan (03 §3.2, §3.6 as written){suffix}",
         seed_questions=300,
         stability_runs=3,
         kept_per_fault=25,
@@ -188,6 +223,7 @@ def full_plan(on: date | None = None) -> Plan:
         attribution_cap=150,
         rq3_traces=100,
         on=on,
+        retries=retries,
         note=(
             "Every count is the spec's own. The replayed prefix of each RQ3 run is re-read from "
             "cache and costs nothing, so only the live continuation is priced."
@@ -195,7 +231,7 @@ def full_plan(on: date | None = None) -> Plan:
     )
 
 
-def smaller_plan(on: date | None = None) -> Plan:
+def smaller_plan(on: date | None = None, *, retries: float = 1.0) -> Plan:
     """A reduced option: fewer seeds, 15 kept per fault, 60 diagnosed, 40 for RQ3.
 
     **What it costs in evidence, stated plainly:** 15 traces per fault type is below 03 §3.6's
@@ -203,8 +239,9 @@ def smaller_plan(on: date | None = None) -> Plan:
     traces makes the pooled RQ3 interval roughly 1.6x wider than 100 would. It is a real option,
     not a free one.
     """
+    suffix = "" if retries <= 1.0 else f", with a bounded re-ask (x{retries:.4f})"
     return build_plan(
-        name="smaller option (reduced seeds and traces)",
+        name=f"smaller option (reduced seeds and traces){suffix}",
         seed_questions=120,
         stability_runs=3,
         kept_per_fault=15,
@@ -212,6 +249,7 @@ def smaller_plan(on: date | None = None) -> Plan:
         attribution_cap=60,
         rq3_traces=40,
         on=on,
+        retries=retries,
         note=(
             "Below 03 §3.6's >= 25 per fault type, so per-fault rows become illustrative and the "
             "pooled interval widens by roughly 1.6x. Choose it for budget, not for speed."
