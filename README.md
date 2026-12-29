@@ -115,7 +115,7 @@ database and the frozen coefficients, not from the analysis code.
 
 ![Dashboard mock-up: toggles for the kind of errors and for who answers, a flow from the router to 28 kept cheap answers against 252 escalations, and a bar chart of the router beside always-strong, always-cheap and a random pick.](docs/assets/interface_overview.png)
 
-*Interface design prototype. All seven of its pages are now built.*
+*Interface design prototype. All seven of its pages are now built, and Upload with them.*
 
 **Built (28 December 2026): Overview, Agent room, Runs, Diagnosis, Blame, Router and Lab** — the
 router sphere, a 3D room with one desk per agent, 184 runs as stars, the per-run diagnosis with
@@ -123,6 +123,12 @@ its router value, who gets the blame, a draggable gate over the τ sweep, and th
 `data/agentdoctor.db` **read-only**, and **nothing on any page is a constant copied from a
 report**: the Router's, the Overview's and the Lab's figures are parsed out of `reports/` and a
 test compares them row by row.
+
+**Upload (29 December 2026, DEC-106).** Drop a run of your own — our export or the Who&When format
+— and the page reads it **in your browser**, shows the steps, agents and problems it found before
+any cost, and prices the call from the dated list price. **It calls no model and writes nothing:**
+the answer is an example and says so in three places
+([`reports/upload_page.md`](reports/upload_page.md)). **Repair is not built** and waits for RQ3.
 
 ```bash
 uv sync --group dashboard
@@ -148,14 +154,15 @@ Specified in [`docs/05b_frontend_spec.md`](docs/05b_frontend_spec.md) and
 | M4 | Final runs and results | 90% |
 | M5 | Paper draft (due 26 March 2027) | 70% |
 | M6 | RQ3 and ResearchDesk | 30% |
-| M7 | Dashboard | 70% |
+| M7 | Dashboard | 80% |
 | M8 | Final submission | 0% |
 
-**Overall 74.0%; paper track (M1–M5) 91.4%** (DEC-059 rule 3's weights). The third dataset is
+**Overall 75.0%; paper track (M1–M5) 91.4%** (DEC-059 rule 3's weights). The third dataset is
 **finished**, not in flight: its 280 test labels were opened on 25 December 2026 and all three of
-DEC-099's tests are answered. **M7 moves 15% → 70% for all seven pages on real data**, and no
-further: Upload and Repair are not built, the presented frame rate has not been read with the
-window in front, and one of the spec's own figures recomputes differently (10 of 181, not 11).
+DEC-099's tests are answered. **M7 moves 70% → 80% for the Upload page** (29 December): it reads a run of your own in the
+browser, calls nothing and says so. No further: **Repair is not built** and cannot be until RQ3
+runs, the presented frame rate has not been read with the window in front, and one of the spec's
+own figures recomputes differently (10 of 181, not 11).
 [`docs/PROGRESS.md`](docs/PROGRESS.md) is the authoritative status file — short, with the history in
 [`docs/PROGRESS_ARCHIVE.md`](docs/PROGRESS_ARCHIVE.md);
 [`docs/STATUS_HISTORY.md`](docs/STATUS_HISTORY.md) says what each percentage means.
@@ -225,7 +232,7 @@ page in `dashboard/web/`; there is no `app/` directory. Every number quoted anyw
 
 | Date | Milestone |
 |---|---|
-| **Now** | **Dashboard (M7)** — all seven pages are built ([`reports/dashboard_step2.md`](reports/dashboard_step2.md)); Upload next, Repair after RQ3 |
+| **Now** | **Dashboard (M7)** — all seven pages plus Upload are built ([`reports/dashboard_step2.md`](reports/dashboard_step2.md), [`reports/upload_page.md`](reports/upload_page.md)); Repair after RQ3 |
 | **On or after 11 January 2027** | RQ3's paid ResearchDesk runs may begin |
 | 1 February 2027 | Novelty re-check against new publications |
 | 28 February 2027 | **M4 freeze** — results frozen |

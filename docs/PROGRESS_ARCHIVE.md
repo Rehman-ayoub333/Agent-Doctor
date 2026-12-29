@@ -162,6 +162,39 @@ day*; where it disagrees with `PROGRESS.md`, `PROGRESS.md` wins, and where eithe
   **93 `\citep` commands** and a fresh Overleaf zip. **$0 spent, not one API call; ledger unchanged
   at $11.8136 of $20.** The spending lock holds until 11 January 2027.
 
+## 4-old. Next step as of 29 Dec 2026 (fourteenth session)
+
+*(Replaced in `PROGRESS.md` by the fifteenth session's block under rule 0, and moved here
+unchanged.)*
+
+0-NEWEST (29 Dec 2026, fourteenth session). **Nothing is blocked and nothing needs a decision;
+four things are yours to do or to confirm.**
+  - **(a) ✅ DEC-105 IS DONE AND NO CONCLUSION MOVED.** Your five counts verified exactly, the
+    single-step score stays the result, and the sensitivity is in `reports/label_alternates.md`
+    with one sentence in the limitations and one appendix table in each paper. **The one thing
+    worth your eye** is the limit: the field pairs each step with a **failure mode** and says the
+    canonical (critic, `C.3`) pairing alone is not accepted — which is what our label records —
+    **and we score the step only**. If you want the mode scored, that needs a mode prediction from
+    every arm, which these runs do not carry.
+  - **(b) 📋 THE SHEETS ARE 31 RUNS NOW, STILL BLANK, AND THE CATEGORIES ARE FIXED.** Fill
+    `data/exports/error_analysis_rehman.csv` and `error_analysis_umair.csv` **independently**, using
+    only `no_answer`, `cut_off`, `format_rule`, `missing_check`, `later_symptom`,
+    `different_mistake` and `other` — **`other` needs a note** — then
+    `uv run python scripts/compare_error_analysis.py`. It refuses until all 31 are filled in both,
+    refuses any other category, and names any of the three removed runs if a re-export puts them
+    back. **This analysis is exploratory and the DEC says why**: the seven categories were written
+    after reading the cheap model's explanations.
+  - **(c) ⚠️ ONE CRLF HASH IS STILL REPORTED AND NOT CHANGED**, as you asked:
+    `models/scorer_lgbm_v1.txt` is hashed from CRLF bytes because LightGBM writes it that way on
+    Windows. It is git-ignored, so no clone can disagree about it, but a Linux rebuild would be red.
+    No DEC was written.
+  - **(d) 📐 THE FIRST OVERLEAF COMPILE IS STILL YOURS.** `data/exports/tmlr_submission_2026-12-29.zip`
+    is rebuilt from today's text, anonymous, style pinned. **There is no LaTeX here**, so the bundle
+    is checked structurally only — expect the first compile to want a fix or two.
+  - **(e) 🟢 $11.8136 of $20 spent; the lock holds until 11 Jan 2027.** 1,390 tests pass, both paper
+    checkers are green, the reference list matches the bib, and the only dated work outstanding is
+    still the **1 Feb novelty re-check** and the **28 Feb M4 freeze**.
+
 ## 3-old. Status as of 29 Dec 2026 (fourteenth session)
 
 *(Replaced in `PROGRESS.md` by the fifteenth session's status under rule 0, and moved here

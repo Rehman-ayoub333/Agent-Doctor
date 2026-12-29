@@ -15,7 +15,7 @@
 > 4. Commit the update: `docs: update progress`. Use real timestamps; never squash or rebase.
 > 5. **Advisor loop (DEC-050):** Claude Code is the only one that commits here. It ends each session with a HANDOFF block; Rehman pastes it to the planning chat (advisor), which sends back doc changes + the next prompt.
 
-**Last updated:** 29 Dec 2026, fourteenth session · **$11.8136 of $20 spent** · 1,390 tests pass ·
+**Last updated:** 29 Dec 2026, fifteenth session · **$11.8136 of $20 spent** · 1,443 tests pass ·
 `agentdoctor freeze` OK · both paper checkers green.
 
 **The project in one line:** a cheap ML step scorer feeds a router that decides, per failed
@@ -59,7 +59,7 @@ file are in `docs/08_spec_freeze.md` and [`PROGRESS_ARCHIVE.md`](PROGRESS_ARCHIV
 
 ## 3. Current status (29 Dec 2026, fifteenth session)
 
-- 🗂️ **TASK 1 — this file was 429 KB and is now 24 KB.** The whole of it, unchanged, is
+- 🗂️ **TASK 1 — this file was 429 KB and is now 23 KB.** The whole of it, unchanged, is
   [`docs/PROGRESS_ARCHIVE.md`](PROGRESS_ARCHIVE.md); **a test proves every line of the 429 KB
   version is still in one of the two files**, reading the old file out of git rather than trusting
   a promise. **Rule 0 above is new**: each session replaces §3 and the block it replaces is
@@ -76,6 +76,22 @@ file are in `docs/08_spec_freeze.md` and [`PROGRESS_ARCHIVE.md`](PROGRESS_ARCHIV
   scrolling**. `reports/upload_page.md` has the run. **Repair stays unbuilt**, which is 05b §5's
   own rule.
 
+- 🧪 **TASK 3 — RQ3 is NOT ready, and the binding item is not the one anyone expected.** The
+  technical failures are measured rather than guessed: on 25 Dec at temperature 0.7, **200 of
+  1,173 calls were refused — 17.05%** — the **Researcher ~52%**, the Planner ~38%, the
+  Verifier-Writer ~7%. Groq's own reference says `tool_choice` already defaults to `none` when no
+  tools are sent, **so the request is the strictest the API offers and the refusal is the sample**.
+  **PROPOSED DEC-107** (not approved) is a bounded re-ask: **+20% of agent calls**, full plan
+  **$2.7680 → $3.2823**, turns still refused **17.05% → 0.50%**. Built behind a config flag that
+  **ships off**, with 14 mocked tests. 🔴 **The largest gap was found while writing the commands
+  for 11 January: seed sampling, injection, diagnosis, the arms and the table have NO command
+  line** — they exist as tested library code and nothing is wired to the CLI, so DEC-091's seed
+  split cannot be produced at all. `reports/rq3_readiness.md` is the page.
+
+- ✅ **End of session: 1,443 passed, 15 skipped, 2 deselected, 0 failures.** `ruff` clean;
+  `agentdoctor freeze` **OK on 8 files**; both paper checkers green (**63 of 63**, main text
+  **7,498 of 7,500**). **$0 spent, not one API call; ledger unchanged at $11.8136 of $20.**
+
 ## 5. Milestones (re-dated 11 Dec, DEC-045)
 | Milestone | Dates | Status |
 |---|---|---|
@@ -85,15 +101,15 @@ file are in `docs/08_spec_freeze.md` and [`PROGRESS_ARCHIVE.md`](PROGRESS_ARCHIV
 | M3 Router (🔒 freeze 7 Feb; ⚡ target 17 Jan) | 18 Jan–7 Feb (⚡ target 4–17 Jan) | ⏳ **85% — 🔒 THE POLICY IS FROZEN, 22 Dec 2026** (`policy-freeze-v1`, post-call cascade τ = 0.80), **47 days before the 7 Feb deadline and 26 days before M3's window even opens**. What remains is applying it, which is M4 |
 | M4 Final runs + results (🔒 novelty re-check 1 Feb; 🔒 frozen 28 Feb; ⚡ target 7 Feb) | 8–28 Feb (⚡ target 18 Jan–7 Feb) | — |
 | M5 Paper draft (🔒 26 Mar 2027, fixed; ⚡ v1 to supervisor 28 Feb) | 1–26 Mar (⚡ from 8 Feb) | — |
-| M6 RQ3 / ResearchDesk | 5 Apr–2 May | — |
-| M7 Dashboard | 3–30 May (⚡ started 27 Dec 2026) | ⏳ **70% — ALL SEVEN PAGES BUILT on real data, read-only, hosted on Streamlit** (DEC-103), with 40 tests. Overview, Agent room (both sources), Runs, Diagnosis, Blame, Router and Lab; the three widths pass; nothing on any page is a constant copied from a report. What is left: **Upload and Repair** (05b §5: added when they work — Repair needs RQ3, which waits for 11 Jan 2027), the presented frame rate read with the window in front, and 05b §5.6's "11 of 181", which recomputes as 10 |
+| M6 RQ3 / ResearchDesk | 5 Apr–2 May | ⏸️ **30%, and a gap found on 29 Dec**: seed sampling, injection, diagnosis, the arms and the table are written and tested as library code with **nothing wired to the command line**, so DEC-091's dev/test seed split cannot be produced yet (`reports/rq3_readiness.md`). No paid call before 11 Jan 2027 |
+| M7 Dashboard | 3–30 May (⚡ started 27 Dec 2026) | ⏳ **80% — ALL SEVEN PAGES BUILT on real data, read-only, hosted on Streamlit** (DEC-103), with 40 tests. Overview, Agent room (both sources), Runs, Diagnosis, Blame, Router and Lab; the three widths pass; nothing on any page is a constant copied from a report. **Upload is built too (DEC-106, 29 Dec)** — read in the browser, mocked answer, three widths checked. What is left: **Repair** (05b §5: added when it works, and it needs RQ3, which waits for 11 Jan 2027), the presented frame rate read with the window in front, and 05b §5.6's "11 of 181", which recomputes as 10 |
 | M8 Final submission | 31 May–27 Jun | — |
 
 ## 5a. % complete (DEC-059 rule 3)
 
-**Overall: 74.0%** · **Paper track (M1–M5): 91.4%** · *(28 Dec, twelfth session: **nothing moved** — a reference sweep, a fresh-install check and two blank annotation sheets are corrections and tooling, not milestone work. Previous: M7 15% → 70% under DEC-103.)*
+**Overall: 75.0%** · **Paper track (M1–M5): 91.4%** · *(28 Dec, twelfth session: **nothing moved** — a reference sweep, a fresh-install check and two blank annotation sheets are corrections and tooling, not milestone work. Previous: M7 15% → 70% under DEC-103.)*
 
-*(The per-session reasoning for every move and non-move is in the archive.)*
+*(**29 Dec, fifteenth session: M7 70% → 80% for the Upload page**, which is one of the two pages 05b had left; Repair cannot follow until RQ3 runs. On the standing convention nothing else moved — shortening `PROGRESS.md` is tooling, and an RQ3 readiness report with a **proposal** and a flag that ships **off** is preparation, not a deliverable. M6 stays at 30%: the CLI gap it found was always there, so naming it is not a regression. The per-session reasoning for every earlier move is in the archive.)*
 
 ## 6. Budget ledger summary
 
@@ -112,33 +128,30 @@ snapshots — 23 Dec, 22 Dec and before — are in the archive.
 
 ## 4. Next step (do these in order)
 
-0-NEWEST (29 Dec 2026, fourteenth session). **Nothing is blocked and nothing needs a decision;
-four things are yours to do or to confirm.**
-  - **(a) ✅ DEC-105 IS DONE AND NO CONCLUSION MOVED.** Your five counts verified exactly, the
-    single-step score stays the result, and the sensitivity is in `reports/label_alternates.md`
-    with one sentence in the limitations and one appendix table in each paper. **The one thing
-    worth your eye** is the limit: the field pairs each step with a **failure mode** and says the
-    canonical (critic, `C.3`) pairing alone is not accepted — which is what our label records —
-    **and we score the step only**. If you want the mode scored, that needs a mode prediction from
-    every arm, which these runs do not carry.
-  - **(b) 📋 THE SHEETS ARE 31 RUNS NOW, STILL BLANK, AND THE CATEGORIES ARE FIXED.** Fill
-    `data/exports/error_analysis_rehman.csv` and `error_analysis_umair.csv` **independently**, using
-    only `no_answer`, `cut_off`, `format_rule`, `missing_check`, `later_symptom`,
-    `different_mistake` and `other` — **`other` needs a note** — then
-    `uv run python scripts/compare_error_analysis.py`. It refuses until all 31 are filled in both,
-    refuses any other category, and names any of the three removed runs if a re-export puts them
-    back. **This analysis is exploratory and the DEC says why**: the seven categories were written
-    after reading the cheap model's explanations.
-  - **(c) ⚠️ ONE CRLF HASH IS STILL REPORTED AND NOT CHANGED**, as you asked:
-    `models/scorer_lgbm_v1.txt` is hashed from CRLF bytes because LightGBM writes it that way on
-    Windows. It is git-ignored, so no clone can disagree about it, but a Linux rebuild would be red.
-    No DEC was written.
-  - **(d) 📐 THE FIRST OVERLEAF COMPILE IS STILL YOURS.** `data/exports/tmlr_submission_2026-12-29.zip`
-    is rebuilt from today's text, anonymous, style pinned. **There is no LaTeX here**, so the bundle
-    is checked structurally only — expect the first compile to want a fix or two.
-  - **(e) 🟢 $11.8136 of $20 spent; the lock holds until 11 Jan 2027.** 1,390 tests pass, both paper
-    checkers are green, the reference list matches the bib, and the only dated work outstanding is
-    still the **1 Feb novelty re-check** and the **28 Feb M4 freeze**.
+0-NEWEST (29 Dec 2026, fifteenth session). **Two things need you, and one of them is a gap
+nobody had noticed.**
+  - **(a) 📄 PROPOSED DEC-107 IS WAITING, AND IT IS NOT APPROVED.** A bounded re-ask for a refused
+    ResearchDesk turn: **+20% of agent calls**, full plan **$2.7680 → $3.2823**, turns still
+    refused **17.05% → 0.50%**. It is **built and off** — `researchdesk.reask_on_refusal` in
+    `configs/models.yaml`, `enabled: false`, 14 mocked tests. Read the decision and the
+    alternatives (temperature 0.3; a JSON-schema contract), then accept, change or reject it.
+    **Nothing can run before 11 Jan either way.**
+  - **(b) 🔴 RQ3 HAS NO COMMAND LINE, AND THAT IS THE BINDING GAP.** `agentdoctor researchdesk`
+    has two subcommands, `cost` and `pilot`. Seed sampling, injection, diagnosis, the arms and the
+    table are **written and tested as library code with nothing wired to the CLI** — so DEC-091's
+    first precondition, the committed dev/test seed split, **cannot be produced at all** until
+    that is built. `reports/rq3_readiness.md` §6 lists exactly what each step must do.
+  - **(c) 🗂️ THIS FILE IS 25 KB NOW, NOT 429 KB**, and the history is
+    [`docs/PROGRESS_ARCHIVE.md`](PROGRESS_ARCHIVE.md), unchanged. **A test proves every line of
+    the old file is still in one of the two.** From now on each session replaces §3 and the block
+    it replaces is appended to the archive — rule 0 at the top.
+  - **(d) 🖥️ UPLOAD IS BUILT AND MOCKED.** Try it: `uv run agentdoctor dashboard`, then the Upload
+    page, and drop `sample_upload.json` (the link on the page downloads it). **It reads the file in
+    your browser, calls nothing, writes nothing**, and says "Example answer. No model was called."
+    in three places. **Repair stays unbuilt** — it needs RQ3.
+  - **(e) 🟢 $11.8136 of $20 spent; the lock holds until 11 Jan 2027.** 1,443 tests pass, both
+    paper checkers are green, and the only dated work outstanding is still the **1 Feb novelty
+    re-check** and the **28 Feb M4 freeze**.
 
 *(Every superseded "Next step" block is in the archive.)*
 
@@ -157,6 +170,8 @@ four things are yours to do or to confirm.**
 
 **The last five. The other 36 are in the archive.**
 
+- **29 Dec 2026 (fifteenth session)** — Claude Code: **🗂️ PROGRESS.md IS 429 KB → 25 KB WITH THE HISTORY PROVED INTACT, THE UPLOAD PAGE IS BUILT, AND RQ3 TURNS OUT TO HAVE NO COMMAND LINE. $0, no API call.** `docs/PROGRESS_ARCHIVE.md` holds the whole of the old file unchanged and **a test reads the 429 KB version out of git and proves every line is still in one of the two**; rule 0 now says each session replaces §3 and the block it replaces is archived. **The Upload page (DEC-106)** reads the file **in the browser** — DEC-103 leaves no endpoint to post to — takes our own export and the Who&When format, shows steps, agents and problems **before any cost**, prices the call from `pricing.yaml`, and **mocks the answer with three places saying so**; checked in a browser for both schemas, **eight refusals**, a `<script>` payload that did not run, and the three widths. **RQ3 (TASK 3):** the refusals are measured — **200 of 1,173 calls at temperature 0.7, 17.05%**, Researcher ~52% — Groq's own reference shows our request is already the strictest the API offers, and **PROPOSED DEC-107** (not approved) adds a bounded re-ask for **+20% of calls**, built behind a flag that ships **off**. 🔴 **The binding gap is that seed sampling, injection, diagnosis, the arms and the table have no CLI at all**, so DEC-091's seed split cannot be produced. 1,443 passed, ruff clean, freeze OK, both paper checkers green, $0 spent.
+
 - **29 Dec 2026 (fourteenth session)** — Claude Code: **🔬 THE BENCHMARK ACCEPTS TWO STEPS WHERE WE SCORE ONE, AND NO CONCLUSION MOVES. $0, no API call.** **DEC-105**: 109 `macnet` runs carry `accepted_predictions`, the injected content sitting at the **critic** step our label points at and the behaviour it causes at the **rewriter** step after it. **All five counts verified exactly** and **`testA` carries none**, so the negative half cannot move for this reason. The single-step score stays the result; the sensitivity recomputes Test B, the calibration set and validation recall from predictions already in the database with **nothing refitted** and refuses to continue unless it reproduces `reports/m4_results.md` exactly. **NO CONCLUSION CHANGES, six verdicts checked:** cheap **75.8 → 78.3**, strong unchanged **79.2**, **router unchanged 90.0** (8 of the 9 affected runs were escalated), escalation **25%** and cost **38.1%** unchanged, difference from always-strong **+10.8 [+5.0, +16.7]** either way, margin over the control **+13.3 → +11.4**, **criterion PASSES both ways**. 🔴 The limit is stated everywhere: the field pairs each step with a **mode** and says the canonical (critic, `C.3`) pairing alone is not accepted, **and we score the step only**. The error analysis is **31 runs**, the three removed being where the cheap model named the accepted rewriter step, with the roster enforced exactly in both the comparison script and the exporter, **seven categories**, `other` needing a note, and the analysis recorded as **exploratory**. **TRIAGE's cost figures confirmed in its PDF** (Table 18's *estimated* **≈$15.53 for n = 178**, §4.3's *"a >80% reduction"*), so **nothing in G.2 is unverified**, with **≈$0.09 per trace labelled as our own division**. `REHMAN_REWRITE.md` renumbered and its word count corrected. 1,390 passed, ruff clean, freeze OK, both paper checkers green, main text **7,498 of 7,500**, $0 spent.
 
 - **28 Dec 2026 (thirteenth session)** — Claude Code: **📄 THE PAPER HAS RELATED WORK, A REFERENCE LIST AND A G.2 THAT NAMES EVERY SOURCE, AND THE FREEZE IS GREEN ON A CLONE. $0, no API call.** **DEC-104** corrected the two CRLF hashes in `configs/frozen.yaml` from the git blobs **at the tag** (tag not moved, τ unchanged, both values matching the advisor's to the character) and a fresh clone at `C:\ad-fz` went from **six freeze violations to four** — the four being git-ignored `models/` artefacts. Two tests pin "every committed frozen text file is hashed from LF bytes" and both fail when the old values are restored. ⚠️ `models/scorer_lgbm_v1.txt` is **also** CRLF-hashed; git-ignored, reported, not changed. 🔴 **[19] TRIAGE's short-paper ID is HTTP 404** and pages 376–397 appear nowhere, so the long page is on the evidence the only page — the author correction (sole author **Xizhi Wang**) is confirmed and the venue **contradicts what was sent**. **[8] CHIEF was renamed AND its AG figures moved between versions** (v1 76.80/52.00, v3 76.7/51.6), so the old entry was v1 rather than invented. New **`scripts/check_references.py`** compares every entry's title and full author list with the arXiv API or its anthology page, writes a **dated snapshot** and runs **offline** in 17 tests: **35 of 37 agree, 2 checked by hand**. The paper gained **§2 (449 words)** saying plainly that TRIAGE cascades *stages* with one judge, a **G.2 table** citing a named paper for every number with TRIAGE's cost figures marked **not verified**, citations at first use, **five new bib entries**, a **generated** reference list, and three new checker rules (citation with no entry, entry nothing cites, external number with no citation). Main text **7,491 of 7,500** with nine blocks moved to appendices and nothing dropped. **`scripts/build_tmlr.py`** converts the paper to anonymous TMLR LaTeX at a pinned style commit with an Overleaf zip; **the PDF is not built, because there is no LaTeX here**. 1,372 passed, ruff clean, freeze OK, both paper checkers green, $0 spent.
@@ -164,5 +179,3 @@ four things are yours to do or to confirm.**
 - **28 Dec 2026 (twelfth session)** — Claude Code: **🔍 23 OF 32 REFERENCES WERE WRONG, AND A FRESH CLONE TRIPS OVER FOUR THINGS. $0, no API call.** Every bib entry checked against its source — 30 on the arXiv API, one on its anthology page, **one that could not be checked**. **21 had invented given names** (*Kaiyu* for **Kunlun**, *Zhi* for **Zhuangbin**, *Jun* for **Ji'an**), two titles were wrong — one changing what the paper is about — and one entry had **no author field**. **No claim moved.** 17 Dec's check verified the identifiers *resolve*, which they do, and never compared what they resolve *to*. **A clean clone following only the README** found `budget` **creating a 90 KB empty database**, `dashboard data` **crashing with a traceback**, and `freeze` **red on every clone** with two reasons reading as tampering — all three fixed. 🔴 **The fourth is deliberately NOT fixed: two frozen hashes were recorded from CRLF copies while `.gitattributes` pins LF, so the integrity check is red for everybody who is not on this laptop.** Content byte-identical; correcting it needs a dated decision. Also: 05b's **"11 of 181" → "10 of 181"**, `"Claude outputs/"` ignored, `docs/private/` confirmed never committed, **two blank annotation sheets** with a kappa script that **refuses below 34 rows filled in both**, and METHOD.md no longer says the dashboard does not exist. 1,314 passed, ruff clean, both paper checkers green, ledger unchanged at $11.8136.
 
 - **28 Dec 2026 (eleventh session)** — Claude Code: **🖥️ THE DASHBOARD IS BUILT — ALL SEVEN PAGES, REAL DATA, ON STREAMLIT. $0, no API call.** **DEC-103** settles the blocked host with the smallest of the three options: the page is served as **files** from `static/`, not through a component. Verified on this laptop — every file with its own MIME type, the 3D room builds, **no frame and no double scroll bar** — and bound to **127.0.0.1 only**. The generator now cuts the prototype **by section comment**, because the sixth version moved every line range. **Overview, Agent room, Runs, Diagnosis, Blame, Router and Lab** all draw real data, and **nothing on any page is a constant copied from a report**: the Router's, the Overview's and the Lab's figures are parsed out of `m4_exploratory.md`, `m4_results.md` and `third_dataset.md`, and tests compare them row by row. The **Full log switch** (A4 ↔ A2) moves every number on Diagnosis and Blame; **Blame recomputes to 33 / 3 / 28 on A2 — 05b's own figures — and 33 / 1 / 30 on A4.** The **ResearchDesk room** is rebuilt from `llm_calls` alone with the question, corpus and gold answer **named as gaps rather than invented**. ⚠️ **Three numbers moved and one does not reproduce:** Test A escalated **165** not 166; the Lab's kept count is **28** not 23; a fixed-window parser gave Test A **Test B's** control rows; and **05b's "11 of 181" recomputes as 10 of 181** with the denominator matching exactly. **TASK 7 found two citation errors**: CoLFA's authors were *Yifan Luo* / *Yue Ling* where the record says **Yufei Luo** / **Yuchen Ling**, and the survey is **published**, not accepted. **M7 15% → 70%, overall 68.5% → 74.0%.** 1,293 passed, ruff clean, freeze OK, both paper checkers green, ledger unchanged at $11.8136.
-
-- **27 Dec 2026 (tenth session)** — Claude Code: **🧊 A DATE NOW REFUSES EVERY PAID CALL, AND THE DASHBOARD HAS ITS FIRST TWO PAGES ON REAL DATA. $0, no API call.** **DEC-100** adds a `spend_freeze:` setting refusing every Groq and Anthropic call before **11 Jan 2027**, enforced where a provider SDK client is built — all three places, with a structural test that fails if a fourth appears — while cache replays still work and **no environment variable can switch it off**. **No AgentDoctor scheduled task exists on this laptop** (checked). **DEC-101** logs Rehman's four answers: Opus side comparison **dropped**, word budget **stays at 7,500**, **no new router**, RQ3 paid runs **Groq-only on or after 11 Jan**. **The paper tells one story** in the abstract, introduction and conclusion — planted errors work, two separate sets of real errors fail, local tuning not established — with §4.6 moved to Appendix N (**7,495 → 7,329** of 7,500) and *one agent with tools, not a team* stated in all three. **Three papers read in full before citing** (ModCue, CoLFA, the 55-paper survey); none overturns a claim. **`docs/paper/REHMAN_REWRITE.md`** gives Rehman the four sections to rewrite with the facts and where to check them, and **no replacement prose**. **DEC-102:** Diagnosis and the Agent room built read-only, `app.js` **generated** from the prototype so the reuse is checkable, 22 tests, page accuracy asserted against the report at **35.9%, 66 of 184**. ⛔ **The Streamlit host is BLOCKED and reported, not worked around** — `st.html` drops `app.js` and `room.js`; the technology is not switched and Rehman picks. **Frames per second unmeasurable here** (Chrome caps an occluded window at 1 Hz, measured at 1015.7 ms a frame); per-frame work is **5.5 ms** on Diagnosis and **15.9 ms** in the room, both inside the 30 fps budget, and **resolution is measured as not the bottleneck, so the room's lights are untouched**. **M7 0% → 15%, overall 67.0% → 68.5%.** 1,271 passed, ruff clean, freeze OK, both paper checkers green, ledger unchanged at $11.8136.
