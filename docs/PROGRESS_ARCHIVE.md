@@ -162,6 +162,44 @@ day*; where it disagrees with `PROGRESS.md`, `PROGRESS.md` wins, and where eithe
   **93 `\citep` commands** and a fresh Overleaf zip. **$0 spent, not one API call; ledger unchanged
   at $11.8136 of $20.** The spending lock holds until 11 January 2027.
 
+## 3-old. Status as of 29 Dec 2026 (fifteenth session)
+
+*(Replaced in `PROGRESS.md` by the sixteenth session's status under rule 0, and moved here
+unchanged.)*
+
+- 🗂️ **TASK 1 — this file was 429 KB and is now 23 KB.** The whole of it, unchanged, is
+  [`docs/PROGRESS_ARCHIVE.md`](PROGRESS_ARCHIVE.md); **a test proves every line of the 429 KB
+  version is still in one of the two files**, reading the old file out of git rather than trusting
+  a promise. **Rule 0 above is new**: each session replaces §3 and the block it replaces is
+  appended to the archive. Two code comments that pointed at moved text now point at the archive.
+
+- 🖥️ **TASK 2 — the Upload page is built (DEC-106), and the file is read in the browser.**
+  DEC-103 serves this page as static files, so **there is no endpoint an upload could be posted
+  to**; `FileReader` is the only route that adds no second server, and the file never leaves the
+  laptop. It takes **our own export and the Who&When format**, shows steps, agents and problems
+  **before any cost**, prices the call from `pricing.yaml` through `meta.json`, and names DEC-100's
+  freeze date. **The answer is mocked and three places say so**, every figure in it is zero, and
+  **nothing is ever written**. Checked in a browser: both schemas, **eight refusals**, a file
+  carrying `<script>` (nothing ran), and the three widths — **1366×680 fills the window without
+  scrolling**. `reports/upload_page.md` has the run. **Repair stays unbuilt**, which is 05b §5's
+  own rule.
+
+- 🧪 **TASK 3 — RQ3 is NOT ready, and the binding item is not the one anyone expected.** The
+  technical failures are measured rather than guessed: on 25 Dec at temperature 0.7, **200 of
+  1,173 calls were refused — 17.05%** — the **Researcher ~52%**, the Planner ~38%, the
+  Verifier-Writer ~7%. Groq's own reference says `tool_choice` already defaults to `none` when no
+  tools are sent, **so the request is the strictest the API offers and the refusal is the sample**.
+  **PROPOSED DEC-107** (not approved) is a bounded re-ask: **+20% of agent calls**, full plan
+  **$2.7680 → $3.2823**, turns still refused **17.05% → 0.50%**. Built behind a config flag that
+  **ships off**, with 14 mocked tests. 🔴 **The largest gap was found while writing the commands
+  for 11 January: seed sampling, injection, diagnosis, the arms and the table have NO command
+  line** — they exist as tested library code and nothing is wired to the CLI, so DEC-091's seed
+  split cannot be produced at all. `reports/rq3_readiness.md` is the page.
+
+- ✅ **End of session: 1,443 passed, 15 skipped, 2 deselected, 0 failures.** `ruff` clean;
+  `agentdoctor freeze` **OK on 8 files**; both paper checkers green (**63 of 63**, main text
+  **7,498 of 7,500**). **$0 spent, not one API call; ledger unchanged at $11.8136 of $20.**
+
 ## 4-old. Next step as of 29 Dec 2026 (fourteenth session)
 
 *(Replaced in `PROGRESS.md` by the fifteenth session's block under rule 0, and moved here

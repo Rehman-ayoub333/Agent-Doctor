@@ -57,40 +57,20 @@ file are in `docs/08_spec_freeze.md` and [`PROGRESS_ARCHIVE.md`](PROGRESS_ARCHIV
 | `prompts/diagnoser_v0.md`, `prompts/fewshot_wwp_train.json` | The frozen prompt and its train-split examples. **Do not edit**: a change needs a new version, a new DEC and a new freeze |
 | `results/arm_runs.md` | One row per finished arm run. **No accuracy column, on purpose** (DEC-060) |
 
-## 3. Current status (29 Dec 2026, fifteenth session)
+## 3. Current status (30 Dec 2026, sixteenth session)
 
-- 🗂️ **TASK 1 — this file was 429 KB and is now 23 KB.** The whole of it, unchanged, is
-  [`docs/PROGRESS_ARCHIVE.md`](PROGRESS_ARCHIVE.md); **a test proves every line of the 429 KB
-  version is still in one of the two files**, reading the old file out of git rather than trusting
-  a promise. **Rule 0 above is new**: each session replaces §3 and the block it replaces is
-  appended to the archive. Two code comments that pointed at moved text now point at the archive.
-
-- 🖥️ **TASK 2 — the Upload page is built (DEC-106), and the file is read in the browser.**
-  DEC-103 serves this page as static files, so **there is no endpoint an upload could be posted
-  to**; `FileReader` is the only route that adds no second server, and the file never leaves the
-  laptop. It takes **our own export and the Who&When format**, shows steps, agents and problems
-  **before any cost**, prices the call from `pricing.yaml` through `meta.json`, and names DEC-100's
-  freeze date. **The answer is mocked and three places say so**, every figure in it is zero, and
-  **nothing is ever written**. Checked in a browser: both schemas, **eight refusals**, a file
-  carrying `<script>` (nothing ran), and the three widths — **1366×680 fills the window without
-  scrolling**. `reports/upload_page.md` has the run. **Repair stays unbuilt**, which is 05b §5's
-  own rule.
-
-- 🧪 **TASK 3 — RQ3 is NOT ready, and the binding item is not the one anyone expected.** The
-  technical failures are measured rather than guessed: on 25 Dec at temperature 0.7, **200 of
-  1,173 calls were refused — 17.05%** — the **Researcher ~52%**, the Planner ~38%, the
-  Verifier-Writer ~7%. Groq's own reference says `tool_choice` already defaults to `none` when no
-  tools are sent, **so the request is the strictest the API offers and the refusal is the sample**.
-  **PROPOSED DEC-107** (not approved) is a bounded re-ask: **+20% of agent calls**, full plan
-  **$2.7680 → $3.2823**, turns still refused **17.05% → 0.50%**. Built behind a config flag that
-  **ships off**, with 14 mocked tests. 🔴 **The largest gap was found while writing the commands
-  for 11 January: seed sampling, injection, diagnosis, the arms and the table have NO command
-  line** — they exist as tested library code and nothing is wired to the CLI, so DEC-091's seed
-  split cannot be produced at all. `reports/rq3_readiness.md` is the page.
-
-- ✅ **End of session: 1,443 passed, 15 skipped, 2 deselected, 0 failures.** `ruff` clean;
-  `agentdoctor freeze` **OK on 8 files**; both paper checkers green (**63 of 63**, main text
-  **7,498 of 7,500**). **$0 spent, not one API call; ledger unchanged at $11.8136 of $20.**
+- 🔍 **TASK 1 — four checks on the main claim (`reports/claim_checks.md`), all post-hoc under
+  DEC-108, which was committed first.** **(a) The difference between the sets IS measurable, and
+  the paper never says so:** Δ vs a matched control is **+13.3 [+8.3, +18.0]** planted, **−0.9
+  [−3.2, +1.3]** and **+0.3 [−1.4, +2.0]** real, and the contrasts are **+14.2 [+8.6, +19.5]** and
+  **+13.0 [+7.6, +18.0]**, both clear of zero. **(b) No verdict moves under any price regime** —
+  Groq *does* publish a batch rate for `gpt-oss-20b`, so all three scenarios are real — but the
+  headline does: **38.1% → 31.5%** and **103.1% → 96.4%**, which crosses 100%, so *"more expensive
+  than the model it exists to avoid"* holds **only** under the mixed regime. **Ten sentences are
+  listed with line numbers; nothing was edited.** **(c) A kinder metric rescues nothing** (±1 and
+  agent: +6.9 and +6.2 on planted, every real interval containing zero) — and **§4 promises both
+  metrics and no results section reports either**. **(d) At most +1.3 and +2.0 points** of routing
+  gain remain possible on the two real sets.
 
 ## 5. Milestones (re-dated 11 Dec, DEC-045)
 | Milestone | Dates | Status |
