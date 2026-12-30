@@ -71,6 +71,40 @@ file are in `docs/08_spec_freeze.md` and [`PROGRESS_ARCHIVE.md`](PROGRESS_ARCHIV
   agent: +6.9 and +6.2 on planted, every real interval containing zero) — and **§4 promises both
   metrics and no results section reports either**. **(d) At most +1.3 and +2.0 points** of routing
   gain remain possible on the two real sets.
+- 🔍 **TASK 2 — the same system on both sides (`reports/same_system.md`).** Who&When's
+  **Hand-Crafted *is* Magentic-One** (confirmed in arXiv:2505.00212 §3.1, not from memory), so the
+  framework can be held fixed: **47 planted** Magentic-One runs (18 GAIA + 29 SimpleQA, all three
+  counts verified from the database) against **58 real** ones (30 GAIA + 28 AssistantBench,
+  recovered from the raw question ids). The gap survives: Δ vs matched random is **+8.9 [+1.5,
+  +15.6]** planted and **−0.1 [−0.7, +0.4]** real; on **GAIA alone**, the one benchmark both sides
+  share, **+8.6 [−5.6, +22.2]** against **−0.3 [−1.3, +0.0]**. The scorer is where it breaks:
+  **recall@3 89.4% → 18.2%**, and five of the nine escalation signals read that scorer. **Ruled
+  out:** that the gap is entirely a framework effect. **Not ruled out:** length (real runs are
+  longer), task mix, and that the real side is the corpus's hardest slice — cheap accuracy there is
+  **8.6%**.
+- 🔍 **TASK 3 — how early a bad router could have been caught (`reports/early_check.md`), 10,000
+  random orders of each set.** **Without labels** DEC-093 §(h)'s rule is immediate: the one-sided
+  95% lower bound on the escalation rate passes the **37.0% half-cost limit in 100% of orders at a
+  median n = 5**, the earliest prefix it may fire at, while firing on the planted set in **0.8%**.
+  The **87.0% break-even** limit fires on 33.4% of Test A orders (median n = 58) and 66.9% of
+  third-set orders (median n = 108). **With labels, almost nothing happens in time:** the strict
+  rule (95% interval entirely below zero) fires at most **0.7%** on a real set at any prefix up to
+  150. Δ is exactly `Cov(escalation, gain)`, so the interval is closed-form; **checked against the
+  10,000-draw bootstrap first, worst gap 0.21 points**, and the script stops if they disagree by
+  more than a point.
+- 🧪 **TASK 4 — a second labelling page, for real mistakes.**
+  `scripts/build_labelling_page_real.py` builds
+  `data/exports/AgentDoctor_Labelling_Page_Real.html` (1.3 MB, git-ignored like the first) from
+  **30 Test A runs the cheap full-log arm got wrong** — 15 Hand-Crafted, 15 Algorithm-Generated,
+  drawn with seed 20261230 and **committed to `data/splits/error_analysis_real_runs.txt` before
+  anybody labels anything**. Same seven reasons, same rules, full step text; **new storage key and
+  new file names** (`error_analysis_real_<name>.csv`) so the two sets cannot mix; step-jump buttons
+  because these runs are **6–130 steps, median 12**, where a planted one is 6. Where Who&When
+  records no failure type (null on all 30) the red box carries **the dataset's own sentence** on
+  what went wrong. `compare_error_analysis.py` gained `--set real` and `--cross`, and **`--cross`
+  refuses until both sets are complete**. Checked in Chrome: pick, browser-save, file-save name,
+  the other-person guard, load, and the jump buttons — **then the test label was wiped; nothing is
+  filled in**.
 
 ## 5. Milestones (re-dated 11 Dec, DEC-045)
 | Milestone | Dates | Status |

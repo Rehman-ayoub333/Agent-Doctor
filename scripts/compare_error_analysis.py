@@ -5,6 +5,15 @@ the same **31 runs**, to be read and categorised by **two people independently**
 how far they agree, and lists every row where they do not — which is the list the two of them then
 sit down with.
 
+**There are now two sets, and `--set` chooses between them.** `planted` is the original 31, where
+the mistake was inserted on purpose. `real` is the 30 Test A runs in
+`data/splits/error_analysis_real_runs.txt`, where the cheap model got a **real** failure wrong;
+its sheets are `error_analysis_real_rehman.csv` and `error_analysis_real_umair.csv`, written by
+the page `scripts/build_labelling_page_real.py` builds. The two sets use the same seven reasons on
+purpose, so that the reasons can be compared across them — and `--cross` does that comparison, but
+**only once both sets are complete**, because a share computed over whichever rows happen to be
+filled first is a measure of labelling order, not of the runs.
+
 **It was 34 until 29 December 2026 (DEC-105).** Three runs were removed because **the cheap model's
 answer is accepted by the dataset's own rule**: `humaneval_macnet_0001`, `humaneval_macnet_0015` and
 `bigcodebench_macnet_0145` all name the **rewriter** step, which that benchmark's
@@ -36,6 +45,8 @@ after that chance is taken out. Both figures are reported, because they answer d
 questions — "how often did they write the same thing" and "how much of that was more than luck".
 
     uv run python scripts/compare_error_analysis.py
+    uv run python scripts/compare_error_analysis.py --set real
+    uv run python scripts/compare_error_analysis.py --cross --out reports/reasons_cross.md
     uv run python scripts/compare_error_analysis.py --a sheet1.csv --b sheet2.csv --out report.md
 """
 
@@ -125,6 +136,65 @@ NOTE = "note"
 
 class NotEnoughRows(RuntimeError):
     """Raised instead of reporting an agreement figure nobody should quote."""
+
+
+#: The roster of the real set. Committed, and written before anybody labelled anything, so it is
+#: the authority the sheets are checked against — exactly as `EXPECTED_RUN_IDS` is for the planted
+#: set. It is a file rather than a literal only because 30 Who&When ids are unreadable in source.
+REAL_ROSTER = REPO / "data" / "splits" / "error_analysis_real_runs.txt"
+REAL_A = REPO / "data" / "exports" / "error_analysis_real_rehman.csv"
+REAL_B = REPO / "data" / "exports" / "error_analysis_real_umair.csv"
+REAL_ROWS = 30
+
+
+@dataclass(frozen=True)
+class SheetSet:
+    """One pair of sheets, its roster and how many rows must be filled before anything is said."""
+
+    name: str
+    what: str
+    path_a: Path
+    path_b: Path
+    min_rows: int
+    run_ids: tuple[str, ...]
+
+
+def real_run_ids() -> tuple[str, ...]:
+    if not REAL_ROSTER.exists():
+        raise NotEnoughRows(
+            f"no roster at {REAL_ROSTER.name}. Run scripts/build_labelling_page_real.py, and "
+            "commit the roster before anybody labels anything."
+        )
+    ids = tuple(
+        line.strip()
+        for line in REAL_ROSTER.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    )
+    if len(ids) != REAL_ROWS:
+        raise NotEnoughRows(f"{REAL_ROSTER.name} lists {len(ids)} runs, expected {REAL_ROWS}")
+    return ids
+
+
+def sheet_set(name: str) -> SheetSet:
+    if name == "planted":
+        return SheetSet(
+            "planted",
+            "31 runs with a mistake inserted on purpose",
+            DEFAULT_A,
+            DEFAULT_B,
+            MIN_ROWS,
+            EXPECTED_RUN_IDS,
+        )
+    if name == "real":
+        return SheetSet(
+            "real",
+            f"{REAL_ROWS} Test A runs where the cheap model got a real failure wrong",
+            REAL_A,
+            REAL_B,
+            REAL_ROWS,
+            real_run_ids(),
+        )
+    raise NotEnoughRows(f"unknown set {name!r}")
 
 
 @dataclass
@@ -333,26 +403,120 @@ def render(result: Comparison, path_a: Path, path_b: Path) -> str:
     return "\n".join(lines) + "\n"
 
 
+def render_cross(results: dict[str, Comparison], sets: dict[str, SheetSet]) -> str:
+    """Planted reasons beside real ones. Descriptive only, and it says so.
+
+    Each run contributes **two** readings, one per reader, so the shares below are over 2n
+    readings and the two readings of a run are not independent of each other. No test is run on
+    the difference and none should be: with seven categories over about 60 readings a side, the
+    cells are too small for one to mean anything, and the categories were written after reading
+    the planted set's explanations (DEC-105), which is exactly the circumstance in which a
+    difference in shares is the easiest thing in the world to find.
+    """
+    pooled = {
+        name: result.counts_a + result.counts_b for name, result in results.items()
+    }
+    totals = {name: sum(counts.values()) for name, counts in pooled.items()}
+    lines = [
+        "# The seven reasons: planted runs beside real ones",
+        "",
+        "$0, no model. **Post-hoc and exploratory** — see the caveat at the foot.",
+        "",
+    ]
+    for name, spec in sets.items():
+        lines.append(
+            f"- **{name}**: {spec.what}; {results[name].n_both} rows read by both,"
+            f" kappa {results[name].kappa:.3f}"
+        )
+    lines += [
+        "",
+        f"| reason | planted ({totals['planted']} readings) |"
+        f" real ({totals['real']} readings) | difference |",
+        "|---|---:|---:|---:|",
+    ]
+    for reason in REASONS:
+        shares = {
+            name: 100.0 * pooled[name][reason] / totals[name] if totals[name] else 0.0
+            for name in sets
+        }
+        lines.append(
+            f"| {reason} | {pooled['planted'][reason]} ({shares['planted']:.1f}%) |"
+            f" {pooled['real'][reason]} ({shares['real']:.1f}%) |"
+            f" {shares['real'] - shares['planted']:+.1f} pts |"
+        )
+    lines += [
+        "",
+        "**How to read it, and how not to.** Each run is counted twice, once per reader, and the "
+        "two readings of a run are not independent. No significance test is run on the difference "
+        "column and none should be quoted: with seven categories over roughly sixty readings a "
+        "side the cells are small, and the seven reasons were themselves written after reading "
+        "the planted set's explanations (DEC-105). The table says what the two sets' readings "
+        "looked like. It does not say that the difference would hold on another sample.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--a", type=Path, default=DEFAULT_A)
-    parser.add_argument("--b", type=Path, default=DEFAULT_B)
+    parser.add_argument(
+        "--set",
+        dest="which",
+        choices=("planted", "real"),
+        default="planted",
+        help="which pair of sheets to check (default planted)",
+    )
+    parser.add_argument(
+        "--cross",
+        action="store_true",
+        help="compare the reasons of the planted set against the real one; refuses unless BOTH "
+        "sets are complete",
+    )
+    parser.add_argument("--a", type=Path, default=None)
+    parser.add_argument("--b", type=Path, default=None)
     parser.add_argument("--out", type=Path, default=None, help="write the report here as well")
     parser.add_argument(
         "--min-rows",
         type=int,
-        default=MIN_ROWS,
-        help=f"refuse below this many rows filled in both (default {MIN_ROWS})",
+        default=None,
+        help="refuse below this many rows filled in both (default: the set's own row count)",
     )
     args = parser.parse_args(argv)
 
     try:
-        result = compare(args.a, args.b, min_rows=args.min_rows)
+        if args.cross:
+            if args.a or args.b:
+                raise NotEnoughRows("--cross reads both sets' own sheets; drop --a and --b")
+            sets = {name: sheet_set(name) for name in ("planted", "real")}
+            results = {}
+            for name, spec in sets.items():
+                try:
+                    results[name] = compare(
+                        spec.path_a,
+                        spec.path_b,
+                        min_rows=args.min_rows if args.min_rows is not None else spec.min_rows,
+                        expected_ids=spec.run_ids,
+                    )
+                except NotEnoughRows as refusal:
+                    raise NotEnoughRows(
+                        f"the {name} set is not ready, so the two sets cannot be compared "
+                        f"yet: {refusal}"
+                    ) from refusal
+            report = render_cross(results, sets)
+        else:
+            spec = sheet_set(args.which)
+            path_a = args.a or spec.path_a
+            path_b = args.b or spec.path_b
+            result = compare(
+                path_a,
+                path_b,
+                min_rows=args.min_rows if args.min_rows is not None else spec.min_rows,
+                expected_ids=spec.run_ids if not (args.a or args.b) else EXPECTED_RUN_IDS,
+            )
+            report = render(result, path_a, path_b)
     except NotEnoughRows as refusal:
         print(f"REFUSED: {refusal}", file=sys.stderr)
         return 2
 
-    report = render(result, args.a, args.b)
     print(report)
     if args.out:
         args.out.write_text(report, encoding="utf-8", newline="\n")

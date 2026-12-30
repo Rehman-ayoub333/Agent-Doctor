@@ -363,3 +363,112 @@ def test_the_script_cannot_write_a_sheet_at_all() -> None:
     source = (REPO / "scripts" / "compare_error_analysis.py").read_text(encoding="utf-8")
     for forbidden in ("writerow", "DictWriter", "csv.writer"):
         assert forbidden not in source, f"the script can write a CSV ({forbidden})"
+
+
+# --------------------------------------------------------- the real-error set
+
+
+def real_ids() -> tuple[str, ...]:
+    path = REPO / "data" / "splits" / "error_analysis_real_runs.txt"
+    return tuple(
+        line.strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    )
+
+
+def test_the_real_roster_is_thirty_committed_test_a_runs() -> None:
+    """The roster is committed BEFORE anybody labels, so it is a fact the sheets are held to.
+
+    Reading it is not reading a label: it lists which runs are to be read, not what anyone said
+    about them.
+    """
+    picked = real_ids()
+    assert len(picked) == 30
+    assert len(set(picked)) == 30, "a run is in the roster twice"
+    assert sum(1 for r in picked if r.startswith("ww_hc_")) == 15
+    assert sum(1 for r in picked if r.startswith("ww_ag_")) == 15
+    testa = set((REPO / "data" / "splits" / "testA.txt").read_text(encoding="utf-8").split())
+    assert set(picked) <= testa, "a roster run is not in Test A"
+
+
+def test_the_real_set_uses_its_own_file_names_and_its_own_row_count() -> None:
+    mod = module()
+    planted, real = mod.sheet_set("planted"), mod.sheet_set("real")
+    assert real.min_rows == 30
+    assert real.run_ids == real_ids()
+    assert "real" in real.path_a.name and "real" in real.path_b.name
+    assert {real.path_a, real.path_b}.isdisjoint({planted.path_a, planted.path_b}), (
+        "the real sheets must not be the planted ones under another name"
+    )
+
+
+def test_an_unknown_set_is_refused() -> None:
+    mod = module()
+    with pytest.raises(mod.NotEnoughRows):
+        mod.sheet_set("whatever")
+
+
+def fake_sets(mod, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, n: int = 4) -> None:
+    """Point both sets at invented sheets, so --cross can be exercised without real labels."""
+    roster = tmp_path / "roster.txt"
+    roster.write_text(
+        "# invented\n" + "".join(f"made_up_{i:03d}\n" for i in range(n)), encoding="utf-8"
+    )
+    monkeypatch.setattr(mod, "REAL_ROSTER", roster)
+    monkeypatch.setattr(mod, "REAL_ROWS", n)
+    monkeypatch.setattr(mod, "MIN_ROWS", n)
+    monkeypatch.setattr(mod, "EXPECTED_RUN_IDS", ids(n))
+    monkeypatch.setattr(mod, "DEFAULT_A", tmp_path / "planted_a.csv")
+    monkeypatch.setattr(mod, "DEFAULT_B", tmp_path / "planted_b.csv")
+    monkeypatch.setattr(mod, "REAL_A", tmp_path / "real_a.csv")
+    monkeypatch.setattr(mod, "REAL_B", tmp_path / "real_b.csv")
+
+
+def test_cross_refuses_while_either_set_is_unfinished(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    mod = module()
+    fake_sets(mod, tmp_path, monkeypatch)
+    full = ["cut_off"] * 4
+    sheet(tmp_path / "planted_a.csv", full, n=4)
+    sheet(tmp_path / "planted_b.csv", full, n=4)
+    sheet(tmp_path / "real_a.csv", ["cut_off"] * 3, n=4)  # one row still blank
+    sheet(tmp_path / "real_b.csv", full, n=4)
+
+    assert mod.main(["--cross"]) == 2
+    message = capsys.readouterr().err
+    assert "the real set is not ready" in message
+    assert "cannot be compared yet" in message
+
+
+def test_cross_compares_both_readers_of_both_sets_once_they_are_done(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mod = module()
+    fake_sets(mod, tmp_path, monkeypatch)
+    sheet(tmp_path / "planted_a.csv", ["cut_off"] * 4, n=4)
+    sheet(tmp_path / "planted_b.csv", ["cut_off"] * 4, n=4)
+    sheet(tmp_path / "real_a.csv", ["later_symptom"] * 4, n=4)
+    sheet(tmp_path / "real_b.csv", ["later_symptom"] * 2 + ["cut_off"] * 2, n=4)
+
+    out = tmp_path / "cross.md"
+    assert mod.main(["--cross", "--out", str(out)]) == 0
+    report = out.read_text(encoding="utf-8")
+    # Eight readings a side: four runs, two readers.
+    assert "planted (8 readings)" in report
+    assert "real (8 readings)" in report
+    # cut_off: 8 of 8 planted, 2 of 8 real -> 25.0% against 100.0%, down 75 points.
+    assert "| cut_off | 8 (100.0%) | 2 (25.0%) | -75.0 pts |" in report
+    assert "| later_symptom | 0 (0.0%) | 6 (75.0%) | +75.0 pts |" in report
+    assert "No significance test is run" in report
+
+
+def test_cross_will_not_take_a_hand_picked_pair_of_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """--cross is about the two real sets. Letting --a point anywhere makes the label a lie."""
+    mod = module()
+    fake_sets(mod, tmp_path, monkeypatch)
+    assert mod.main(["--cross", "--a", str(tmp_path / "planted_a.csv")]) == 2
+    assert "drop --a and --b" in capsys.readouterr().err
