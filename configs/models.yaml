@@ -113,6 +113,11 @@ spend_freeze:
   providers:
     - groq
     - anthropic
+    # Added 30 Dec 2026 with PROPOSED DEC-109's provider code. This list OVERRIDES the default in
+    # `spend_freeze.py`, so a provider missing here is a provider the freeze does not cover.
+    # Adding one can only ever refuse more calls, never allow one, so it needs no amendment to
+    # DEC-100 - the freeze it describes is unchanged and only its reach is complete again.
+    - openai
   decision: DEC-100
   reason: >-
     Rehman has no API budget until 11 January 2027, and RQ3's paid runs are Groq-only from that
@@ -264,3 +269,48 @@ researchdesk:
     codes:
       - tool_use_failed
       - output_parse_failed
+
+# --- PROPOSED DEC-109, 30 Dec 2026: a SECOND strong model, from a different vendor ---------
+#
+# NOT APPROVED AND OFF BY DEFAULT, like PROPOSED DEC-107 above. Nothing reads `strong_b` while
+# `enabled` is false: `agentdoctor arms run --arm A8` refuses before it prices anything, and the
+# spend freeze above refuses again at the point an OpenAI client would be constructed.
+#
+# THE QUESTION IT ASKS. The paper's negative half is that escalation does not help on real errors.
+# That reading assumes the strong model is not the problem. Swapping only the strong side of arm
+# A4 - same frozen prompt, same filtered view, same frozen escalation choices - on Test A and
+# Test B is the cheapest way to find out whether it is.
+#
+# WHY NOT ANOTHER CLAUDE: DEC-101 (a). Rehman dropped the Opus side comparison, and a second
+# Claude answers "a bigger model from the same vendor", which is not the question.
+#
+# WHY `gpt-6.1-terra` AND NOT THE LIKE-FOR-LIKE `gpt-6.2-sol`: cost, and it is reported rather
+# than hidden. Sol lists at exactly `claude-sonnet-5-5`'s price, so it is the clean comparison,
+# but at the worst case bounded by `max_output_tokens` it is $4.12 for both sets, over the $2.50
+# limit; terra is $2.06. The caveat that terra's own page calls it "a fast, efficient model" and
+# not a flagship is in `reports/second_strong_model.md` and would be in the result.
+#
+# `reasoning_effort: none` is the point of choosing terra: it is the only candidate that can turn
+# hidden reasoning OFF, which both bounds the bill and keeps the determinism the frozen setup was
+# built around. Sol's API rejects `none`.
+second_strong:
+  enabled: false
+  # The arm this would run. Not in FROZEN_ARMS, never in a pre-specified table, exactly like A5.
+  arm: A8
+  decision: DEC-109
+  limit_usd: 2.50
+
+roles_proposed:
+  # Read by nothing while `second_strong.enabled` is false. Kept OUT of `roles:` on purpose, so a
+  # mistaken `model_for_role("strong_b")` raises instead of quietly reaching a vendor we have
+  # never called.
+  strong_b:
+    provider: openai
+    model: gpt-6.1-terra
+    batch: true
+    params:
+      max_output_tokens: 1600
+      # The frozen strong role's cap, unchanged: the swapped arm may write exactly as much as the
+      # arm it replaces, so the cap cannot be tuned to make the budget fit.
+      reasoning_effort: none
+      temperature: 0

@@ -53,7 +53,48 @@ ARMS = {
     # A7 is the side comparison. Calibration set only, never in a router, never in the main
     # result; `analysis --dry` and the policy freeze do not read it, exactly as for A5.
     "A7": ("side_opus", "filtered"),
+    # PROPOSED DEC-109, 30 Dec 2026, NOT APPROVED. The second strong model, from a different
+    # vendor, on the SAME filtered view and the SAME frozen prompt as A4 - so a difference between
+    # A8 and A4 is the model and nothing else. `require_second_strong` refuses it while
+    # `second_strong.enabled` is false, which is how it ships.
+    "A8": ("strong_b", "filtered"),
 }
+
+#: Arms that exist only inside an unapproved proposal. They are in `ARMS` so that the dry run, the
+#: cost projection and the tests are real code rather than a sketch, and gated so that nothing can
+#: run one by typing its name.
+PROPOSED_ARMS: dict[str, str] = {"A8": "second_strong"}
+
+
+class ProposalNotApproved(RuntimeError):
+    """An arm from an unapproved proposal was asked to run."""
+
+
+def _proposal(flag: str) -> dict:
+    from agentdoctor.llm.pricing import load_models
+
+    return dict(load_models().get(flag) or {})
+
+
+def require_second_strong(arm: str) -> None:
+    """Refuse a proposed arm unless its flag has been turned on in `configs/models.yaml`.
+
+    Checked in `dry_run_arm`, which every path to a real run goes through first, so the refusal
+    lands **before** anything is priced, cached, looked up or sent. Turning the flag on is a commit
+    with a name and a date on it — there is no environment variable and no command-line override,
+    deliberately, exactly as for DEC-100's spend freeze.
+    """
+    flag = PROPOSED_ARMS.get(arm)
+    if flag is None:
+        return
+    settings = _proposal(flag)
+    if not settings.get("enabled", False):
+        decision = settings.get("decision", "an unapproved proposal")
+        raise ProposalNotApproved(
+            f"arm {arm} belongs to {decision}, which is NOT APPROVED: `{flag}.enabled` is false in "
+            "configs/models.yaml. Nothing was priced and nothing was called. See "
+            "reports/second_strong_model.md for what it would cost and what it would report."
+        )
 
 #: The four arms the pre-specified analysis reports. A5 is deliberately excluded: `analysis --dry`,
 #: the policy freeze and every M4 table read these, and a follow-up arm must not change what a
@@ -196,6 +237,29 @@ def uses_batch(role: str) -> bool:
     return bool(_role_config(role).get("batch", False))
 
 
+class BatchTransportMissing(RuntimeError):
+    """A role asks for batch on a provider whose batch transport is not built."""
+
+
+def require_batch_transport(role: str) -> None:
+    """Refuse `batch: true` on any provider but Anthropic.
+
+    `strong_batch.py` speaks the Anthropic Batch API and nothing else. PROPOSED DEC-109 is costed
+    at **batch** prices — at standard prices it is $4.12 for both sets, over its own $2.50 limit —
+    so falling through to the sequential path would quietly spend about twice what the proposal
+    asked for. That is the difference between "not built yet" and a budget overrun nobody chose.
+    """
+    provider = model_for_role(role)[1]
+    if provider != "anthropic":
+        raise BatchTransportMissing(
+            f"role {role!r} is marked `batch: true` on provider {provider!r}, and the batch "
+            "transport here speaks the Anthropic Batch API only. The projection in "
+            "reports/second_strong_model.md assumes batch prices, so running this arm on the "
+            "standard transport would cost about twice what was approved. Build the transport "
+            "first, or re-price the proposal at standard rates — where it no longer fits."
+        )
+
+
 def dry_run_arm(
     conn: sqlite3.Connection,
     *,
@@ -208,6 +272,7 @@ def dry_run_arm(
     """Project an arm's cost without calling anything."""
     if arm not in ARMS:
         raise ValueError(f"unknown arm {arm!r}; known: {sorted(ARMS)}")
+    require_second_strong(arm)
     role, view = ARMS[arm]
 
     model, provider, params = model_for_role(role)
@@ -336,6 +401,7 @@ def run_arm(
     )
 
     if uses_batch(role):
+        require_batch_transport(role)
         # DEC-064: the strong arm goes through the Message Batches API. One batch per seed, with
         # the standard API picking up whatever the batch failed, expired or garbled.
         _run_batched_arm(

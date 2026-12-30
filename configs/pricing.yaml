@@ -151,3 +151,44 @@ models:
         source: https://aistudio.google.com/docs/pricing
         checked: 2026-12-11
         note: reference only; price after the promotion ends
+
+  # --- PROPOSED DEC-109, 30 Dec 2026: a second strong model from a different vendor -----------
+  # NOT APPROVED. Recorded here so the projection in `reports/second_strong_model.md` is costed by
+  # the same code that costs every other call, rather than by arithmetic in a script. Nothing
+  # reaches these entries while `second_strong.enabled` is false in `configs/models.yaml`.
+  #
+  # Both were read on the vendor's own model page on 30 Dec 2026. `effective_from` is that date:
+  # no call exists before it, so the date cannot change a stored number.
+  gpt-6.1-terra:
+    provider: openai
+    prices:
+      - effective_from: 2026-12-30
+        input: 1.00
+        output: 5.00
+        input_batch: 0.50
+        output_batch: 2.50
+        source: https://developers.openai.com/api/docs/models/gpt-6.1-terra
+        checked: 2026-12-30
+        note: >-
+          DEC-109's recommended candidate. The page states "$1" input and "$5" output per 1M
+          tokens and "Batch costs 50% of Standard rates". Hidden reasoning is billed as output
+          tokens (the API reasoning guide: they "are not visible via the API" and are "billed as
+          output tokens"), but this model's `reasoning.effort` accepts `none`, which is why
+          DEC-109 picks it: the hidden channel can be switched off and the output side is the
+          answer schema alone.
+  gpt-6.2-sol:
+    provider: openai
+    prices:
+      - effective_from: 2026-12-30
+        input: 2.00
+        output: 10.00
+        input_batch: 1.00
+        output_batch: 5.00
+        source: https://developers.openai.com/api/docs/models/gpt-6.2-sol
+        checked: 2026-12-30
+        note: >-
+          DEC-109's like-for-like candidate - exactly `claude-sonnet-5-5`'s list price - and the
+          one that does NOT fit the $2.50 limit for both sets ($4.12 at the worst case bounded by
+          `max_output_tokens`). Recorded anyway, because the report compares it and a price quoted
+          in a report should be costable by the same code. Its API **rejects** reasoning effort
+          `none`, so its hidden reasoning cannot be switched off.

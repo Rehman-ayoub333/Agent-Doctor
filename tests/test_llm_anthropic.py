@@ -196,8 +196,13 @@ def test_gemini_models_are_forbidden_now() -> None:
 
 def test_provider_for_builds_the_anthropic_provider() -> None:
     assert isinstance(provider_for("anthropic"), AnthropicProvider)
+    # This used `"openai"` as the stand-in unknown provider until 30 Dec 2026, when PROPOSED
+    # DEC-109 made it a real one. The thing being pinned here is unchanged — an unknown provider
+    # name raises rather than being guessed at — so the stand-in moves and nothing else does.
+    # That `openai` stays unreachable while the proposal is unapproved is pinned in
+    # `tests/test_second_strong.py`.
     with pytest.raises(ValueError, match="DEC-064"):
-        provider_for("openai")
+        provider_for("acme-labs")
 
 
 # --------------------------------------------------------------------------- pricing

@@ -654,7 +654,10 @@ def build_parser() -> argparse.ArgumentParser:
     # Listed explicitly rather than from `ARMS`, so adding an arm to that dict does not silently
     # make it runnable from the command line without a decision saying it may be.
     p.add_argument(
-        "--arm", required=True, choices=["A1", "A2", "A3", "A4", "A5", "A6", "A7"]
+        # A8 is PROPOSED DEC-109's second strong model. Offered here so that `--help` lists it and
+        # `--arm A8` fails with the reason rather than "invalid choice"; `require_second_strong`
+        # refuses it before anything is priced while the proposal is unapproved.
+        "--arm", required=True, choices=["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8"]
     )
     p.add_argument(
         "--resume-batch",

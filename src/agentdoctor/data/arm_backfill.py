@@ -81,8 +81,20 @@ class BackfillReport:
 
 
 def arm_models() -> dict[str, str]:
-    """arm -> the model its role currently maps to."""
-    return {arm: model_for_role(role)[0] for arm, (role, _view) in ARMS.items()}
+    """arm -> the model its role currently maps to.
+
+    Arms from an unapproved proposal are **skipped**, not guessed at: their role does not resolve
+    while the proposal's flag is off (PROPOSED DEC-109's `strong_b`), and there are no stored calls
+    to attribute to them either, so leaving them out is the whole truth. They appear here the day
+    the flag is turned on.
+    """
+    models: dict[str, str] = {}
+    for arm, (role, _view) in ARMS.items():
+        try:
+            models[arm] = model_for_role(role)[0]
+        except KeyError:
+            continue
+    return models
 
 
 def experiment_arms(conn: sqlite3.Connection) -> dict[tuple[str, str], set[str]]:

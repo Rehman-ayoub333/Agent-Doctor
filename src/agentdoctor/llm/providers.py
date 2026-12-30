@@ -532,15 +532,111 @@ class AnthropicProvider:
         )
 
 
+# --------------------------------------------------------------------------- OpenAI
+
+
+@dataclass
+class OpenAIProvider:
+    """PROPOSED DEC-109's second strong model. Unreachable while the proposal is unapproved.
+
+    `second_strong.enabled` in `configs/models.yaml` is **false**, and `strong_b` lives under
+    `roles_proposed:` rather than `roles:`, so nothing in the project resolves a role onto this
+    provider. It is written now so that Rehman can read it and the tests before deciding, which is
+    the order DEC-098, DEC-099 and PROPOSED DEC-107 used.
+
+    **Reasoning is hidden on every current OpenAI model and billed as output tokens** — the API
+    guide states that reasoning tokens "are not visible via the API" and "are billed as output
+    tokens" (read 30 Dec 2026). `usage.output_tokens_details.reasoning_tokens` itemises them, so
+    they are recorded in `thinking_tokens` for the ledger **and left inside `output_tokens`**,
+    which is where the bill puts them. Double-counting them would overstate every cost row.
+
+    DEC-109 chooses `gpt-6.1-terra` precisely because its `reasoning.effort` accepts `none`; the
+    role sets it, so the hidden channel is off and the output side is the schema's answer alone.
+    """
+
+    name: str = "openai"
+    _client: Any = None
+
+    def client(self) -> Any:
+        # DEC-100, enforced exactly as it is for Groq: before the key, before the SDK import, so a
+        # frozen session cannot construct a client at all.
+        spend_freeze.enforce("openai")
+        if self._client is None:
+            key = os.environ.get("OPENAI_API_KEY")
+            if not key:
+                raise MissingApiKey("OPENAI_API_KEY is not set; put it in .env (never in git)")
+            from openai import OpenAI
+
+            self._client = OpenAI(api_key=key)
+        return self._client
+
+    def complete(
+        self,
+        *,
+        model: str,
+        messages: list[dict[str, Any]],
+        schema: dict[str, Any] | None,
+        params: dict[str, Any],
+        seed: int | None,
+    ) -> ProviderResponse:
+        request: dict[str, Any] = {
+            "model": model,
+            "messages": messages,
+            "max_completion_tokens": params.get("max_output_tokens", 800),
+        }
+        # `temperature` is recorded in the role but not sent: the reasoning models reject a
+        # non-default sampling parameter, the same way `claude-sonnet-5-5` does (DEC-064).
+        if seed is not None:
+            request["seed"] = seed
+        effort = params.get("reasoning_effort")
+        if effort:
+            request["reasoning_effort"] = str(effort)
+        if schema is not None:
+            request["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": SCHEMA_NAME,
+                    "schema": schema,
+                    "strict": bool(params.get("strict_json_schema", True)),
+                },
+            }
+
+        try:
+            response = self.client().chat.completions.create(**request)
+        except Exception as exc:
+            raise classify_error(exc) from exc
+
+        usage = getattr(response, "usage", None)
+        details = getattr(usage, "completion_tokens_details", None)
+        return ProviderResponse(
+            text=response.choices[0].message.content or "",
+            input_tokens=int(getattr(usage, "prompt_tokens", 0) or 0),
+            output_tokens=int(getattr(usage, "completion_tokens", 0) or 0),
+            # Reported for the record, NOT added to the output side: the vendor already counts
+            # them there, and the ledger must match the bill.
+            thinking_tokens=int(getattr(details, "reasoning_tokens", 0) or 0),
+            raw={
+                "id": getattr(response, "id", None),
+                "model": getattr(response, "model", None),
+                "transport": "standard",
+            },
+        )
+
+
 def provider_for(name: str) -> Provider:
     if name == "groq":
         return GroqProvider()
     if name == "anthropic":
         return AnthropicProvider()
+    if name == "openai":
+        # PROPOSED DEC-109, not approved. Reachable only if `second_strong.enabled` is turned on
+        # AND the spend freeze has lifted; both refuse independently.
+        return OpenAIProvider()
     if name == "gemini":
         # Retired by DEC-064 and `forbidden` in configs/models.yaml, so nothing reaches this
         # branch any more. Kept so the M1 pilot's stored rows stay re-readable.
         return GeminiProvider()
     raise ValueError(
-        f"unknown provider {name!r}; configs/models.yaml uses groq or anthropic (DEC-064)"
+        f"unknown provider {name!r}; configs/models.yaml uses groq or anthropic (DEC-064), "
+        "with openai reserved for PROPOSED DEC-109"
     )

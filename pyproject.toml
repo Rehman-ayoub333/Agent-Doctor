@@ -64,6 +64,17 @@ dashboard = [
     "streamlit==1.69.0",
 ]
 
+# PROPOSED DEC-109's second strong model. OPTIONAL and NOT INSTALLED by `uv sync`, because the
+# proposal is not approved: `second_strong.enabled` is false, `OpenAIProvider.client` imports the
+# SDK lazily, and every test of that provider injects a fake client, so the whole thing is
+# exercised without this line being installed. Install it only if the proposal is approved:
+# `uv sync --group second-strong`.
+#
+# Pinned exactly, like every other dependency here. 3.76.1 is the version on PyPI on 30 Dec 2026.
+second-strong = [
+    "openai==3.76.1",
+]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

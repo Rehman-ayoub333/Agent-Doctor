@@ -218,10 +218,32 @@ def load_models(path: Path | None = None) -> dict[str, Any]:
     return load_yaml(MODELS_PATH if path is None else path)
 
 
+#: Proposed role -> the config flag that has to be `enabled: true` before it exists at all.
+PROPOSED_ROLE_FLAGS: dict[str, str] = {"strong_b": "second_strong"}
+
+
+def _enabled_proposed_roles(config: dict[str, Any]) -> dict[str, Any]:
+    """The `roles_proposed:` entries whose proposal has actually been approved and switched on."""
+    proposed = config.get("roles_proposed") or {}
+    return {
+        name: entry
+        for name, entry in proposed.items()
+        if bool((config.get(PROPOSED_ROLE_FLAGS.get(name, "")) or {}).get("enabled", False))
+    }
+
+
 def model_for_role(role: str, *, path: Path | None = None) -> tuple[str, str, dict[str, Any]]:
-    """(model id, provider, params) for a role such as `cheap` or `strong`."""
+    """(model id, provider, params) for a role such as `cheap` or `strong`.
+
+    `roles_proposed:` is consulted **only** when the proposal that owns the role has been turned
+    on. PROPOSED DEC-109's `strong_b` lives there rather than in `roles:` so that a typo, a stale
+    script or a half-finished branch raises `KeyError` instead of resolving onto a vendor the
+    project has never called and has not been approved to call.
+    """
     config = load_models(path)
-    roles = config.get("roles") or {}
+    roles = dict(config.get("roles") or {})
+    if role not in roles:
+        roles.update(_enabled_proposed_roles(config))
     if role not in roles:
         raise KeyError(f"unknown role {role!r}; configs/models.yaml defines {sorted(roles)}")
     entry = roles[role]

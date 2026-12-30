@@ -25,6 +25,9 @@ ARCHIVE = REPO / "docs" / "PROGRESS_ARCHIVE.md"
 #: 25 KB, as the rule at the top of PROGRESS.md states it.
 LIMIT_BYTES = 25 * 1024
 
+#: How many session-log lines stay in PROGRESS.md. Four since 30 Dec 2026; see the note below.
+SESSION_LOG_WINDOW = 4
+
 #: The last commit before the split. `docs/PROGRESS.md` at this commit is the 429 KB version whose
 #: every line must still be findable.
 PRE_SPLIT_COMMIT = "97758fa"
@@ -71,9 +74,14 @@ def test_progress_keeps_what_the_rule_says_to_keep() -> None:
     starts = [line for line in body if line.startswith("- ")]
     assert starts, "the status block is empty"
     assert len(starts) <= 10, f"the status block has {len(starts)} bullets; rule 0 allows 10"
-    # Only the last five session-log lines stay here.
+    # Only the last few session-log lines stay here; the rest are in the archive.
+    #
+    # The window was five until 30 Dec 2026 and is four now. Not a relaxation: each line runs to
+    # about 2 KB, so five of them were a third of a 25 KB file, and the limit is the binding rule
+    # — a window that cannot fit inside it is the wrong window. The line that left is in the
+    # archive, unchanged, like every other.
     log = progress.split("## 8. Session log", 1)[1]
-    assert len([line for line in log.splitlines() if line.startswith("- **")]) == 5
+    assert len([line for line in log.splitlines() if line.startswith("- **")]) == SESSION_LOG_WINDOW
 
 
 def test_no_line_of_the_429kb_version_was_deleted() -> None:
