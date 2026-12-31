@@ -9,18 +9,40 @@ DEC-091, restated so the code and the decision cannot drift apart:
   42) on the difference — the same convention as every other interval in this project.
 * **Reported per fault type (F1–F7) and pooled**, as table T8.
 * **Success rule:** positive only if the **lower bound of the 95% CI on (fix − control) is above
-  0** on the pooled set **and** the regression count is **<= 1 of 2** clean seeds per patch. *A
-  positive McNemar p with a CI spanning zero is not a pass.*
+  0** on the pooled set **and** the regression side-condition below holds. *A positive McNemar p
+  with a CI spanning zero is not a pass.*
 
 That last sentence is the whole reason this module exists as code rather than as prose: the rule
 reads the **interval**, not the p-value, so a null cannot be published as a win by quoting the
 test that happens to be significant.
+
+⛔ **DEC-112, 31 December 2026 — the regression side-condition is replaced, and only it.** DEC-091
+said "the regression count <= 1 of 2 clean seeds per patch", and this module read that as
+`max(regressions) <= 1`: **one** patch breaking **both** of its clean tasks failed the whole study.
+A seed task is only *declared* stable — correct on 3 of 3 clean runs — and
+`scripts/rq3_regression_rule.py` measures, from the stored trial calls, that a task which looked
+stable on three agreeing runs fails a later run **10.8% [4.5, 20.0]** of the time at the most
+generous reading of those calls. At 10.8% a patch breaks both of its clean tasks by luck with
+probability 0.0116, so **over 100 patches the old rule fails a study in which no patch caused a
+single regression 69.0% of the time** — it tested the harness, not the patches.
+
+**The new side-condition: at most 5% of patches may break both of their clean tasks.** At the same
+10.8% flake rate that fires on a clean study **0.12%** of the time. **The main rule is untouched**:
+the lower bound of the 95% CI on (fix − control) must still be above 0 on the pooled set, and that
+is still what decides the verdict. **Nothing else about DEC-091 moves**, and the new rule is in
+force before any RQ3 data exists, which is the only time a rule like this may be changed.
+
+⚠️ **The new rule is not unconditionally safe either**, and `MAX_SHARE_BREAKING_BOTH` is a ceiling
+on a *count*, which scales with the flake rate: above a flake rate of about **16.3%** it too
+false-alarms more than 5% of the time. The plan is to **measure the flake rate on the day, report
+it beside the verdict, and say the regression arm is uninformative** if it is above that — not to
+raise the ceiling again.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -32,7 +54,18 @@ BOOTSTRAP_SEED = 42
 
 #: DEC-091's thresholds.
 PASS_THRESHOLD = 2
+#: How many of a patch's two clean seed tasks may fail before that patch is counted as having
+#: "broken both". Kept at DEC-091's wording — a patch is a regression when it breaks *more* than
+#: this many — but it is no longer a rule about the worst single patch (DEC-112).
 MAX_REGRESSIONS = 1
+#: DEC-112: the share of patches that may break **both** clean tasks before the side-condition
+#: fails. Replaces `max(regressions) <= MAX_REGRESSIONS`, which one unlucky patch could fail.
+MAX_SHARE_BREAKING_BOTH = 0.05
+#: The flake rate above which the new rule also false-alarms more than 5% of the time, so the
+#: regression arm has to be reported as uninformative rather than as a result.
+#: `scripts/rq3_regression_rule.py` computes it; it is pinned here so the report and the code
+#: cannot drift.
+TOLERABLE_FLAKE_RATE = 0.163
 
 
 @dataclass(frozen=True)
@@ -58,12 +91,25 @@ class RQ3Result:
     mcnemar_p: float
     wilcoxon_p: float
     regressions: int
-    #: DEC-091's rule, applied. Only meaningful on the pooled row.
+    #: DEC-112: how many patches broke **both** of their clean seed tasks, and what share of the
+    #: traces that is. The side-condition reads the share, never the worst single patch.
+    patches_breaking_both: int
+    #: DEC-091's rule with DEC-112's side-condition, applied. Only meaningful on the pooled row.
     meets_success_rule: bool
 
     @property
     def ci_excludes_zero(self) -> bool:
         return self.difference.low > 0.0
+
+    @property
+    def share_breaking_both(self) -> float:
+        """DEC-112's quantity. Zero traces reads as zero, which the verdict handles separately."""
+        return self.patches_breaking_both / self.n if self.n else 0.0
+
+    @property
+    def meets_regression_rule(self) -> bool:
+        """DEC-112: at most 5% of patches may break both of their clean tasks."""
+        return self.share_breaking_both <= MAX_SHARE_BREAKING_BOTH
 
 
 def _paired_bootstrap(
@@ -113,10 +159,13 @@ def analyse(outcomes: Sequence[TraceOutcome], *, label: str = "pooled") -> RQ3Re
     fix_counts = np.array([o.fix_pass for o in outcomes], dtype=int)
     control_counts = np.array([o.control_pass for o in outcomes], dtype=int)
     regressions = sum(o.regressions for o in outcomes)
-    worst_regression = max((o.regressions for o in outcomes), default=0)
+    # DEC-112. A patch "breaks both" when it fails more than MAX_REGRESSIONS of its clean tasks,
+    # which with two clean tasks per patch means both of them. Counted rather than maximised: one
+    # unlucky patch out of a hundred is a property of a flaky seed task, not of the Fixer.
+    breaking_both = sum(1 for o in outcomes if o.regressions > MAX_REGRESSIONS)
 
     difference = _paired_bootstrap(fix, control)
-    return RQ3Result(
+    result = RQ3Result(
         label=label,
         n=len(outcomes),
         fix_rate=float(fix.mean()) if fix.size else float("nan"),
@@ -125,9 +174,12 @@ def analyse(outcomes: Sequence[TraceOutcome], *, label: str = "pooled") -> RQ3Re
         mcnemar_p=_mcnemar_exact(fix, control),
         wilcoxon_p=_wilcoxon(fix_counts, control_counts),
         regressions=regressions,
-        meets_success_rule=(
-            bool(difference.low > 0.0) and worst_regression <= MAX_REGRESSIONS
-        ),
+        patches_breaking_both=breaking_both,
+        meets_success_rule=False,
+    )
+    return replace(
+        result,
+        meets_success_rule=bool(difference.low > 0.0) and result.meets_regression_rule,
     )
 
 
@@ -141,6 +193,90 @@ def analyse_by_fault(outcomes: Sequence[TraceOutcome]) -> list[RQ3Result]:
     return rows
 
 
+@dataclass(frozen=True)
+class DroppedPair:
+    """A trace whose pair DEC-091 §3 drops, because one arm never finished.
+
+    **Dropping is the main rule** and it is not in question: a technical failure is neither a pass
+    nor a fail, and keeping one side would bias McNemar towards whichever arm failed less often.
+    This record exists so that the drop is *visible* and so the sensitivity analysis below has
+    something to put back.
+
+    `fix_pass` / `control_pass` are what the arm that *did* finish achieved, or `None` where it
+    never ran either. The arm that failed technically is the one named by `fix_incomplete` or
+    `control_incomplete`.
+    """
+
+    run_id: str
+    fault: str | None
+    reason: str
+    fix_incomplete: bool = False
+    control_incomplete: bool = False
+    fix_pass: int | None = None
+    control_pass: int | None = None
+    regressions: int = 0
+
+    def __post_init__(self) -> None:
+        if not (self.fix_incomplete or self.control_incomplete):
+            raise ValueError("a dropped pair must name the arm that could not complete")
+
+
+def as_failed_outcome(dropped: DroppedPair) -> TraceOutcome:
+    """DEC-107's sensitivity: count a technical failure as a **fail in its own arm**.
+
+    The arm that could not complete scores 0 of 3; the arm that did keeps what it measured, and 0
+    where it never ran. This is deliberately the *least* favourable reading of a drop that is still
+    coherent, which is the point of a sensitivity analysis — it asks whether the verdict survives
+    the worst honest treatment of the runs we do not have.
+    """
+    return TraceOutcome(
+        run_id=dropped.run_id,
+        fault=dropped.fault,
+        diagnosed_step=-1,
+        fix_pass=0 if dropped.fix_incomplete else (dropped.fix_pass or 0),
+        control_pass=0 if dropped.control_incomplete else (dropped.control_pass or 0),
+        regressions=dropped.regressions,
+    )
+
+
+def sensitivity(
+    outcomes: Sequence[TraceOutcome], dropped: Sequence[DroppedPair]
+) -> list[RQ3Result]:
+    """Table T8 again, with every dropped pair put back as a fail in the arm that broke."""
+    return analyse_by_fault([*outcomes, *(as_failed_outcome(d) for d in dropped)])
+
+
+def reconciled_verdict(
+    rows: Sequence[RQ3Result], sensitivity_rows: Sequence[RQ3Result]
+) -> str:
+    """DEC-107's rule: **if the sensitivity analysis changes the verdict, report NOT ESTABLISHED.**
+
+    A result that holds only when the runs the harness lost are excluded is a result about the
+    harness. It is not downgraded to a null — the main analysis is still the main analysis and is
+    printed beside this — but it may not be reported as a pass.
+    """
+    main = next((row for row in rows if row.label == "pooled"), None)
+    shadow = next((row for row in sensitivity_rows if row.label == "pooled"), None)
+    if main is None or shadow is None:
+        return "NO DATA: RQ3 has no pooled row to reconcile."
+    if main.n == shadow.n:
+        return verdict(rows)
+    if main.meets_success_rule == shadow.meets_success_rule:
+        return verdict(rows) + (
+            f" Sensitivity (DEC-107): putting back the {shadow.n - main.n} dropped pair(s) as a "
+            f"fail in the arm that broke gives {shadow.difference.as_percent()} and the same "
+            "verdict, so the result does not depend on the drops."
+        )
+    return (
+        f"NOT ESTABLISHED (DEC-107's sensitivity rule): the main analysis says "
+        f"{'PASS' if main.meets_success_rule else 'NULL'} on {main.n} pairs with "
+        f"{main.difference.as_percent()}, but putting the {shadow.n - main.n} dropped pair(s) back "
+        f"as a fail in the arm that broke gives {shadow.difference.as_percent()} and the opposite "
+        "verdict. A result that holds only when the lost runs are excluded is a result about the "
+        "harness, and is reported as not established rather than as a pass."
+    )
+
+
 def verdict(rows: Sequence[RQ3Result]) -> str:
     """DEC-091's rule in one sentence, read off the **pooled** row's interval.
 
@@ -152,14 +288,20 @@ def verdict(rows: Sequence[RQ3Result]) -> str:
         return "NO DATA: RQ3 has no outcomes to analyse."
     if pooled.meets_success_rule:
         return (
-            f"PASS (DEC-091): fix {pooled.fix_rate:.1%} against control "
+            f"PASS (DEC-091, regression rule DEC-112): fix {pooled.fix_rate:.1%} against control "
             f"{pooled.control_rate:.1%}, difference {pooled.difference.as_percent()}, lower bound "
-            f"above 0, worst regression count within {MAX_REGRESSIONS} of {2}."
+            f"above 0, and {pooled.patches_breaking_both} of {pooled.n} patches "
+            f"({pooled.share_breaking_both:.1%}) broke both clean seed tasks, within the "
+            f"{MAX_SHARE_BREAKING_BOTH:.0%} ceiling."
         )
     reason = (
         "the 95% interval on the difference spans zero"
         if not pooled.ci_excludes_zero
-        else f"a patch broke more than {MAX_REGRESSIONS} of 2 clean seeds"
+        else (
+            f"{pooled.patches_breaking_both} of {pooled.n} patches "
+            f"({pooled.share_breaking_both:.1%}) broke both clean seed tasks, over DEC-112's "
+            f"{MAX_SHARE_BREAKING_BOTH:.0%} ceiling"
+        )
     )
     return (
         f"NULL (DEC-091): fix {pooled.fix_rate:.1%} against control {pooled.control_rate:.1%}, "

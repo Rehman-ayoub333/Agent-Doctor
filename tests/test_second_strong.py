@@ -1,4 +1,4 @@
-"""PROPOSED DEC-109's second strong model, tested entirely against mocks. $0, no network.
+"""DEC-109's second strong model, tested entirely against mocks. $0, no network.
 
 The proposal is **not approved**, so the point of these tests is mostly what *cannot* happen:
 
@@ -240,10 +240,17 @@ def test_the_like_for_like_candidate_costs_what_the_current_strong_model_costs()
 # ------------------------------------------------- the transport that is NOT built
 
 
-def test_batch_is_refused_on_any_provider_but_anthropic(
+def test_the_openai_batch_transport_is_now_built_so_the_guard_no_longer_refuses_a8(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The projection assumes batch prices. The standard path would cost about twice that."""
+    """Built 31 Dec 2026 (`llm/openai_batch.py`). This test asserted the opposite until then.
+
+    The guard existed because a projection made at **batch** prices would have been spent at
+    standard ones — $4.12 for both sets against the $2.50 limit. With the transport built that
+    reason is gone, and **every other guard still stands**: the flag is off, so
+    `require_second_strong` refuses the arm, and `spend_freeze` refuses at the point a client would
+    be constructed.
+    """
     raw = config()
     raw["second_strong"]["enabled"] = True
     path = tmp_path / "models.yaml"
@@ -253,13 +260,28 @@ def test_batch_is_refused_on_any_provider_but_anthropic(
         arms, "model_for_role", lambda role: pricing.model_for_role(role, path=path)
     )
     try:
-        with pytest.raises(arms.BatchTransportMissing) as caught:
-            arms.require_batch_transport("strong_b")
+        arms.require_batch_transport("strong_b")
     finally:
         pricing.load_models.cache_clear()
+    assert set(arms.BATCH_TRANSPORTS) == {"anthropic", "openai"}
+    import importlib
+
+    for module in arms.BATCH_TRANSPORTS.values():
+        assert importlib.import_module(module), f"{module} is named as built, so it must import"
+
+
+def test_a_provider_with_no_batch_transport_is_still_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The guard is a list of what exists, not a special case for one vendor."""
+    monkeypatch.setattr(
+        arms, "model_for_role", lambda role: ("some-model", "a-new-vendor", {})
+    )
+    with pytest.raises(arms.BatchTransportMissing) as caught:
+        arms.require_batch_transport("strong_b")
     message = str(caught.value)
-    assert "openai" in message
-    assert "Anthropic Batch API only" in message
+    assert "no batch transport is built" in message
+    assert "a-new-vendor" in message
 
 
 def test_the_frozen_strong_role_still_passes_the_same_check() -> None:

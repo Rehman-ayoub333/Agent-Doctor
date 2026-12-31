@@ -46,7 +46,7 @@ log = get_logger("llm.spend_freeze")
 
 #: Every provider this project can pay. Kept here rather than inferred from `roles:` so that a new
 #: role cannot quietly add an unfrozen provider.
-#: `openai` is here before any OpenAI call exists (PROPOSED DEC-109): the default has to cover a
+#: `openai` is here before any OpenAI call exists (DEC-109): the default has to cover a
 #: provider from the day its code lands, or the first run under a new proposal would be the one
 #: the freeze missed.
 PAID_PROVIDERS = ("groq", "anthropic", "openai")

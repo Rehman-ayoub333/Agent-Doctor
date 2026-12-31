@@ -1,5 +1,7 @@
 # A second strong model: what it would cost, and what it would answer
 
+⛔ **UPDATED 31 December 2026 — DEC-109: Rehman accepted OPTION A** (`gpt-6.1-terra`, Test A and Test B, limit $2.50, worst case $2.058), **recorded as PLANNED and NOT cleared to spend.** The flag stays `second_strong.enabled: false`, `--arm A8` still refuses before pricing anything, and DEC-100 still refuses an OpenAI client until 11 January 2027. **The one thing §7 listed as not built is now built:** `src/agentdoctor/llm/openai_batch.py` speaks the OpenAI Batch API — JSONL upload, file-backed submission, polling, and **both** the output and the error file read so an item the API rejected becomes a ledger row rather than a silent gap — with **22 tests, every one against a fake client and none able to construct a real one**. `require_batch_transport` is now a list of the transports that exist rather than a special case for one vendor, and a provider without one is still refused. **Nothing below was recomputed**, because nothing below depends on the transport.
+
 **30 December 2026. $0 spent writing this — no model was called.** This prices **PROPOSED DEC-109, which is not approved**. The flag that would let any of it run ships **off** (`second_strong.enabled: false` in `configs/models.yaml`).
 
 ## 1. The bill is 304 calls, and their input side is already measured
@@ -74,7 +76,7 @@ Written before any call, so none of it can be chosen after seeing the numbers:
 
 ## 7. What is NOT built, and it blocks the run
 
-🔴 **There is no OpenAI batch transport.** `src/agentdoctor/diagnose/strong_batch.py` speaks the Anthropic Batch API and nothing else. Everything above is priced at **batch** rates, and at standard rates even `gpt-6.1-terra` is **$4.12** for both sets — over the limit — so the standard path is not a fallback, it is a budget overrun. `require_batch_transport` refuses `batch: true` on any other provider rather than falling through, and building that transport is part of what approval buys.
+✅ **BUILT 31 December 2026 — `src/agentdoctor/llm/openai_batch.py`.** This entry read *"there is no OpenAI batch transport"* until then, and that was the right refusal: everything above is priced at **batch** rates, at standard rates even `gpt-6.1-terra` is **$4.12** for both sets — over the limit — so the standard path was never a fallback, it was a budget overrun. The transport now exists, mirrors the Anthropic runner's contract (cache first, project and check the budget before submitting, one ledger row per item whatever happened to it, resume an already-submitted batch rather than pay twice), and differs only where the API does: a **JSONL file** is uploaded, the batch references it, and **both** `output_file_id` and `error_file_id` are downloaded. **22 tests, all against a fake client; one of them asserts no test in the file can build a real one**, and the spend freeze is pinned separately. `require_batch_transport` is now a list of built transports rather than a special case, so a *third* vendor would still be refused.
 
 What **is** built and tested, behind the off flag: the provider, the gated arm `A8`, the role under `roles_proposed:`, the prices, the spend-freeze coverage and 20 mocked tests.
 

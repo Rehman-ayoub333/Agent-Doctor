@@ -1020,12 +1020,64 @@ def test_rq3_passes_only_when_the_lower_bound_clears_zero() -> None:
     assert rq3.verdict([result]).startswith("PASS")
 
 
-def test_a_regression_over_the_limit_fails_even_with_a_clean_interval() -> None:
+def test_one_unlucky_patch_no_longer_fails_the_whole_study() -> None:
+    """DEC-112. This test asserted the opposite until 31 Dec 2026, and that was the bug.
+
+    A seed task is only *declared* stable, on 3 agreeing clean runs, and
+    `scripts/rq3_regression_rule.py` measures from the stored trial calls that such a task fails a
+    later run 10.8% [4.5, 20.0] of the time. At 10.8% a patch breaks both of its clean tasks by
+    luck with probability 0.0116, so over 100 patches `max(regressions) <= 1` failed a study in
+    which **no patch caused a single regression 69.0% of the time**. It tested the harness.
+    """
     outcomes = [outcome(3, 0) for _ in range(29)] + [outcome(3, 0, regressions=2)]
     result = rq3.analyse(outcomes)
     assert result.difference.low > 0
+    assert result.patches_breaking_both == 1
+    assert result.share_breaking_both == pytest.approx(1 / 30)
+    assert result.meets_regression_rule
+    assert result.meets_success_rule
+    assert rq3.verdict([result]).startswith("PASS")
+
+
+def test_more_than_five_percent_breaking_both_fails_even_with_a_clean_interval() -> None:
+    """DEC-112's ceiling, which is a share and not a worst case."""
+    outcomes = [outcome(3, 0) for _ in range(94)] + [
+        outcome(3, 0, regressions=2) for _ in range(6)
+    ]
+    result = rq3.analyse(outcomes)
+    assert result.difference.low > 0, "the main rule still passes, so only the ceiling can fail it"
+    assert result.patches_breaking_both == 6
+    assert not result.meets_regression_rule
     assert not result.meets_success_rule
-    assert "clean seeds" in rq3.verdict([result])
+    assert "broke both clean seed tasks" in rq3.verdict([result])
+    assert "5% ceiling" in rq3.verdict([result])
+
+
+def test_exactly_the_ceiling_still_passes() -> None:
+    outcomes = [outcome(3, 0) for _ in range(95)] + [
+        outcome(3, 0, regressions=2) for _ in range(5)
+    ]
+    result = rq3.analyse(outcomes)
+    assert result.share_breaking_both == pytest.approx(rq3.MAX_SHARE_BREAKING_BOTH)
+    assert result.meets_regression_rule and result.meets_success_rule
+
+
+def test_a_patch_breaking_one_clean_task_was_never_a_regression() -> None:
+    """DEC-091's own wording: <= 1 of 2 is allowed. DEC-112 did not change that half."""
+    outcomes = [outcome(3, 0, regressions=1) for _ in range(30)]
+    result = rq3.analyse(outcomes)
+    assert result.regressions == 30
+    assert result.patches_breaking_both == 0
+    assert result.meets_success_rule
+
+
+def test_the_main_rule_still_decides_and_the_ceiling_cannot_rescue_it() -> None:
+    """DEC-112 replaced the side-condition only. A spanning interval is still a null."""
+    outcomes = [outcome(3, 0), outcome(0, 3), outcome(3, 3), outcome(0, 0)]
+    result = rq3.analyse(outcomes)
+    assert result.patches_breaking_both == 0 and result.meets_regression_rule
+    assert not result.meets_success_rule
+    assert "spans zero" in rq3.verdict([result])
 
 
 def test_t8_has_one_row_per_fault_type_plus_pooled() -> None:
@@ -1036,6 +1088,68 @@ def test_t8_has_one_row_per_fault_type_plus_pooled() -> None:
 
 def test_an_empty_set_says_so_rather_than_passing() -> None:
     assert rq3.verdict([rq3.analyse([])]).startswith("NO DATA")
+
+
+# ------------------------------------------- DEC-107's sensitivity on dropped pairs (31 Dec 2026)
+
+
+def dropped(run_id: str, *, fix: bool = True, other: int = 3) -> rq3.DroppedPair:
+    return rq3.DroppedPair(
+        run_id=run_id,
+        fault="F1",
+        reason="tool_use_failed after the attempt budget",
+        fix_incomplete=fix,
+        control_incomplete=not fix,
+        control_pass=other if fix else None,
+        fix_pass=None if fix else other,
+    )
+
+
+def test_a_dropped_pair_must_name_the_arm_that_broke() -> None:
+    with pytest.raises(ValueError):
+        rq3.DroppedPair(run_id="x", fault="F1", reason="refused")
+
+
+def test_the_sensitivity_counts_a_technical_failure_as_a_fail_in_its_own_arm() -> None:
+    put_back = rq3.as_failed_outcome(dropped("d1", fix=True, other=3))
+    assert put_back.fix_pass == 0, "the arm that broke scores zero of three"
+    assert put_back.control_pass == 3, "the arm that finished keeps what it measured"
+    other_way = rq3.as_failed_outcome(dropped("d2", fix=False, other=2))
+    assert (other_way.fix_pass, other_way.control_pass) == (2, 0)
+
+
+def test_dropping_the_pair_stays_the_main_rule() -> None:
+    """The sensitivity is a second table, never a replacement for the first."""
+    outcomes = [outcome(3, 0) for _ in range(30)]
+    main = rq3.analyse_by_fault(outcomes)
+    shadow = rq3.sensitivity(outcomes, [dropped(f"d{i}") for i in range(5)])
+    assert main[-1].n == 30, "the main analysis is unchanged by the existence of drops"
+    assert shadow[-1].n == 35
+
+
+def test_a_verdict_that_survives_the_drops_is_reported_with_the_check_beside_it() -> None:
+    outcomes = [outcome(3, 0) for _ in range(30)]
+    rows = rq3.analyse_by_fault(outcomes)
+    text = rq3.reconciled_verdict(rows, rq3.sensitivity(outcomes, [dropped("d1", other=0)]))
+    assert text.startswith("PASS")
+    assert "does not depend on the drops" in text
+
+
+def test_a_verdict_that_needs_the_drops_is_reported_as_not_established() -> None:
+    """DEC-107's rule: a result that holds only when the lost runs are excluded is not a pass."""
+    outcomes = [outcome(3, 0) for _ in range(30)]
+    rows = rq3.analyse_by_fault(outcomes)
+    many = [dropped(f"d{i}", other=3) for i in range(20)]
+    text = rq3.reconciled_verdict(rows, rq3.sensitivity(outcomes, many))
+    assert text.startswith("NOT ESTABLISHED (DEC-107's sensitivity rule)")
+    assert "20 dropped pair(s)" in text
+    assert rq3.verdict(rows).startswith("PASS"), "the main analysis still says what it says"
+
+
+def test_no_drops_at_all_reads_exactly_like_the_plain_verdict() -> None:
+    outcomes = [outcome(3, 0) for _ in range(30)]
+    rows = rq3.analyse_by_fault(outcomes)
+    assert rq3.reconciled_verdict(rows, rq3.sensitivity(outcomes, [])) == rq3.verdict(rows)
 
 
 # --------------------------------------------------------------------------- cost projection

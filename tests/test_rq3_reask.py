@@ -1,4 +1,4 @@
-"""PROPOSED DEC-107's re-ask: off by default, bounded when on, and never silent.
+"""DEC-107's re-ask: off by default, bounded when on, and never silent.
 
 **Every call here is mocked.** The fake client returns whatever the test tells it to, so these
 tests cost nothing, need no network, and — the point — can produce a provider refusal on demand,
@@ -89,7 +89,11 @@ def _patch_text_of(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_the_shipped_config_has_it_off() -> None:
     setting = reask.load_setting()
     assert setting.enabled is False
-    assert setting.attempts == 1, "off must mean exactly one attempt, i.e. today's behaviour"
+    # DEC-107 as audited on 31 Dec 2026: "off" means the budget already in force, which is two
+    # provider attempts -- the first, plus DEC-034's repair retry, which fires on every one of
+    # these refusals because they all carry `failed_generation`. This module adds nothing.
+    assert setting.attempts == reask.EXISTING_ATTEMPTS
+    assert setting.extra_attempts == 0 and not setting.adds_anything
 
 
 def test_the_shipped_config_names_a_small_budget_and_the_two_codes() -> None:
@@ -98,8 +102,21 @@ def test_the_shipped_config_names_a_small_budget_and_the_two_codes() -> None:
 
     raw = (load_models()["researchdesk"])["reask_on_refusal"]
     assert raw["enabled"] is False
-    assert raw["max_attempts"] == 3, "the first try plus two re-asks"
+    assert raw["max_attempts"] == reask.ACCEPTED_MAX_ATTEMPTS == 3
     assert raw["codes"] == ["tool_use_failed", "output_parse_failed"]
+
+
+def test_the_accepted_budget_is_one_extra_attempt_over_what_already_happens() -> None:
+    """DEC-107's whole correction in one assertion."""
+    setting = reask.ReaskSetting(enabled=True, max_attempts=reask.ACCEPTED_MAX_ATTEMPTS)
+    assert setting.attempts == 3
+    assert setting.extra_attempts == 1, "two of the three already happen inside LlmClient"
+
+
+def test_the_two_modules_agree_on_how_many_attempts_already_happen() -> None:
+    from agentdoctor.researchdesk import cost
+
+    assert reask.EXISTING_ATTEMPTS == cost.EXISTING_ATTEMPTS == 2
 
 
 def test_a_refusal_with_the_feature_off_is_a_technical_failure_after_one_call() -> None:
@@ -117,10 +134,20 @@ def test_a_refusal_is_re_asked_up_to_the_budget_and_then_gives_up() -> None:
     setting = reask.ReaskSetting(enabled=True, max_attempts=3)
     desk = client_for([refused()], setting)  # refuses every time
     assert desk.complete("Researcher", "prompt") == TECHNICAL_FAILURE
-    assert desk.client.calls == 3, "three attempts in total, not more"
-    assert desk.reasks == 2
+    # One extra call from this module. The fake client makes one provider attempt per call, where
+    # the real one makes two for these codes, so three *provider* attempts is 1 + 1 here.
+    assert desk.client.calls == 1 + setting.extra_attempts == 2
+    assert desk.reasks == 1
     assert desk.reask_rescued == 0
     assert desk.technical_failures == 1
+
+
+def test_a_bigger_budget_buys_proportionally_more_attempts() -> None:
+    setting = reask.ReaskSetting(enabled=True, max_attempts=5)
+    desk = client_for([refused()], setting)
+    assert desk.complete("Researcher", "prompt") == TECHNICAL_FAILURE
+    assert setting.extra_attempts == 3
+    assert desk.client.calls == 4 and desk.reasks == 3
 
 
 def test_a_rescued_turn_returns_the_reply_and_is_counted(_patch_text_of: None) -> None:
@@ -133,10 +160,16 @@ def test_a_rescued_turn_returns_the_reply_and_is_counted(_patch_text_of: None) -
 
 
 def test_the_budget_cannot_be_turned_into_a_loop() -> None:
-    """`max_attempts` is a number, and a silly one is still bounded."""
-    assert reask.ReaskSetting(enabled=True, max_attempts=0).attempts == 1
-    assert reask.ReaskSetting(enabled=True, max_attempts=-5).attempts == 1
-    assert reask.ReaskSetting(enabled=False, max_attempts=99).attempts == 1
+    """`max_attempts` is a number, and a silly one is still bounded.
+
+    A total below what already happens adds nothing rather than subtracting: this module cannot
+    take away the client's own repair retry, so a configured 0 or -5 is read as "no extra".
+    """
+    for silly in (0, -5, 1, 2):
+        setting = reask.ReaskSetting(enabled=True, max_attempts=silly)
+        assert setting.attempts == reask.EXISTING_ATTEMPTS
+        assert setting.extra_attempts == 0 and not setting.adds_anything
+    assert reask.ReaskSetting(enabled=False, max_attempts=99).attempts == reask.EXISTING_ATTEMPTS
 
 
 # --------------------------------------------------------------------------- 3. never silent
@@ -147,9 +180,10 @@ def test_every_attempt_is_a_real_logged_call() -> None:
     setting = reask.ReaskSetting(enabled=True, max_attempts=3)
     desk = client_for([refused()], setting)
     desk.complete("Researcher", "prompt")
-    assert len(desk.calls) == 3, "an attempt that is not recorded is an attempt nobody can audit"
-    assert desk.error_codes["tool_use_failed"] == 3
-    assert desk.errors == 3
+    expected = 1 + setting.extra_attempts
+    assert len(desk.calls) == expected, "an unrecorded attempt is one nobody can audit"
+    assert desk.error_codes["tool_use_failed"] == expected
+    assert desk.errors == expected
 
 
 def test_a_rescue_does_not_erase_the_refusal_that_preceded_it() -> None:
@@ -188,12 +222,20 @@ def test_the_setting_reads_a_file_and_defaults_to_off(tmp_path: Path) -> None:
     assert reask.load_setting(missing).enabled is False
     turned_on = tmp_path / "on.yaml"
     turned_on.write_text(
-        "researchdesk:\n  reask_on_refusal:\n    enabled: true\n    max_attempts: 2\n",
+        "researchdesk:\n  reask_on_refusal:\n    enabled: true\n    max_attempts: 3\n",
         encoding="utf-8",
     )
     setting = reask.load_setting(turned_on)
-    assert setting.enabled is True and setting.attempts == 2
+    assert setting.enabled is True and setting.attempts == 3 and setting.extra_attempts == 1
     assert setting.covers("tool_use_failed") and not setting.covers("rate_limit_exceeded")
+
+    # Enabled but with a total that adds nothing covers nothing, so no code is re-asked here.
+    inert = tmp_path / "inert.yaml"
+    inert.write_text(
+        "researchdesk:\n  reask_on_refusal:\n    enabled: true\n    max_attempts: 2\n",
+        encoding="utf-8",
+    )
+    assert not reask.load_setting(inert).covers("tool_use_failed")
 
 
 def test_nothing_turns_it_on_from_an_environment_variable() -> None:

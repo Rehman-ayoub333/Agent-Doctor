@@ -53,7 +53,7 @@ ARMS = {
     # A7 is the side comparison. Calibration set only, never in a router, never in the main
     # result; `analysis --dry` and the policy freeze do not read it, exactly as for A5.
     "A7": ("side_opus", "filtered"),
-    # PROPOSED DEC-109, 30 Dec 2026, NOT APPROVED. The second strong model, from a different
+    # DEC-109, planned 31 Dec 2026, flag OFF. The second strong model, from a different
     # vendor, on the SAME filtered view and the SAME frozen prompt as A4 - so a difference between
     # A8 and A4 is the model and nothing else. `require_second_strong` refuses it while
     # `second_strong.enabled` is false, which is how it ships.
@@ -241,22 +241,33 @@ class BatchTransportMissing(RuntimeError):
     """A role asks for batch on a provider whose batch transport is not built."""
 
 
-def require_batch_transport(role: str) -> None:
-    """Refuse `batch: true` on any provider but Anthropic.
+#: The providers whose batch transport exists. `anthropic` is `llm/batch.py` (DEC-064); `openai`
+#: is `llm/openai_batch.py`, built 31 Dec 2026 for DEC-109 and **mocked only** — the flag is off and
+#: DEC-100 refuses a client until 11 Jan 2027, so "built" means tested, not run.
+BATCH_TRANSPORTS: dict[str, str] = {
+    "anthropic": "agentdoctor.llm.batch",
+    "openai": "agentdoctor.llm.openai_batch",
+}
 
-    `strong_batch.py` speaks the Anthropic Batch API and nothing else. PROPOSED DEC-109 is costed
-    at **batch** prices — at standard prices it is $4.12 for both sets, over its own $2.50 limit —
-    so falling through to the sequential path would quietly spend about twice what the proposal
-    asked for. That is the difference between "not built yet" and a budget overrun nobody chose.
+
+def require_batch_transport(role: str) -> None:
+    """Refuse `batch: true` on a provider whose batch transport is not built.
+
+    DEC-109 is costed at **batch** prices — at standard prices it is $4.12 for both sets, over its
+    own $2.50 limit — so falling through to the sequential path would quietly spend about twice what
+    was approved. That is the difference between "not built yet" and a budget overrun nobody chose.
+
+    ✅ **OpenAI's transport now exists** (`llm/openai_batch.py`, 31 Dec 2026), so this no longer
+    refuses A8 for that reason. **Every other guard still stands**: `require_second_strong` refuses
+    the arm while the flag is off, and `spend_freeze` refuses at the point a client is constructed.
     """
     provider = model_for_role(role)[1]
-    if provider != "anthropic":
+    if provider not in BATCH_TRANSPORTS:
         raise BatchTransportMissing(
-            f"role {role!r} is marked `batch: true` on provider {provider!r}, and the batch "
-            "transport here speaks the Anthropic Batch API only. The projection in "
-            "reports/second_strong_model.md assumes batch prices, so running this arm on the "
-            "standard transport would cost about twice what was approved. Build the transport "
-            "first, or re-price the proposal at standard rates — where it no longer fits."
+            f"role {role!r} is marked `batch: true` on provider {provider!r}, and no batch "
+            f"transport is built for it (we have {sorted(BATCH_TRANSPORTS)}). A projection made at "
+            "batch prices would be spent at standard ones, which is about twice as much. Build the "
+            "transport first, or re-price the plan at standard rates."
         )
 
 

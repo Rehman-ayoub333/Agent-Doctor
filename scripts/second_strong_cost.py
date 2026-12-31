@@ -164,7 +164,8 @@ def render(measured: list[Measured]) -> str:
         "# A second strong model: what it would cost, and what it would answer",
         "",
         "**30 December 2026. $0 spent writing this — no model was called.** This prices "
-        "**PROPOSED DEC-109, which is not approved**. The flag that would let any of it run ships "
+        "**DEC-109, accepted as a PLAN and not cleared to spend**. The flag that would let "
+        "any of it run ships "
         "**off** (`second_strong.enabled: false` in `configs/models.yaml`).",
         "",
         "## 1. The bill is 304 calls, and their input side is already measured",

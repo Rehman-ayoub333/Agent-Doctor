@@ -238,43 +238,64 @@ caps:
   # worst case, because this model's thinking cannot be switched off (see `side_opus` above).
   third_opus: 2.25
 
-# --- PROPOSED DEC-107, 29 Dec 2026: re-asking a refused agent turn -------------------------
+# --- DEC-107, ACCEPTED WITH CHANGES 31 Dec 2026: re-asking a refused agent turn -------------
 #
-# NOT APPROVED AND OFF BY DEFAULT. Built so Rehman can read the code and the tests before
-# deciding, which is the same order DEC-098 and DEC-099 used.
+# STILL OFF BY DEFAULT. Accepting it fixed the NUMBER, not the flag: turning it on is a separate
+# commit, and DEC-100 refuses any paid call before 11 Jan 2027 either way.
 #
-# THE PROBLEM IT ADDRESSES. At temperature 0.7 the ResearchDesk trial lost 11-14.5% of runs to
-# provider refusals: `tool_use_failed`, "Tool choice is none, but model called a tool". Measured
-# over the 25 Dec calls, 200 of 1,173 (17.05%) were refused. At temperature 0 that was zero, but
+# THE PROBLEM IT ADDRESSES. At temperature 0.7 the ResearchDesk trial lost runs to provider
+# refusals: `tool_use_failed`, "Tool choice is none, but model called a tool". Measured over the
+# 25 Dec calls, 200 of 1,173 (17.05%) were refused. At temperature 0 that was zero, but
 # temperature 0 also made the app near-deterministic, which is what DEC-098 dropped.
 #
 # WHY A RE-ASK IS THE RIGHT SHAPE. Groq's own API reference (read 29 Dec 2026) says `tool_choice`
 # defaults to `none` when no tools are sent, and `none` means "the model will not call any tool and
 # instead generates a message" - so the request is already as strict as it can be and the refusal
-# is the SAMPLE, not the request. At temperature 0.7 each attempt is a fresh sample. A 400 is not
-# retryable in `llm/client.py` by design (only 5xx and transport are), so today one refusal ends
-# the turn.
+# is the SAMPLE, not the request. At temperature 0.7 each attempt is a fresh sample.
+#
+# !! THE CORRECTION, 31 Dec 2026. The proposal said "a 400 is not retryable in llm/client.py by
+# design, so today one refusal ends the turn". THAT WAS FALSE. All 818 refused `researchdesk` 400s
+# in the ledger carry a `failed_generation` field, so `ProviderError.is_schema_failure` is true for
+# every one and DEC-034's single repair retry already fires. The budget in force today is TWO
+# attempts, and the trial's measured loss of 6 of 200 runs (3.0%) is what two attempts achieve.
+# `max_attempts` below is therefore the TOTAL, and `3` adds exactly ONE attempt -- which takes runs
+# lost from 3.05% to 0.10%, inside the 1% ceiling the decision asks for. The proposal's "+20% of
+# calls, $2.7680 -> $3.2823" was wrong twice over: it charged for a re-ask that already happens,
+# and for refusals the provider does not bill (all 913 refused rows are $0.00). The real figure is
+# +0.5% of PAID calls and about +17% of provider QUOTA.
 #
 # WHAT IT MUST NOT DO: hide the failure. `max_attempts` is a hard, small number; every attempt is
 # logged to the ledger; and the counts are reported, so "we re-asked until it worked" is visible
 # rather than buried. A turn still refused after the last attempt is a TECHNICAL_FAILURE exactly
-# as it is today.
+# as it is today, THE PAIR IS DROPPED (DEC-091 s3, the main rule), and the sensitivity analysis
+# that counts it as a fail in its own arm is reported beside the verdict -- if it flips the
+# verdict, the result is reported as NOT ESTABLISHED (`rq3.reconciled_verdict`).
 researchdesk:
   reask_on_refusal:
     enabled: false
-    # Total attempts per turn, including the first. 3 = the first try plus two re-asks.
+    # TOTAL attempts per turn, including the first AND the repair retry llm/client.py already
+    # makes. 3 = one more attempt than happens today. A value of 2 or less adds nothing.
     max_attempts: 3
-    # Only these provider codes are re-asked. A 429 or a 5xx is `LlmClient`'s business, and a
-    # schema failure has its own repair path; this is for the refusal sampling causes.
+    # Only these provider codes are re-asked. A 429 or a 5xx is the shared client's business.
+    # These two are also the codes its repair path covers, which is exactly why the budget is
+    # counted as a total rather than as an addition.
     codes:
       - tool_use_failed
       - output_parse_failed
 
-# --- PROPOSED DEC-109, 30 Dec 2026: a SECOND strong model, from a different vendor ---------
+# --- DEC-109, PLANNED 31 Dec 2026: a SECOND strong model, from a different vendor ----------
 #
-# NOT APPROVED AND OFF BY DEFAULT, like PROPOSED DEC-107 above. Nothing reads `strong_b` while
-# `enabled` is false: `agentdoctor arms run --arm A8` refuses before it prices anything, and the
-# spend freeze above refuses again at the point an OpenAI client would be constructed.
+# REHMAN ACCEPTED OPTION A on 31 Dec 2026: `gpt-6.1-terra`, Test A and Test B, limit $2.50.
+#
+# RECORDED AS PLANNED, NOT CLEARED TO SPEND, AND STILL OFF BY DEFAULT, like DEC-107 above.
+# Nothing reads `strong_b` while `enabled` is false: `agentdoctor arms run --arm A8` refuses
+# before it prices anything, and the spend freeze above refuses again at the point an OpenAI
+# client would be constructed. Turning it on is a separate commit with a name and a date on it.
+#
+# WHAT CHANGED ON 31 DEC BESIDES THE DECISION: the OpenAI BATCH TRANSPORT IS NOW BUILT
+# (`src/agentdoctor/llm/openai_batch.py`, 22 mocked tests). It was the one thing missing, and
+# without it `require_batch_transport` refused A8 outright -- correctly, because the $2.06
+# projection is a batch-price projection and the sequential path would have cost about $4.12.
 #
 # THE QUESTION IT ASKS. The paper's negative half is that escalation does not help on real errors.
 # That reading assumes the strong model is not the problem. Swapping only the strong side of arm
@@ -297,8 +318,12 @@ second_strong:
   enabled: false
   # The arm this would run. Not in FROZEN_ARMS, never in a pre-specified table, exactly like A5.
   arm: A8
-  decision: DEC-109
+  decision: DEC-109 (Option A, planned 31 Dec 2026 and NOT cleared to spend)
   limit_usd: 2.50
+  # Both test sets, which is what Option A buys over Option B's planted set alone.
+  sets:
+    - testA
+    - testB
 
 roles_proposed:
   # Read by nothing while `second_strong.enabled` is false. Kept OUT of `roles:` on purpose, so a

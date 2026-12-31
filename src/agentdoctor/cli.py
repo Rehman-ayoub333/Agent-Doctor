@@ -412,10 +412,16 @@ def _cmd_researchdesk_cost(args: argparse.Namespace) -> int:
             remaining = max(0.0, budget_usd() - read_spend(conn).paid_usd)
     except Exception:  # noqa: BLE001 - a missing database must not block a projection
         remaining = None
-    # PROPOSED DEC-107: the same two plans priced again with the measured refusal rate and a
-    # bounded re-ask. Both pairs are shown, because the retry allowance is a proposal and a
-    # projection that quietly included it would be a decision taken by a default.
-    factor = cost.retry_factor()
+    # DEC-107 as accepted on 31 Dec 2026: the same two plans priced again with a third attempt per
+    # refused turn. Both pairs are shown, because the allowance ships OFF and a projection that
+    # quietly included it would be a decision taken by a default.
+    #
+    # ⛔ The multiplier is `paid_call_factor`, not `retry_factor`. A refused call is billed nothing
+    # — all 913 refused rows in the ledger carry zero tokens and $0.00 — so what the dollar
+    # projection should scale by is the expected number of **paid** calls per turn, which is just
+    # under 1.0 rather than the 1.1996 the proposal quoted. `retry_factor` is the figure for
+    # provider *quota*, and the report prints both.
+    factor = cost.paid_call_factor()
     plans = (
         cost.full_plan(),
         cost.smaller_plan(),
@@ -654,7 +660,8 @@ def build_parser() -> argparse.ArgumentParser:
     # Listed explicitly rather than from `ARMS`, so adding an arm to that dict does not silently
     # make it runnable from the command line without a decision saying it may be.
     p.add_argument(
-        # A8 is PROPOSED DEC-109's second strong model. Offered here so that `--help` lists it and
+        # A8 is DEC-109's second strong model, planned and flag-off. Offered here so
+        # `--help` lists it and
         # `--arm A8` fails with the reason rather than "invalid choice"; `require_second_strong`
         # refuses it before anything is priced while the proposal is unapproved.
         "--arm", required=True, choices=["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8"]

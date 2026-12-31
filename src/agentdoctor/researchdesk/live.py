@@ -90,7 +90,8 @@ class LedgeredClient:
     #: temperature 0 suppressed and sampling brings back), and `output_parse_failed` is the
     #: provider refusing its own generation. A single "errors" count hides which one is happening.
     error_codes: Counter[str] = field(default_factory=Counter)
-    #: PROPOSED DEC-107, **off unless `configs/models.yaml` turns it on**. When off, `attempts`
+    #: DEC-107 (accepted with changes, 31 Dec 2026), **off unless `configs/models.yaml`
+    #: turns it on**. When off, `attempts`
     #: is 1 and the loop below behaves exactly as it did before this field existed.
     reask: ReaskSetting = field(default_factory=ReaskSetting)
     #: How many extra attempts were spent on refusals, and how many of them produced a reply.
@@ -118,13 +119,20 @@ class LedgeredClient:
         #:   its own limit (8 attempts, plus one JSON repair), so retrying here just pays again
         #:   for the same refusal. An earlier version of this method did exactly that.
         if str(getattr(record, "status", "ok")) != "ok":
-            #: PROPOSED DEC-107. Off by default, in which case `attempts` is 1 and this loop does
-            #: not execute at all. When on, the SAME prompt is asked again: at temperature 0.7
-            #: every attempt is a fresh sample, and Groq's `tool_choice` is already `none` because
-            #: we send no tools, so there is no stricter request to make instead. The budget is a
-            #: small fixed number, every attempt is a real logged call, and both counters below
-            #: are reported rather than netted off.
-            for _ in range(self.reask.attempts - 1):
+            #: DEC-107, accepted with changes 31 Dec 2026 and still **off by default**, in which
+            #: case `extra_attempts` is 0 and this loop does not execute at all. When on, the SAME
+            #: prompt is asked again: at temperature 0.7 every attempt is a fresh sample, and
+            #: Groq's `tool_choice` is already `none` because we send no tools, so there is no
+            #: stricter request to make instead. The budget is a small fixed number, every attempt
+            #: is a real logged call, and both counters below are reported rather than netted off.
+            #:
+            #: ⛔ **The bound is `extra_attempts`, not `attempts - 1`.** The comment above already
+            #: says `LlmClient` retries a refusal itself, and the audit of 31 Dec confirmed it:
+            #: every refused `researchdesk` 400 carries `failed_generation`, so DEC-034's single
+            #: repair fires on all of them and **two** provider attempts have happened by the time
+            #: this loop is reached. `max_attempts` is therefore the TOTAL budget, and iterating
+            #: `attempts - 1` times would ask three times for a configured total of three.
+            for _ in range(self.reask.extra_attempts):
                 if not self.reask.covers(_error_code(record)):
                     break
                 self.reasks += 1

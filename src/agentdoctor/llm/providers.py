@@ -535,14 +535,76 @@ class AnthropicProvider:
 # --------------------------------------------------------------------------- OpenAI
 
 
+def build_openai_request(
+    *,
+    model: str,
+    messages: list[dict[str, Any]],
+    schema: dict[str, Any] | None,
+    params: dict[str, Any],
+    seed: int | None,
+) -> dict[str, Any]:
+    """The chat-completions body, shared by the standard call and the Batch API.
+
+    One function rather than two so that a batch item and a sequential call cannot drift: the whole
+    point of the batch transport is that it asks the **same question** at half the price, and the
+    Anthropic side already learned that lesson (`build_anthropic_request`).
+    """
+    request: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "max_completion_tokens": params.get("max_output_tokens", 800),
+    }
+    # `temperature` is recorded in the role but not sent: the reasoning models reject a
+    # non-default sampling parameter, the same way `claude-sonnet-5-5` does (DEC-064).
+    if seed is not None:
+        request["seed"] = seed
+    effort = params.get("reasoning_effort")
+    if effort:
+        request["reasoning_effort"] = str(effort)
+    if schema is not None:
+        request["response_format"] = {
+            "type": "json_schema",
+            "json_schema": {
+                "name": SCHEMA_NAME,
+                "schema": schema,
+                "strict": bool(params.get("strict_json_schema", True)),
+            },
+        }
+    return request
+
+
+def openai_usage(usage: Any) -> tuple[int, int, int]:
+    """`(input, output, reasoning)` tokens from a chat-completions usage block.
+
+    Reasoning tokens are reported **and left inside the output side**, because the vendor's own
+    guide says they "are billed as output tokens". Adding them again would overstate every row.
+    Reads SDK objects and the plain dicts a batch result or a fake client returns.
+    """
+    details = field_of(usage, "completion_tokens_details")
+    return (
+        int(field_of(usage, "prompt_tokens") or 0),
+        int(field_of(usage, "completion_tokens") or 0),
+        int(field_of(details, "reasoning_tokens") or 0),
+    )
+
+
+def openai_text(choices: Any) -> str:
+    """The assistant text of the first choice, from an SDK object or a plain dict."""
+    if not choices or not isinstance(choices, (list, tuple)):
+        return ""
+    message = field_of(choices[0], "message")
+    return str(field_of(message, "content") or "")
+
+
 @dataclass
 class OpenAIProvider:
-    """PROPOSED DEC-109's second strong model. Unreachable while the proposal is unapproved.
+    """DEC-109's second strong model. **Planned, not cleared to spend.**
 
-    `second_strong.enabled` in `configs/models.yaml` is **false**, and `strong_b` lives under
-    `roles_proposed:` rather than `roles:`, so nothing in the project resolves a role onto this
-    provider. It is written now so that Rehman can read it and the tests before deciding, which is
-    the order DEC-098, DEC-099 and PROPOSED DEC-107 used.
+    Rehman accepted Option A on 31 December 2026 — `gpt-6.1-terra`, Test A and Test B, a $2.50
+    limit — and accepted it **as a plan**: `second_strong.enabled` in `configs/models.yaml` is
+    still **false**, `strong_b` still lives under `roles_proposed:` rather than `roles:`, and
+    nothing in the project resolves a role onto this provider. Turning it on is a separate,
+    committed change, and DEC-100 refuses a client until 11 January 2027 regardless.
 
     **Reasoning is hidden on every current OpenAI model and billed as output tokens** — the API
     guide states that reasoning tokens "are not visible via the API" and "are billed as output
@@ -579,27 +641,9 @@ class OpenAIProvider:
         params: dict[str, Any],
         seed: int | None,
     ) -> ProviderResponse:
-        request: dict[str, Any] = {
-            "model": model,
-            "messages": messages,
-            "max_completion_tokens": params.get("max_output_tokens", 800),
-        }
-        # `temperature` is recorded in the role but not sent: the reasoning models reject a
-        # non-default sampling parameter, the same way `claude-sonnet-5-5` does (DEC-064).
-        if seed is not None:
-            request["seed"] = seed
-        effort = params.get("reasoning_effort")
-        if effort:
-            request["reasoning_effort"] = str(effort)
-        if schema is not None:
-            request["response_format"] = {
-                "type": "json_schema",
-                "json_schema": {
-                    "name": SCHEMA_NAME,
-                    "schema": schema,
-                    "strict": bool(params.get("strict_json_schema", True)),
-                },
-            }
+        request = build_openai_request(
+            model=model, messages=messages, schema=schema, params=params, seed=seed
+        )
 
         try:
             response = self.client().chat.completions.create(**request)
@@ -629,7 +673,7 @@ def provider_for(name: str) -> Provider:
     if name == "anthropic":
         return AnthropicProvider()
     if name == "openai":
-        # PROPOSED DEC-109, not approved. Reachable only if `second_strong.enabled` is turned on
+        # DEC-109: planned, flag off. Reachable only if `second_strong.enabled` is turned on
         # AND the spend freeze has lifted; both refuse independently.
         return OpenAIProvider()
     if name == "gemini":
@@ -638,5 +682,5 @@ def provider_for(name: str) -> Provider:
         return GeminiProvider()
     raise ValueError(
         f"unknown provider {name!r}; configs/models.yaml uses groq or anthropic (DEC-064), "
-        "with openai reserved for PROPOSED DEC-109"
+        "with openai reserved for DEC-109"
     )

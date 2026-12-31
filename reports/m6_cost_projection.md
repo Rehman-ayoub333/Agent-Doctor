@@ -34,31 +34,31 @@ Every count is the spec's own. The replayed prefix of each RQ3 run is re-read fr
 
 Below 03 §3.6's >= 25 per fault type, so per-fault rows become illustrative and the pooled interval widens by roughly 1.6x. Choose it for budget, not for speed.
 
-## full plan (03 §3.2, §3.6 as written), with a bounded re-ask (x1.1996)
+## full plan (03 §3.2, §3.6 as written), with DEC-107's third attempt (x0.9998 paid calls per turn)
 
 | stage | model | calls | USD |
 |---|---|---:|---:|
-| seed sampling: clean runs for stability | `openai/gpt-oss-20b` | 5,399 | $1.4513 |
+| seed sampling: clean runs for stability | `openai/gpt-oss-20b` | 4,500 | $1.2096 |
 | injection: rewriting one step | `openai/gpt-oss-120b` | 350 | $0.1586 |
-| injection: live continuation after the injected step | `openai/gpt-oss-20b` | 840 | $0.2258 |
-| attribution: diagnosing the kept traces | `openai/gpt-oss-20b` | 180 | $0.1218 |
+| injection: live continuation after the injected step | `openai/gpt-oss-20b` | 700 | $0.1882 |
+| attribution: diagnosing the kept traces | `openai/gpt-oss-20b` | 150 | $0.1015 |
 | RQ3: one Fixer patch per trace | `openai/gpt-oss-20b` | 100 | $0.0349 |
-| RQ3: 3 fix runs + 3 control runs + 2 regression runs | `openai/gpt-oss-20b` | 4,799 | $1.2900 |
-| **total** | | **11,668** | **$3.2823** |
+| RQ3: 3 fix runs + 3 control runs + 2 regression runs | `openai/gpt-oss-20b` | 4,000 | $1.0752 |
+| **total** | | **9,800** | **$2.7680** |
 
 Every count is the spec's own. The replayed prefix of each RQ3 run is re-read from cache and costs nothing, so only the live continuation is priced.
 
-## smaller option (reduced seeds and traces), with a bounded re-ask (x1.1996)
+## smaller option (reduced seeds and traces), with DEC-107's third attempt (x0.9998 paid calls per turn)
 
 | stage | model | calls | USD |
 |---|---|---:|---:|
-| seed sampling: clean runs for stability | `openai/gpt-oss-20b` | 2,160 | $0.5806 |
+| seed sampling: clean runs for stability | `openai/gpt-oss-20b` | 1,800 | $0.4838 |
 | injection: rewriting one step | `openai/gpt-oss-120b` | 210 | $0.0952 |
-| injection: live continuation after the injected step | `openai/gpt-oss-20b` | 504 | $0.1355 |
-| attribution: diagnosing the kept traces | `openai/gpt-oss-20b` | 72 | $0.0487 |
+| injection: live continuation after the injected step | `openai/gpt-oss-20b` | 420 | $0.1129 |
+| attribution: diagnosing the kept traces | `openai/gpt-oss-20b` | 60 | $0.0406 |
 | RQ3: one Fixer patch per trace | `openai/gpt-oss-20b` | 40 | $0.0139 |
-| RQ3: 3 fix runs + 3 control runs + 2 regression runs | `openai/gpt-oss-20b` | 1,920 | $0.5161 |
-| **total** | | **4,906** | **$1.3900** |
+| RQ3: 3 fix runs + 3 control runs + 2 regression runs | `openai/gpt-oss-20b` | 1,600 | $0.4301 |
+| **total** | | **4,130** | **$1.1765** |
 
 Below 03 §3.6's >= 25 per fault type, so per-fault rows become illustrative and the pooled interval widens by roughly 1.6x. Choose it for budget, not for speed.
 
@@ -68,8 +68,23 @@ Remaining under the $20 cap: **$8.1864**.
 
 * full plan (03 §3.2, §3.6 as written): $2.7680 = 33.8% of what is left — fits.
 * smaller option (reduced seeds and traces): $1.1765 = 14.4% of what is left — fits.
-* full plan (03 §3.2, §3.6 as written), with a bounded re-ask (x1.1996): $3.2823 = 40.1% of what is left — fits.
-* smaller option (reduced seeds and traces), with a bounded re-ask (x1.1996): $1.3900 = 17.0% of what is left — fits.
+* full plan (03 §3.2, §3.6 as written), with DEC-107's third attempt (x0.9998 paid calls per turn): $2.7680 = 33.8% of what is left — fits.
+* smaller option (reduced seeds and traces), with DEC-107's third attempt (x0.9998 paid calls per turn): $1.1765 = 14.4% of what is left — fits.
+
+## The re-ask allowance, audited (DEC-107 as accepted, 31 December 2026)
+
+⛔ **PROPOSED DEC-107 was sized against a belief that turned out to be false.** It said a 400 is not retryable in the shared client, so a single refusal ended the turn. **All 818 refused `researchdesk` 400s in the ledger carry a `failed_generation` field**, so `ProviderError.is_schema_failure` is true for every one and DEC-034's single repair retry already fires: **the budget in force today is 2 attempts, not one.**
+
+| budget (total attempts per turn) | runs lost to a refusal | paid calls per turn (dollars) | attempts made per turn (quota) |
+|---:|---:|---:|---:|
+| 1 (as the plan above assumes) | 66.592% | 0.8295 | 1.0000 |
+| 2 **(in force today)** | 3.053% | 0.9947 | 1.1705 |
+| 3 **(DEC-107 as accepted)** | 0.096% | 0.9998 | 1.1758 |
+| 4 | 0.003% | 1.0000 | 1.1759 |
+
+**The smallest total that brings runs lost to 1% or less is 3**, which is 1 more than today's 2. Measured rather than assumed: a *first* attempt is refused 17.05% of the time, a **re-asked** one only 3.09% — the trial lost 6 of 200 runs with two attempts, and the independence model that DEC-107 used predicts 15.9%, so the data rejects it. Under that pessimistic model the answer would be 4 attempts, and the run reports its real attempt counts either way.
+
+⚠️ **What the extra attempt costs is quota, not money.** The dollar total above moves by less than a cent, because the provider sends no usage block with a 400. The pacer still reserves input plus output tokens for every attempt, and on a free tier with a 200,000-token daily limit that is the binding cost.
 
 ## What this does not authorise
 

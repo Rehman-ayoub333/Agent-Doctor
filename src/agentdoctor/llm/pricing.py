@@ -236,7 +236,7 @@ def model_for_role(role: str, *, path: Path | None = None) -> tuple[str, str, di
     """(model id, provider, params) for a role such as `cheap` or `strong`.
 
     `roles_proposed:` is consulted **only** when the proposal that owns the role has been turned
-    on. PROPOSED DEC-109's `strong_b` lives there rather than in `roles:` so that a typo, a stale
+    on. DEC-109's `strong_b` lives there rather than in `roles:` so that a typo, a stale
     script or a half-finished branch raises `KeyError` instead of resolving onto a vendor the
     project has never called and has not been approved to call.
     """
