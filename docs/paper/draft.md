@@ -1186,8 +1186,10 @@ grouped 5-fold cross-validation over the calibration task groups, every probabil
 | always-strong | 100% | 35.0% | $0.006395 | — |
 | oracle (not achievable) | — | 41.1% | — | — |
 
-**Test 1 fails, in the same expensive direction as §5.4's out-of-domain result.** 33.9% against
-always-strong's 35.0% at **104.0% of always-strong's cost** — less accurate and *more expensive* — with
+**Test 1 fails, in the same expensive direction as §5.4's out-of-domain result.** On the **280 held-out
+runs** of the 400 (the other 120 are its calibration split): 33.9% against always-strong's 35.0% at
+**104.0% of always-strong's cost as paid** — less accurate and, at those prices, *more expensive*; priced
+like-for-like it is 97.0% — with
 routing worth **+0.29 points** over escalating the same number of runs at random, interval
 containing zero. **Two benchmarks of natural failures, two failures of the same frozen artefact**,
 which is what moves the claim from "it failed on Who&When" to "it did not transfer".

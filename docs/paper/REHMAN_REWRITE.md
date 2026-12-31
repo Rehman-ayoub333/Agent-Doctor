@@ -40,11 +40,14 @@ checkers will fail on.
 2. **Write "pre-specified", never "pre-registered".** The plan was fixed in this repository's own
    dated decision log, not lodged with an external registry. The checker fails on
    "pre-registered" anywhere in the paper.
-3. **The main text has a hard budget of 7,500 words** and currently sits at **7,500**, measured by
-   the checker from `## Abstract` to `## A. `. **There is no room at all: zero words.** A rewrite
-   that is one sentence longer than what it replaces has to be paid for by moving something to an
-   appendix — never by dropping a caveat or a negative result (DEC-101 (b)). The checker prints the
-   count on every run, so check it after each pass rather than at the end.
+3. **The main text has a hard budget of 7,500 words and now sits at 7,094 — you have 406 words.**
+   They were freed on 1 January 2027 by moving **this paper's history of its own earlier drafts**
+   into **Appendix A.5**: the cost-share denominator, the no-scorer gap an earlier draft misread,
+   the three withdrawn priority claims, the superseded selection rule and the provenance
+   correction. Nothing was dropped — **no limitation, no negative result and no protocol
+   deviation** — and the emoji are out of the main text. The 406 words are for **your five sections
+   and the labelling result**, not for restoring detail an appendix now carries. The checker prints
+   the count on every run, so check it after each pass rather than at the end.
 4. **Every negative result stays.** If your rewrite of a section loses one, the rewrite is wrong,
    not the result.
 5. **Say "real errors" and "planted errors".** Not "natural faults" and not "injected faults" — the
@@ -53,7 +56,7 @@ checkers will fail on.
 
 ---
 
-## 1. The abstract (currently 298 words)
+## 1. The abstract (currently 250 words)
 
 It was rewritten on 27 December to carry the three-part story. The facts are now right; the
 **voice** is the problem, and an abstract is the one paragraph everyone reads.
@@ -64,7 +67,8 @@ It was rewritten on 27 December to carry the three-part story. The facts are now
 |---|---|---|
 | 1 | One policy — signals, coefficients, threshold and prompt — was frozen **before any test label was read**, and the same artefact was then applied to three benchmarks without being refitted. | `configs/frozen.yaml`, the `policy:` block: `freeze_id: policy-freeze-v1`, `frozen_at: 2026-12-22`, `tau: 0.8000`. Then `git tag --list 'policy-freeze-v1'` and `git log -1 policy-freeze-v1` — the tag is dated before DEC-084 opened the test sets on 23 December. |
 | 2 | **On planted errors it works:** 90.0% step-exact against always-strong's 79.2%, at 38.1% of the cost — 31.5% with both arms priced in one regime — on 120 runs. | `reports/m4_results.md` — the Test B rows; §3.5 and Appendix P for the two price regimes. |
-| 3 | **On real errors it fails twice, both times expensively.** First set (184 runs): escalates 90%, costs **103.1%** of always-strong (96.4% priced alike), scores 2.2 points below it. Second set (280 held out): escalates 90.0% at **104.0%** (97.0% priced alike), routing worth **+0.29 [−1.44, +2.06]**. ⛔ **The 104.0% is a correction made 31 Dec 2026** — it was published as 91%, which divided by cheap + strong rather than by the strong call alone. | `reports/m4_results.md` (Test A) and `reports/third_dataset.md` (the 280-run table and its dated correction). |
+| 2a | **The third dataset has 400 runs; the frozen policy was tested on 280.** The other 120 are its calibration split. Say which number you mean every time — §1.1, §5.6 and §8 all said "400" until 1 Jan 2027. | `reports/third_dataset.md`; the split is 120/280 by task group (DEC-099). |
+| 3 | **On real errors it fails twice, both times expensively.** First set (184 runs): escalates 90%, costs **103.1%** of always-strong (96.4% priced alike), scores 2.2 points below it. Second set (280 held out of 400): escalates 90.0% at **104.0%** (97.0% priced alike), routing worth **+0.29 [−1.44, +2.06]**. ⛔ **"Costs more than the model it exists to avoid" is true only at the prices we paid** — say so, as §5.6 now does. The 104.0% itself is a correction of 31 Dec 2026, recorded in Appendix A.5. | `reports/m4_results.md` (Test A) and `reports/third_dataset.md` (the 280-run table and its dated correction). |
 | 4 | **Local tuning is not established.** A rule fitted on the second real set's own 120-run calibration split reaches **+2.81 [+0.01, +5.59]** at **77.3%** of always-strong (published as 68%, same correction) — below the **3.4-point** effect 280 runs were powered to detect. | `reports/third_dataset.md` for +2.81; `reports/third_mde.md` for the 3.4-point floor, which was computed **before** any arm ran. |
 | 5 | The second real set has **one agent with tools and a simulated user, not a multi-agent team**, so only step attribution is measured on it. | `reports/trajerrbench_check.md`: `n_agents = 1`, `is_multi_agent = False`, `label.agent` is `None` on all 400 runs. Also DEC-099's limit (1). |
 
