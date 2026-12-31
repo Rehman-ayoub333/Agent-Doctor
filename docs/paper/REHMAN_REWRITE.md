@@ -40,8 +40,8 @@ checkers will fail on.
 2. **Write "pre-specified", never "pre-registered".** The plan was fixed in this repository's own
    dated decision log, not lodged with an external registry. The checker fails on
    "pre-registered" anywhere in the paper.
-3. **The main text has a hard budget of 7,500 words** and currently sits at **7,498**, measured by
-   the checker from `## Abstract` to `## A. `. **There is no room at all: two words.** A rewrite
+3. **The main text has a hard budget of 7,500 words** and currently sits at **7,500**, measured by
+   the checker from `## Abstract` to `## A. `. **There is no room at all: zero words.** A rewrite
    that is one sentence longer than what it replaces has to be paid for by moving something to an
    appendix — never by dropping a caveat or a negative result (DEC-101 (b)). The checker prints the
    count on every run, so check it after each pass rather than at the end.
@@ -53,7 +53,7 @@ checkers will fail on.
 
 ---
 
-## 1. The abstract (currently 288 words)
+## 1. The abstract (currently 298 words)
 
 It was rewritten on 27 December to carry the three-part story. The facts are now right; the
 **voice** is the problem, and an abstract is the one paragraph everyone reads.
@@ -63,9 +63,9 @@ It was rewritten on 27 December to carry the three-part story. The facts are now
 | # | Fact | Where to check it |
 |---|---|---|
 | 1 | One policy — signals, coefficients, threshold and prompt — was frozen **before any test label was read**, and the same artefact was then applied to three benchmarks without being refitted. | `configs/frozen.yaml`, the `policy:` block: `freeze_id: policy-freeze-v1`, `frozen_at: 2026-12-22`, `tau: 0.8000`. Then `git tag --list 'policy-freeze-v1'` and `git log -1 policy-freeze-v1` — the tag is dated before DEC-084 opened the test sets on 23 December. |
-| 2 | **On planted errors it works:** 90.0% step-exact against always-strong's 79.2%, at 38% of the cost, on 120 runs. | `reports/m4_results.md` — the Test B rows. |
-| 3 | **On real errors it fails twice, both times expensively.** First set (184 runs): escalates 90%, costs **103%** of always-strong, scores 2.2 points below it. Second set (280 held out): escalates 90.0% at **91%** of always-strong's cost, routing worth **+0.29 [−1.44, +2.06]**. | `reports/m4_results.md` (Test A) and `reports/third_dataset.md` (the 280-run table). |
-| 4 | **Local tuning is not established.** A rule fitted on the second real set's own 120-run calibration split reaches **+2.81 [+0.01, +5.59]** — below the **3.4-point** effect 280 runs were powered to detect. | `reports/third_dataset.md` for +2.81; `reports/third_mde.md` for the 3.4-point floor, which was computed **before** any arm ran. |
+| 2 | **On planted errors it works:** 90.0% step-exact against always-strong's 79.2%, at 38.1% of the cost — 31.5% with both arms priced in one regime — on 120 runs. | `reports/m4_results.md` — the Test B rows; §3.5 and Appendix P for the two price regimes. |
+| 3 | **On real errors it fails twice, both times expensively.** First set (184 runs): escalates 90%, costs **103.1%** of always-strong (96.4% priced alike), scores 2.2 points below it. Second set (280 held out): escalates 90.0% at **104.0%** (97.0% priced alike), routing worth **+0.29 [−1.44, +2.06]**. ⛔ **The 104.0% is a correction made 31 Dec 2026** — it was published as 91%, which divided by cheap + strong rather than by the strong call alone. | `reports/m4_results.md` (Test A) and `reports/third_dataset.md` (the 280-run table and its dated correction). |
+| 4 | **Local tuning is not established.** A rule fitted on the second real set's own 120-run calibration split reaches **+2.81 [+0.01, +5.59]** at **77.3%** of always-strong (published as 68%, same correction) — below the **3.4-point** effect 280 runs were powered to detect. | `reports/third_dataset.md` for +2.81; `reports/third_mde.md` for the 3.4-point floor, which was computed **before** any arm ran. |
 | 5 | The second real set has **one agent with tools and a simulated user, not a multi-agent team**, so only step attribution is measured on it. | `reports/trajerrbench_check.md`: `n_agents = 1`, `is_multi_agent = False`, `label.agent` is `None` on all 400 runs. Also DEC-099's limit (1). |
 
 **The trap.** The temptation is to lead with the in-domain 90.0%. Do not. The paper's claim is the
@@ -130,7 +130,7 @@ It currently carries the right facts and reads as a summary. A conclusion should
 |---|---|---|
 | 1 | The answer to the title's question — *when is a cheap model enough?* — is **"it depends entirely on whether the signal transfers, and ours did not"**. | §5.3, §5.6. |
 | 2 | **Two separate sets of real errors, two failures of the same frozen artefact**, which is what moves the claim from "it failed on one benchmark" to "it did not transfer". | `reports/m4_results.md` (Test A) and `reports/third_dataset.md` (Test 1). |
-| 3 | **Non-inferiority alone is not a result.** Out of domain the policy cleared the non-inferiority margin on a technicality while delivering no saving at all — and the cost bar was written into the criterion in advance so that this case could not be reported as a success. | `docs/08_spec_freeze.md` for the criterion; `reports/m4_results.md` for the 103.1% cost figure. |
+| 3 | **Non-inferiority alone is not a result.** Out of domain the policy cleared the non-inferiority margin on a technicality while delivering no saving at all — and the cost bar was written into the criterion in advance so that this case could not be reported as a success. **Which side of 100% the figure lands on depends on the price regime (103.1% as paid, 96.4% priced alike); that it is nowhere near 50% does not.** | `docs/08_spec_freeze.md` for the criterion; `reports/m4_results.md` and §3.5 for both figures. |
 | 4 | **Three findings carry forward independently of the router:** the label leak (`'is_injected': True` in the step text of 9.6% of training and 8.2% of validation, always on the labelled step); the step scorer being beaten by a TF-IDF probe in domain and by a trivial first-step rule out of domain; and trimming not being free — the 9 out-of-domain prompts over the provider's cap scored 0 of 9. | `reports/rq1_baselines.md`, `reports/m1_baselines.md`, `reports/m4_results.md`. |
 | 5 | **What was deliberately not done:** the threshold was never refitted after the test sets were read. The value of the negative half rests entirely on it having been impossible to tune away. | `configs/frozen.yaml` — `tau: 0.8000`, unchanged since 22 December; and DEC-099's stop clause, confirmed by **DEC-101 (c)**. |
 

@@ -2,6 +2,8 @@
 
 **TrajErrBench, tau2-bench part, English edition — 400 real, human-labelled agent failures.** Source `THU-KEG/TrajDebug` at commit `5b04f98`, paper [arXiv:2608.06346](https://arxiv.org/abs/2608.06346). Every test, the choice rule, the measure and the stop condition were fixed in **DEC-099 and committed before the first paid call**; `reports/trajerrbench_check.md` has the free checks and `reports/third_mde.md` the detectable-effect calculation.
 
+⛔ **CORRECTION, 31 December 2026 — the cost shares on this dataset were computed against the wrong denominator, and every one of them was too low.** `always-strong`'s cost per run was reported as **$0.007291**, which is the cheap call **plus** the strong call. Always-strong never makes the cheap call: its cost is the strong call alone, **$0.006395**. Dividing by the sum understated every share on this dataset. **The frozen policy costs 104.0% of always-strong, not 91%** — it is *more* expensive than the model it exists to avoid, not "barely cheaper" — and **the locally fitted rule costs 77.3%, not 68%**. Nothing else moves: no accuracy, no interval, no Δ and no verdict depends on the denominator, and the router's own cost per run of $0.006651 was always right (`cheap + 0.90 × strong`). Test A and Test B were computed against strong-only from the start (`src/agentdoctor/router/references.py`) and are unaffected; `reports/claim_checks.md` §(b) prices all three sets correctly. The bug was in `scripts/third_results.py`, is fixed, and `scripts/check_paper_consistency.py` now tests the property so it cannot come back.
+
 ## 0. The headline
 
 On **280 held-out runs**, grouped into task groups for every interval:
@@ -11,16 +13,16 @@ On **280 held-out runs**, grouped into task groups for every interval:
 | **Test 1** — frozen policy, applied unchanged | 90.0% | 33.9% | $0.006651 | +0.29 [-1.44, +2.06] | **underpowered** (CI contains zero) |
 | **Test 3** — Test 3 (a): escalate iff A3 and A6 disagree | 58.2% | 32.1% | $0.004942 | +2.81 [+0.01, +5.59] | **not established** (CI excludes zero, but +2.81 is below the 3.4-point detectable effect) |
 | always-cheap | 0.0% | 21.4% | $0.000896 | — | — |
-| always-strong | 100.0% | 35.0% | $0.007291 | — | — |
+| always-strong | 100.0% | 35.0% | $0.006395 | — | — |
 | oracle (ceiling, not achievable) | — | 41.1% | — | — | — |
 
 ⚠️ **A CI containing zero is reported as *underpowered*, not as "no effect".** `reports/third_mde.md` puts the smallest detectable gain at **3.4–5.4 points** over 280 runs, recomputed on the real group sizes; an effect smaller than that cannot be separated from zero by this test however real it is.
 
 ### What this says, in three sentences
 
-**1. The frozen router does not transfer.** It reaches 33.9% where always-strong reaches 35.0%, at 91% of always-strong's cost — so it is both **less accurate and barely cheaper** — and its routing adds +0.29 points over escalating the same number of runs at random, with an interval that contains zero. **It is paying almost the full price of the strong model for none of the benefit of choosing.** That is the Test A finding reproduced on a completely disjoint set of real failures.
+**1. The frozen router does not transfer.** It reaches 33.9% where always-strong reaches 35.0%, at 104.0% of always-strong's cost — so it is both **less accurate and more expensive** — and its routing adds +0.29 points over escalating the same number of runs at random, with an interval that contains zero. **It is paying more than the full price of the strong model for none of the benefit of choosing.** That is the Test A finding reproduced on a completely disjoint set of real failures.
 
-**2. The new router is better but not established.** Candidate (a) gets 32.1% at **68% of always-strong's cost**, and its routing adds +2.81 points over a rate-matched control — about ten times the frozen policy's point estimate. But +2.81 is **below the 3.4-point effect this test was powered to detect**, and its interval's lower bound of +0.01 is a hair from zero. **280 runs cannot establish it.** Under DEC-099 that is where this stops: there is no second candidate set and no re-tuned threshold.
+**2. The new router is better but not established.** Candidate (a) gets 32.1% at **77.3% of always-strong's cost**, and its routing adds +2.81 points over a rate-matched control — about ten times the frozen policy's point estimate. But +2.81 is **below the 3.4-point effect this test was powered to detect**, and its interval's lower bound of +0.01 is a hair from zero. **280 runs cannot establish it.** Under DEC-099 that is where this stops: there is no second candidate set and no re-tuned threshold.
 
 **3. A third of the test set is unroutable in principle.** On **85 of 280 runs (30%) both models blame the same wrong step.** No router that works by comparing two models can help there, and no threshold on either model's confidence can either — the two agree, confidently, and are both wrong. That is the ceiling candidate (a) is working under, and it is a property of the two models rather than of the router.
 

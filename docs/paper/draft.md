@@ -1183,11 +1183,11 @@ grouped 5-fold cross-validation over the calibration task groups, every probabil
 | **Test 1** frozen policy, applied unchanged | 90.0% | 33.9% | $0.006651 | +0.29 [−1.44, +2.06] |
 | **Test 3** chosen rule — the two cheap models disagree | 58.2% | 32.1% | $0.004942 | +2.81 [+0.01, +5.59] |
 | always-cheap | 0% | 21.4% | $0.000896 | — |
-| always-strong | 100% | 35.0% | $0.007291 | — |
+| always-strong | 100% | 35.0% | $0.006395 | — |
 | oracle (not achievable) | — | 41.1% | — | — |
 
 **Test 1 fails, in the same expensive direction as §5.4's out-of-domain result.** 33.9% against
-always-strong's 35.0% at **91% of always-strong's cost** — less accurate and barely cheaper — with
+always-strong's 35.0% at **104.0% of always-strong's cost** — less accurate and *more expensive* — with
 routing worth **+0.29 points** over escalating the same number of runs at random, interval
 containing zero. **Two benchmarks of natural failures, two failures of the same frozen artefact**,
 which is what moves the claim from "it failed on Who&When" to "it did not transfer".
@@ -1200,7 +1200,7 @@ can be computed on a sealed test set at all.
 
 **Test 3: chosen by the rule, and not established.** Candidate (a) won on calibration by **3.78
 points** (+5.51 against +1.74), outside the 1.0-point tie-break band, so the tie-break never
-applied. On the held-out set it reaches 32.1% at **68% of always-strong's cost** with **+2.81
+applied. On the held-out set it reaches 32.1% at **77.3% of always-strong's cost** with **+2.81
 points** of routing value — roughly ten times Test 1's point estimate. **But +2.81 is below the
 3.4-point effect the pre-specified power calculation says 280 runs can detect**, and its lower bound
 of +0.01 is a hair from zero. We report it as **not established**, not as a win, and the plan stops

@@ -57,11 +57,11 @@ first paid call** (DEC-099). Source: `reports/third_dataset.md`.
 | **Test 1** frozen policy, applied unchanged | 90.0% | 33.9% | $0.006651 | **+0.29 [−1.44, +2.06]** |
 | **Test 3** locally fitted rule (chosen on the 120) | 58.2% | 32.1% | $0.004942 | **+2.81 [+0.01, +5.59]** |
 | always-cheap | 0% | 21.4% | $0.000896 | — |
-| always-strong | 100% | 35.0% | $0.007291 | — |
+| always-strong | 100% | 35.0% | $0.006395 | — |
 | oracle (not achievable) | — | 41.1% | — | — |
 
 **The frozen router fails again, in the same expensive direction**: 33.9% against always-strong's
-35.0% at **91% of its cost**, with routing worth +0.29 points over escalating as many runs at random
+35.0% at **104.0% of its cost**, with routing worth +0.29 points over escalating as many runs at random
 and an interval containing zero. **Two benchmarks of natural failures, two failures of the same
 frozen artefact** — which is what moves the claim from "it failed on Who&When" to "it did not
 transfer".
@@ -72,7 +72,7 @@ costs more than always-strong. Every signal it reads is a property of the input 
 model's own output, which is why it can be computed on a sealed test set.
 
 ⚠️ **Test 3 is reported as NOT ESTABLISHED, not as a win.** Its +2.81 points is roughly ten times the
-frozen policy's, at two-thirds of always-strong's cost — but it is **below the 3.4-point effect the
+frozen policy's, at 77.3% of always-strong's cost — but it is **below the 3.4-point effect the
 pre-specified power calculation says 280 runs can detect** (`reports/third_mde.md`, computed before
 any arm ran), and its lower bound of +0.01 is a hair from zero. **Local tuning moved the number in
 the right direction and proved nothing.** Under DEC-099 that is where it stops: no third candidate,

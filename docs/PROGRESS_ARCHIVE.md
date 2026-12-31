@@ -1953,3 +1953,85 @@ M2's deadline is 17 Jan. One seed fits the calendar with no slack; **three do no
 - **2026-12-11** — Planning chat: re-dated the plan (DEC-045); found `gemini-2.5-pro` retired (DEC-046 proposed) and new Groq price (DEC-047); branch rule (DEC-048); wrote M1 prompt v2. Next: Rehman answers §7, then runs M1 in Claude Code.
 - **2026-12-11** — Planning chat: created this PROGRESS file and the new-chat handoff. Next: re-date the plan, then the M1 Claude Code prompt.
 - **2026-11-06** — Planning chat: Phases 1–7 done; decisions log; spec freeze; M1 prompt; proposal v2 + PDF. Planning frozen.
+
+## 3-old. Status as of 30 Dec 2026 (sixteenth session)
+
+**All POST-HOC and exploratory under DEC-108, which was committed before anything was computed.
+Nothing refitted, no frozen value moved, $0 spent.** Each report carries the detail; this points.
+
+- 🔍 **TASK 1 — four checks on the main claim, `reports/claim_checks.md`.** **(a)** Δ vs a matched
+  control is **+13.3 [+8.3, +18.0]** planted against **−0.9** and **+0.3** real, contrasts
+  **+14.2** and **+13.0** — **and the paper never says the sets differ measurably**. **(b)** No
+  verdict moves under any price regime, but **103.1% → 96.4%** crosses 100%, so the cost claim
+  holds **only** under the mixed regime; ten sentences listed with line numbers, **nothing
+  edited**. **(c)** A kinder metric rescues nothing, and **§4 promises two metrics that no
+  results section reports**. **(d)** At most **+1.3 and +2.0 points** of gain remain on the real
+  sets.
+- 🔍 **TASK 2 — the same system on both sides, `reports/same_system.md`.** Hand-Crafted **is**
+  Magentic-One (arXiv:2505.00212 §3.1, read), so 47 planted runs can be set against 58 real ones
+  with the framework fixed: Δ **+8.9 [+1.5, +15.6]** against **−0.1**, and on GAIA alone **+8.6**
+  against **−0.3**. **The scorer is where it breaks — recall@3 89.4% → 18.2%**, and five of the
+  nine escalation signals read it. A pure framework effect is **ruled out**; length, task mix and
+  difficulty are **not**.
+- 🔍 **TASK 3 — how early a bad router could be caught, `reports/early_check.md`, 10,000 random
+  orders per set.** **Without labels** DEC-093 §(h) fires on both real sets in **100% of orders at
+  a median n = 5**, the earliest prefix allowed, and on planted in **0.8%**. **With labels almost
+  nothing happens in time:** the strict rule fires at most **0.7%** at any prefix to 150. Δ is
+  exactly `Cov(escalation, gain)`, so the interval is closed-form — **checked against the
+  bootstrap, worst gap 0.21 points**.
+- 🧪 **TASK 4 — a second labelling page, for real mistakes.** 30 Test A runs the cheap full-log arm
+  got wrong, 15 per subset, **roster committed before anybody labels**
+  (`data/splits/error_analysis_real_runs.txt`). Same seven reasons; **new storage key and file
+  names**; step-jump buttons for runs of **6–130 steps**. Checked in Chrome end to end and the
+  **test label wiped**. `compare_error_analysis.py` gained `--set real` and `--cross`, and
+  **`--cross` refuses until both sets are complete**.
+- 🧾 **TASK 5 — PROPOSED DEC-109, a second strong model from another vendor. NOT APPROVED, ships
+  OFF** (`reports/second_strong_model.md`). Anthropic excluded by **DEC-101 (a)**. From **304
+  stored calls and 1,684,408 input tokens**, worst case bounded by the frozen 1600-token cap:
+  `gpt-6.2-sol` **$4.12**, `gemini-4-hydrogen` **$3.09**, `gpt-6.1-terra` **$2.06**. 🔴 **The
+  like-for-like swap does not fit the $2.50 limit** — Sol costs exactly what `claude-sonnet-5-5`
+  costs and is $1.62 over. Proposal: **terra, both sets, $2.06**, +RQ3's $3.30 = **$5.36**, its
+  *"fast, efficient, not a flagship"* caveat in the result. **What would be reported is fixed now,
+  including a result against us.** Flag off, arm **A8** refused before pricing, `openai` added to
+  DEC-100's freeze list, **20 mocked tests**. 🔴 **Not built: no OpenAI batch transport**, and the
+  code refuses rather than silently running at standard prices — about twice the projection.
+
+## 4-old. Next step, superseded 31 Dec 2026 (seventeenth session)
+
+0-NEWEST (30 Dec 2026, sixteenth session). **Three things need you. Two are decisions and one
+is a sentence in the paper that is now wrong.**
+  - **(a) 📄 TWO PROPOSALS ARE WAITING, BOTH BUILT AND BOTH OFF.** **DEC-107**, a bounded re-ask
+    for a refused ResearchDesk turn (+20% of calls, **$2.7680 → $3.2823**, refusals **17.05% →
+    0.50%**), and **DEC-109**, a second strong model from another vendor (**$2.06** worst case for
+    both test sets on `gpt-6.1-terra`; the like-for-like `gpt-6.2-sol` is **$4.12** and does not
+    fit). Together with RQ3 they are **$5.36** of the **$8.1864** left. Read
+    `reports/second_strong_model.md` §4–5 and the two rows in `docs/decisions.md`, then accept,
+    change or reject. **Nothing can run before 11 Jan either way.**
+  - **(b) ✍️ THE PAPER SAYS SOMETHING THE DATA NOW CONTRADICTS, and I did not edit it.**
+    `reports/claim_checks.md` §(b) lists **ten sentences with line numbers**: the cost claim
+    *"more expensive than the model it exists to avoid"* is true **only** under the mixed price
+    regime, and **§4 promises two metrics that no results section reports**. Both are yours to
+    rewrite (REHMAN_REWRITE.md).
+  - **(c) 🔴 RQ3 STILL HAS NO COMMAND LINE, and that is the binding gap.** Seed sampling,
+    injection, diagnosis, the arms and the table are library code with **nothing wired to the
+    CLI**, so DEC-091's dev/test seed split cannot be produced. `reports/rq3_readiness.md` §6
+    lists what each step must do.
+  - **(d) 🧪 THE SECOND LABELLING PAGE IS READY FOR YOU AND UMAIR.** Open
+    `data/exports/AgentDoctor_Labelling_Page_Real.html`: **30 real Test A errors**, the same seven
+    reasons, **separate files** (`error_analysis_real_<name>.csv`). The 30 are committed. Finish
+    the planted sheets too — `--cross` refuses until both sets are done.
+  - **(e) 🟢 $11.8136 of $20 spent; the lock holds until 11 Jan 2027.** The only dated work
+    outstanding is the **1 Feb novelty re-check** and the **28 Feb M4 freeze**.
+
+*(Every superseded "Next step" block is in the archive.)*
+
+## 8-old. Session-log line, moved 31 Dec 2026
+
+- **28 Dec 2026 (thirteenth session)** — Claude Code: **📄 THE PAPER HAS RELATED WORK, A REFERENCE LIST AND A G.2 THAT NAMES EVERY SOURCE, AND THE FREEZE IS GREEN ON A CLONE. $0, no API call.** **DEC-104** corrected the two CRLF hashes in `configs/frozen.yaml` from the git blobs **at the tag** (tag not moved, τ unchanged, both values matching the advisor's to the character) and a fresh clone at `C:\ad-fz` went from **six freeze violations to four** — the four being git-ignored `models/` artefacts. Two tests pin "every committed frozen text file is hashed from LF bytes" and both fail when the old values are restored. ⚠️ `models/scorer_lgbm_v1.txt` is **also** CRLF-hashed; git-ignored, reported, not changed. 🔴 **[19] TRIAGE's short-paper ID is HTTP 404** and pages 376–397 appear nowhere, so the long page is on the evidence the only page — the author correction (sole author **Xizhi Wang**) is confirmed and the venue **contradicts what was sent**. **[8] CHIEF was renamed AND its AG figures moved between versions** (v1 76.80/52.00, v3 76.7/51.6), so the old entry was v1 rather than invented. New **`scripts/check_references.py`** compares every entry's title and full author list with the arXiv API or its anthology page, writes a **dated snapshot** and runs **offline** in 17 tests: **35 of 37 agree, 2 checked by hand**. The paper gained **§2 (449 words)** saying plainly that TRIAGE cascades *stages* with one judge, a **G.2 table** citing a named paper for every number with TRIAGE's cost figures marked **not verified**, citations at first use, **five new bib entries**, a **generated** reference list, and three new checker rules (citation with no entry, entry nothing cites, external number with no citation). Main text **7,491 of 7,500** with nine blocks moved to appendices and nothing dropped. **`scripts/build_tmlr.py`** converts the paper to anonymous TMLR LaTeX at a pinned style commit with an Overleaf zip; **the PDF is not built, because there is no LaTeX here**. 1,372 passed, ruff clean, freeze OK, both paper checkers green, $0 spent.
+
+## 7-old. Q-X as it was filed, closed 31 Dec 2026 by DEC-111 (option (a))
+
+**❓ Q-X — THE ONLY QUESTION THAT MATTERS NOW, and it is a research decision rather than a technical one: what do we do about Test A?** The frozen policy **passes on Test B** (+10.8 [+5.0, +16.7] points at 38.1% of always-strong cost) and **fails its own criterion on Test A** (90% escalation, 103.1% of always-strong cost, Δ −2.2 [−4.9, +0.0], and it does not beat a random control at that rate). The cause is measured: the frozen scorer's recall@3 falls from 96.0% on the calibration set to **35.4%** on Test A, and five of the nine escalation signals depend on that scorer. **Three options.** (a) **Report it as the main limitation and stop** — a cost-aware router that works in domain and demonstrably fails under distribution shift, with the mechanism identified, is a publishable evaluation finding, and the pre-registration is what makes it credible rather than embarrassing. (b) **Pre-register a second study** that fits the policy on a calibration set drawn from *both* sources, which needs a new freeze, new calibration runs and roughly $1–2 of the $12.18 left — new work, not a repair, and it must be reported beside this result rather than instead of it. (c) Report Test B only, which I will not do and which §4.6 forbids. **I recommend (a), with (b) named in §8 as the obvious next study.** 🔒 **What is NOT available: refitting τ on Test A.** It would spend the pre-registration this entire project was built around, and every disclosure in §9 would become false. **Nothing is blocked on this** — it changes what §8 says, not what any number is.
+
+*(30 Dec: `reports/claim_checks.md` adds evidence for (a) — the two sets differ by **+14.2** and **+13.0** points against a matched control — and `reports/same_system.md` rules out the framework as the cause. Left exactly as filed on 23 Dec: its "$12.18 left" was the ledger that day — §6 now reads
+**$8.1864 left** — and its §4.6/§8/§9 are now §5.6/§9/§10 of `draft.md`.)*

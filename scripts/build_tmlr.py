@@ -415,7 +415,11 @@ def build(*, offline: bool, zip_it: bool) -> int:
     print(f"citations resolved: {main.count(chr(92) + 'citep{')} \\citep commands over "
           f"{len(keys)} entries")
     if dropped:
-        symbols = "".join(sorted(dropped))
+        # Printed as code points, not as the glyphs themselves: this runs on a Windows console
+        # whose default encoding is cp1252, and printing an emoji there raises UnicodeEncodeError
+        # *after* main.tex has been written but *before* the zip is made — a build that half
+        # succeeded and reported failure. The code points say the same thing on every console.
+        symbols = " ".join(f"U+{ord(ch):04X}" for ch in sorted(dropped))
         print(f"dropped {len(dropped)} decorative symbol(s) LaTeX cannot set: {symbols}")
     if not any(f"figures/{name}" in main for name in copied):
         print(

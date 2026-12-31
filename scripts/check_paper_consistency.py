@@ -119,6 +119,126 @@ FACTS: tuple[Fact, ...] = (
     ),
 )
 
+@dataclass(frozen=True)
+class CostBasis:
+    """One test set's measured prices, so a stated cost share can be checked against them.
+
+    **The denominator of a cost share is the strong call alone.** always-strong never makes the
+    cheap call; a cascade does, which is why the cascade's own cost is `cheap + rate × strong`.
+    Dividing a cascade cost by `cheap + strong` is the error this class exists to catch: it shipped
+    on the third dataset, where the frozen policy was printed at **91%** of always-strong when it
+    is **104.0%**, and the locally fitted rule at **68%** when it is **77.3%** — the difference
+    between "barely cheaper" and "more expensive than the model it exists to avoid".
+    """
+
+    label: str
+    cheap_usd: float
+    strong_usd: float
+    #: `(name, cascade dollars per run)` for every policy whose share the paper quotes.
+    policies: tuple[tuple[str, float], ...]
+    source: str
+
+    @property
+    def forbidden_total(self) -> str:
+        """`cheap + strong`, which is not the cost of anything the paper names."""
+        return f"${self.cheap_usd + self.strong_usd:.6f}"
+
+    def shares(self) -> list[tuple[str, set[str], set[str]]]:
+        """Per policy: `(name, correctly computed share strings, wrongly computed ones)`."""
+        out = []
+        for name, router_usd in self.policies:
+            right = router_usd / self.strong_usd
+            wrong = router_usd / (self.cheap_usd + self.strong_usd)
+            out.append((name, _share_strings(right), _share_strings(wrong)))
+        return out
+
+
+def _share_strings(share: float) -> set[str]:
+    """How a share may legitimately be written: to the point, and to one decimal."""
+    return {f"{share * 100:.0f}%", f"{share * 100:.1f}%"}
+
+
+#: Prices come from `reports/`, never from the papers themselves. `strong_usd` is **strong-only**.
+COST_BASES: tuple[CostBasis, ...] = (
+    CostBasis(
+        "in-domain test set (Test B, n = 120)",
+        cheap_usd=0.000762,
+        strong_usd=0.005818,
+        policies=(("frozen cascade", 0.002216),),
+        source="reports/m4_results.md",
+    ),
+    CostBasis(
+        "out-of-domain test set (Test A, n = 184)",
+        cheap_usd=0.000892,
+        strong_usd=0.006637,
+        policies=(("frozen cascade", 0.006844),),
+        source="reports/m4_results.md",
+    ),
+    CostBasis(
+        "third dataset (280 held-out runs)",
+        cheap_usd=0.000896,
+        strong_usd=0.006395,
+        policies=(("frozen policy", 0.006651), ("locally fitted rule", 0.004942)),
+        source="reports/third_dataset.md",
+    ),
+)
+
+#: A percentage is a **cost share** when it is written as a share *of* always-strong or *of its
+#: cost*. Accuracy quoted beside always-strong ("33.7% against always-strong's 35.9%") is not, and
+#: is deliberately not matched.
+COST_SHARE = re.compile(
+    r"(\d+(?:\.\d)?)\s?%\*{0,2}\s+of\s+\*{0,2}(?:always-strong|its cost|the cost)",
+    re.IGNORECASE,
+)
+#: A table row whose label *is* the cost share, so every percentage in the row is one.
+COST_SHARE_ROW = re.compile(r"^\|.*cost as % of always-strong", re.IGNORECASE)
+PERCENT = re.compile(r"(\d+(?:\.\d)?)\s?%")
+#: A paragraph saying that a figure was wrong may quote the wrong figure. Every marker names the
+#: correction, so a share that is simply still wrong cannot hide behind one.
+COST_QUOTING_MARKERS = (
+    "correction",
+    "corrected",
+    "was reported as",
+    "was printed as",
+    "understated",
+    "published as",
+)
+
+
+def cost_share_problems(rel: str, lines: list[str], allowed: dict[int, bool]) -> list[str]:
+    """Every stated cost share must divide by the strong call alone.
+
+    Two checks, both narrow on purpose. A share that matches what `cascade / (cheap + strong)`
+    would give, and does not match the correct `cascade / strong`, is the defect itself. And
+    `cheap + strong` may not be given as always-strong's price — though it **is** a real figure
+    elsewhere, since a cascade escalating every run pays exactly that (Appendix F.2, threshold
+    1.00), so the check fires only where the line names always-strong.
+    """
+    problems: list[str] = []
+    for n, line in enumerate(lines, 1):
+        if allowed.get(n, False):
+            continue
+        found = {m.group(1) + "%" for m in COST_SHARE.finditer(line)}
+        if COST_SHARE_ROW.match(line.strip()):
+            found |= {m.group(1) + "%" for m in PERCENT.finditer(line)}
+        names_always_strong = re.search(r"always[- ]strong", line, re.IGNORECASE) is not None
+        for basis in COST_BASES:
+            if basis.forbidden_total in line and names_always_strong:
+                problems.append(
+                    f"COST BASIS  {rel}:{n}: {basis.forbidden_total} is cheap + strong for the "
+                    f"{basis.label}, which is what a cascade costs and not what always-strong "
+                    f"costs. always-strong is ${basis.strong_usd:.6f} ({basis.source})"
+                )
+            for name, right, wrong in basis.shares():
+                for stated in sorted(found & wrong - right):
+                    problems.append(
+                        f"COST BASIS  {rel}:{n}: a cost share of {stated} for the {name} on the "
+                        f"{basis.label} divides by cheap + strong. always-strong does not make "
+                        f"the cheap call, so the share is {sorted(right)[-1]} ({basis.source})"
+                    )
+    return problems
+
+
 RETRACTED: tuple[Retracted, ...] = (
     Retracted(
         r"8\.2 points[^.\n]{0,80}attributable",
@@ -357,6 +477,21 @@ def main() -> int:
             for index, body in para_lines.items()
         }
 
+        #: The same paragraph mechanism, with the cost-correction markers: a paragraph that says a
+        #: share was wrong may name the wrong share.
+        cost_quoting = {
+            index: any(
+                marker in re.sub(r"\s+", " ", " ".join(body)).lower()
+                for marker in COST_QUOTING_MARKERS
+            )
+            for index, body in para_lines.items()
+        }
+        problems.extend(
+            cost_share_problems(
+                rel, lines, {n: cost_quoting[para_of[n - 1]] for n in range(1, len(lines) + 1)}
+            )
+        )
+
         for fact in FACTS:
             seen = {
                 next(g for g in m.groups() if g is not None)
@@ -398,6 +533,7 @@ def main() -> int:
 
     print(
         f"checked {len(FILES)} files, {len(FACTS)} restated facts, {len(RETRACTED)} retractions, "
+        f"{sum(len(b.policies) for b in COST_BASES)} cost shares on {len(COST_BASES)} price bases, "
         f"{len(_bib_numbers())} references cited and resolvable, plus tautologies, doubled words "
         f"and the main text at {words:,} of {WORD_BUDGET:,} words"
     )

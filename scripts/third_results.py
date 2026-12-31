@@ -316,8 +316,15 @@ def phase_results(routing: dict) -> dict[str, object]:
             "cost_per_run": test.cheap_usd,
         },
         "always_strong": {
+            # CORRECTED 31 Dec 2026. This was `cheap_usd + strong_usd`, which is what a *cascade*
+            # costs, not what always-strong costs: always-strong never makes the cheap call. The
+            # sum was then used as the denominator of every cost share on this dataset, which
+            # understated them — the frozen router was printed at 91% of always-strong when it is
+            # 104.0%, and the locally fitted rule at 68% when it is 77.3%. Test A and Test B were
+            # always computed against strong-only (`src/agentdoctor/router/references.py`) and are
+            # unaffected. `scripts/check_paper_consistency.py` now tests the property directly.
             "accuracy": float(strong.mean()),
-            "cost_per_run": test.cheap_usd + test.strong_usd,
+            "cost_per_run": test.strong_usd,
         },
         "oracle": {
             "accuracy": float(np.maximum(cheap, strong).mean()),

@@ -78,7 +78,7 @@
     },
     "always_strong": {
       "accuracy": 0.35,
-      "cost_per_run": 0.00729094825
+      "cost_per_run": 0.006394907142857143
     },
     "oracle": {
       "accuracy": 0.4107142857142857,

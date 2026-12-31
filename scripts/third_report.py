@@ -32,6 +32,26 @@ def _pts(x: float) -> str:
 #: establish, whatever its interval happens to do.
 MDE_FLOOR_POINTS = 3.4
 
+#: ⛔ **A correction to this report's own cost shares, carried in the report rather than quietly
+#: fixed.** It is rendered into the file so that regenerating cannot remove it: a report whose
+#: numbers changed and whose text does not say so is worse than one that was never corrected.
+CORRECTION_2026_12_31 = (
+    "⛔ **CORRECTION, 31 December 2026 — the cost shares on this dataset were computed against "
+    "the wrong denominator, and every one of them was too low.** `always-strong`'s cost per run "
+    "was reported as **$0.007291**, which is the cheap call **plus** the strong call. "
+    "Always-strong never makes the cheap call: its cost is the strong call alone, "
+    "**$0.006395**. Dividing by the sum understated every share on this dataset. **The frozen "
+    "policy costs 104.0% of always-strong, not 91%** — it is *more* expensive than the model it "
+    "exists to avoid, not \"barely cheaper\" — and **the locally fitted rule costs 77.3%, not "
+    "68%**. Nothing else moves: no accuracy, no interval, no Δ and no verdict depends on the "
+    "denominator, and the router's own cost per run of $0.006651 was always right "
+    "(`cheap + 0.90 × strong`). Test A and Test B were computed against strong-only from the "
+    "start (`src/agentdoctor/router/references.py`) and are unaffected; "
+    "`reports/claim_checks.md` §(b) prices all three sets correctly. The bug was in "
+    "`scripts/third_results.py`, is fixed, and `scripts/check_paper_consistency.py` now tests "
+    "the property so it cannot come back."
+)
+
 
 def _verdict(row: dict) -> str:
     """DEC-099's reading rule, applied mechanically — in THREE cases, not two.
@@ -72,6 +92,8 @@ def render(routing: dict, results: dict | None) -> str:
         "paid call**; `reports/trajerrbench_check.md` has the free checks and "
         "`reports/third_mde.md` the detectable-effect calculation."
     )
+    lines.append("")
+    lines.append(CORRECTION_2026_12_31)
     lines.append("")
 
     if results is None:
@@ -141,10 +163,10 @@ def render(routing: dict, results: dict | None) -> str:
             f"**1. The frozen router does not transfer.** It reaches "
             f"{_pct(test1['accuracy'])} where always-strong reaches "
             f"{_pct(base['always_strong']['accuracy'])}, at "
-            f"{test1['cost_per_run'] / base['always_strong']['cost_per_run']:.0%} of "
-            f"always-strong's cost — so it is both **less accurate and barely cheaper** — and its "
+            f"{test1['cost_per_run'] / base['always_strong']['cost_per_run']:.1%} of "
+            f"always-strong's cost — so it is both **less accurate and more expensive** — and its "
             f"routing adds {_pts(test1['delta'])} points over escalating the same number of runs "
-            f"at random, with an interval that contains zero. **It is paying almost the full "
+            f"at random, with an interval that contains zero. **It is paying more than the full "
             f"price of the strong model for none of the benefit of choosing.** That is the Test A "
             f"finding reproduced on a completely disjoint set of real failures."
         )
@@ -152,7 +174,7 @@ def render(routing: dict, results: dict | None) -> str:
         test3_share = test3["cost_per_run"] / base["always_strong"]["cost_per_run"]
         lines.append(
             f"**2. The new router is better but not established.** Candidate (a) gets "
-            f"{_pct(test3['accuracy'])} at **{test3_share:.0%} "
+            f"{_pct(test3['accuracy'])} at **{test3_share:.1%} "
             f"of always-strong's cost**, and its routing adds {_pts(test3['delta'])} points over a "
             f"rate-matched control — about ten times the frozen policy's point estimate. But "
             f"{_pts(test3['delta'])} is **below the {MDE_FLOOR_POINTS:.1f}-point effect this test "
