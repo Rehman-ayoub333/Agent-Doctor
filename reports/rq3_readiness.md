@@ -200,37 +200,84 @@ sampling runs — and seed sampling now has a command.
 
 ## 6. The exact commands for 11 January, in order
 
-🔴 **Read this first: only two of the steps below have a command today.** `agentdoctor
-researchdesk` has exactly two subcommands, `cost` and `pilot`. Seed sampling, injection, diagnosis,
-the RQ3 arms and the table **exist as library code** — `seeds.py`, `inject.py`, `fixer.py`,
-`replay.py`, `rq3.py`, all tested — but **none of them is wired to the command line**, so steps 3
-to 6 cannot be typed on 11 January as they stand. That is a readiness finding in its own right and
-it is listed in §5's table as such.
+✅ **All five steps have a command now** (31 Dec 2026). `agentdoctor researchdesk` has `seeds`,
+`inject`, `diagnose`, `repair` and `analyse` beside `cost` and `pilot`. **Every paid step takes
+`--dry-run` and `--limit-usd`, prints its projection whatever happens, and resumes from what is
+already on disk** — one artefact per unit of work, so a killed run continues instead of paying
+twice. `analyse` calls nothing at all.
 
-**None of these was run.** Steps 1 and 2 are real commands; steps 3 to 6 name what has to be built
-first and what it must then do, in order, so the gap is explicit rather than discovered on the day.
+⛔ **`diagnose` uses the CHEAP MODEL ONLY, so RQ3 does not test the router.** The command prints
+that line, the stored record carries it, and `reports/rq3_results.md` opens with it. RQ3 asks
+whether a *Fixer* repairs a trace; the escalation policy the rest of this project reports takes no
+part in it, and no RQ3 number is evidence about it.
+
+**None of these has been run.** Every one was exercised end to end on mocked answers
+(`tests/test_rq3_cli.py`), and that test asserts **no provider client is constructed**.
 
 ```bash
-# 0. Decide PROPOSED DEC-107 first. If it is approved, set `enabled: true` in configs/models.yaml
-#    and commit that change - there is no flag and no environment variable.
-
-# 1. Re-check the projection against the budget as it is on the day. Runs nothing, spends nothing.
+# 0. Re-check the projection against the budget as it is on the day. Runs nothing, spends nothing.
 uv run agentdoctor researchdesk cost
 
-# 2. Smoke test: 5 questions, 1 run each, dev seeds, dry-run first. $0.0081 projected.
+# 1. Smoke test: 5 questions, 1 run each, dev seeds, dry-run first. $0.0081 projected.
 uv run agentdoctor researchdesk pilot --questions 5 --runs 1 --temperature 0.7 --dry
 uv run agentdoctor researchdesk pilot --questions 5 --runs 1 --temperature 0.7 --limit-usd 0.05
+
+# 2. Seed sampling: 300 questions x 3 clean runs, keep the stable tasks, write the split + hash.
+uv run agentdoctor researchdesk seeds --dry-run
+uv run agentdoctor researchdesk seeds --limit-usd 1.70
+
+# 3. COMMIT THE SPLIT. DEC-091's first precondition is met here and nowhere earlier; step 4
+#    refuses an untracked or a dirty file, and the split's own sha256 refuses an edited one.
+git add data/splits/rq3_seeds.json && git commit -m "data: RQ3 dev/test seed split"
+
+# 4. Injection: 25 kept per fault type, and 5 per type exported for a human to read.
+uv run agentdoctor researchdesk inject --dry-run
+uv run agentdoctor researchdesk inject --limit-usd 0.45
+#    >>> STOP HERE and read data/exports/rq3_injection_check/. An injected step that does not read
+#    >>> as a plausible mistake is a fault the whole of RQ3 would then be measuring.
+
+# 5. Diagnosis: the cheap model names the failing step. 150 traces.
+uv run agentdoctor researchdesk diagnose --dry-run
+uv run agentdoctor researchdesk diagnose --limit-usd 0.10
+
+# 6. Repair: 1 Fixer patch + 3 fix + 3 control + 2 regression runs per trace, 100 traces.
+uv run agentdoctor researchdesk repair --dry-run
+uv run agentdoctor researchdesk repair --limit-usd 1.00
+
+# 7. The table and the verdict. Spends nothing and calls nothing.
+uv run agentdoctor researchdesk analyse
 ```
 
-**Steps 3 to 6 need a CLI that does not exist yet.** Each one is a wrapper over code that is
-already written and tested; what is missing is the entry point, its budget dry-run and its report.
+### The cost limits, per step and for the day
 
-| step | what it must do | the code it would call |
-|---|---|---|
-| 3. seed sampling | 300 questions x 3 clean runs on dev seeds, keep the stable tasks | `seeds.stable_tasks`, `seeds.split_seeds` |
-| 4. commit the split | write and **commit** the dev/test split - DEC-091's first precondition is met here, not before | `seeds.SeedSplit` |
-| 5. injection, diagnosis, the arms | 25 kept per fault type, 150 diagnosed, 100 traces x (3 fix + 3 control + 2 regression) | `inject.build_candidate`, `fixer.propose_fix`, `replay` |
-| 6. the table and the verdict | T8 pooled and per fault type, with DEC-091's success rule applied and every dropped pair listed | `rq3.analyse`, `rq3.analyse_by_fault`, `rq3.verdict` |
+| step | cap in code | what it buys | runs nothing if |
+|---|---:|---|---|
+| `seeds` | **$1.70** | 300 questions x 3 clean runs | the projection is over the cap or over `--limit-usd` |
+| `inject` | **$0.45** | ~350 injector calls for 150 kept traces | the split is missing, untracked or dirty |
+| `diagnose` | **$0.10** | 150 cheap-model diagnoses | — |
+| `repair` | **$1.00** | 100 patches + 800 arm runs | — |
+| `analyse` | **$0.00** | T8, the verdict, the drops, the sensitivity | it never calls anything |
+| **the whole day** | **$3.30** | | |
 
-**If step 2's refusal rate is worse than the 2.4% of runs projected in §2, stop and say so** rather
-than building step 3: that is the number this whole page exists to make checkable.
+The per-step caps sum to **$3.25**, inside the **$3.30** day. They are in the code, not only in this
+table, so forgetting `--limit-usd` is not a way past them — and the **$20 global cap** refuses after
+all of them anyway. A projection that exceeds a cap refuses **before the first call**, which is a
+different thing from a budget guard that refuses mid-run.
+
+### The stop conditions, fixed before the day
+
+1. **If step 1's refusal rate is worse than §2 projects, stop and say so** rather than going on to
+   step 2. That figure is what this page exists to make checkable.
+2. **If the injected steps do not read as plausible mistakes** (step 4's export), stop. The
+   injector prompt is what the remaining traces would be built on.
+3. **If seed sampling cannot fill a 20-task dev split and leave a test set**, `split_seeds` raises
+   rather than returning an empty test set, and the answer is to sample more seeds — not to shrink
+   the dev split.
+4. **If the measured seed-task flake rate is above 16.3%**, the regression arm is reported as
+   **uninformative** (§2a). DEC-112's ceiling is not raised to fit it.
+5. **If the sensitivity analysis flips the verdict**, the result is reported as **NOT ESTABLISHED**
+   (§3). It is never reported as a pass.
+6. **If any step's projection exceeds its cap**, it refuses and nothing is called. The cap is
+   raised only by a committed change, never by a flag.
+7. **No paid call before 11 January 2027** (DEC-100), enforced at every provider-client
+   constructor, with no environment variable.

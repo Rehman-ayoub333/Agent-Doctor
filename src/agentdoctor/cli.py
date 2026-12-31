@@ -440,6 +440,85 @@ def _cmd_researchdesk_cost(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_researchdesk_step(args: argparse.Namespace) -> int:
+    """RQ3's five steps (TASK 3). Every paid one dry-runs, and `analyse` spends nothing.
+
+    **`--dry-run` constructs no client**: the projection is arithmetic over `configs/pricing.yaml`
+    and the work already on disk, so it is reachable today even though DEC-100 refuses every paid
+    call until 11 January 2027. The live seams are assembled by `Desk.live()`, which **raises**
+    until that day.
+    """
+    from agentdoctor.paths import REPO_ROOT
+    from agentdoctor.researchdesk import desk as desk_mod
+
+    step = str(args.step)
+    dry = bool(getattr(args, "dry_run", False))
+    limit_usd = getattr(args, "limit_usd", None)
+    limit = getattr(args, "limit", None)
+
+    try:
+        if step == "analyse":
+            analysis = desk_mod.cmd_analyse()
+            print(analysis.verdict)
+            print(f"wrote {desk_mod.RESULT_PATH.relative_to(REPO_ROOT).as_posix()}")
+            return 0
+
+        # A dry run needs no seams at all, which is the point: it is arithmetic, not a call.
+        seams = desk_mod.Desk(
+            run_clean=_refuse("run_clean"),
+            injector=None,
+            diagnoser=_refuse("diagnoser"),
+            fixer_client=None,
+            replay_run=_refuse("replay_run"),
+            questions=_sampler(),
+        ) if dry else desk_mod.Desk.live()
+
+        if step == "seeds":
+            desk_mod.cmd_seeds(
+                seams, n_questions=limit or 300, dry_run=dry, limit_usd=limit_usd
+            )
+        elif step == "inject":
+            desk_mod.cmd_inject(
+                seams, traces=(), kept_per_fault=limit or 25, dry_run=dry, limit_usd=limit_usd
+            )
+        elif step == "diagnose":
+            desk_mod.cmd_diagnose(seams, cap=limit or 150, dry_run=dry, limit_usd=limit_usd)
+        elif step == "repair":
+            desk_mod.cmd_repair(seams, cap=limit or 100, dry_run=dry, limit_usd=limit_usd)
+        else:  # pragma: no cover - argparse restricts the choices
+            raise ValueError(f"unknown step {step!r}")
+    except (
+        desk_mod.LimitExceeded,
+        desk_mod.SplitMissing,
+        desk_mod.SplitNotCommitted,
+        desk_mod.NothingToDo,
+        NotImplementedError,
+    ) as exc:
+        print(f"REFUSED: {exc}")
+        return 2
+    return 0
+
+
+def _refuse(name: str):
+    """A seam that raises if a dry run ever reaches it. It must not."""
+
+    def seam(*_args, **_kwargs):
+        raise AssertionError(f"a dry run called {name}; a dry run must not call anything")
+
+    return seam
+
+
+def _sampler():
+    """`pilot.sample_questions`, imported lazily so a dry run of another step does not fetch."""
+
+    def sample(n: int):
+        from agentdoctor.researchdesk.pilot import sample_questions
+
+        return sample_questions(n)
+
+    return sample
+
+
 def _cmd_researchdesk_pilot(args: argparse.Namespace) -> int:
     """DEC-094's clean-run pilot. **Dry-runs first and refuses to start over the limit.**"""
     from agentdoctor.data import db
@@ -910,6 +989,37 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--dry", action="store_true", help="project the cost and make no call")
     p.set_defaults(func=_cmd_researchdesk_pilot)
+
+    # --- RQ3's five steps (TASK 3, 31 Dec 2026) -------------------------------------------
+    #
+    # Until this existed, seed sampling, injection, diagnosis, the arms and the table were tested
+    # library code with no entry point, so DEC-091's first precondition - a committed dev/test seed
+    # split - could not be produced at all. Every paid step takes `--dry-run` and `--limit-usd`,
+    # prints its projection whatever happens, and resumes from what is already on disk.
+    for name, help_text in (
+        ("seeds", "sample questions, run the clean app 3x each, write the dev/test split + hash"),
+        ("inject", "rewrite one step per trace; refuses an uncommitted split; exports 5 per fault"),
+        ("diagnose", "the CHEAP MODEL ONLY names the failing step. RQ3 does NOT test the router"),
+        ("repair", "one Fixer patch per trace, then 3 fix + 3 control + 2 regression runs"),
+        ("analyse", "T8, the verdict, the dropped pairs, the sensitivity check. Spends nothing"),
+    ):
+        p = researchdesk_sub.add_parser(name, help=help_text)
+        if name != "analyse":
+            p.add_argument(
+                "--dry-run",
+                action="store_true",
+                help="print the projection and call nothing (no client is constructed)",
+            )
+            p.add_argument(
+                "--limit-usd",
+                type=float,
+                default=None,
+                help="refuse before the first call if the projection exceeds this",
+            )
+        p.add_argument(
+            "--limit", type=int, default=None, help="cap the units of work this step attempts"
+        )
+        p.set_defaults(func=_cmd_researchdesk_step, step=name)
 
     return parser
 

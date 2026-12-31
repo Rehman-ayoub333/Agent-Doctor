@@ -15,7 +15,7 @@
 > 4. Commit the update: `docs: update progress`. Use real timestamps; never squash or rebase.
 > 5. **Advisor loop (DEC-050):** Claude Code is the only one that commits here. It ends each session with a HANDOFF block; Rehman pastes it to the planning chat (advisor), which sends back doc changes + the next prompt.
 
-**Last updated:** 30 Dec 2026, sixteenth session · **$11.8136 of $20 spent** · 1,484 tests pass ·
+**Last updated:** 31 Dec 2026, seventeenth session · **$11.8136 of $20 spent** · 1,594 tests pass ·
 `agentdoctor freeze` OK · both paper checkers green.
 
 **The project in one line:** a cheap ML step scorer feeds a router that decides, per failed
@@ -97,6 +97,17 @@ a command line, both mocked.** Each report and DEC carries the detail; this poin
   both test sets, $2.50 limit, worst case $2.058. **The flag stays off.** The one thing that was
   missing is built: **`llm/openai_batch.py`**, the OpenAI Batch API — JSONL upload, polling, and
   **both** result files read — with **22 mocked tests and no client constructed in any of them**.
+- 🛠️ **TASK 3 — RQ3 HAS A COMMAND LINE (DEC-113), AND IT IS THE GAP THAT WAS BINDING.**
+  `agentdoctor researchdesk` gained **`seeds`, `inject`, `diagnose`, `repair`, `analyse`**. Every
+  paid step: `--dry-run` **constructs no client** (the seeds dry run does not even fetch the
+  question list), `--limit-usd` **and a cap in the code** refuse **before the first call**, and
+  each resumes from one artefact per unit of work. `seeds` writes the split **and its sha256**;
+  `inject` **asks git** whether the split is committed and **exports 5 traces per fault type for a
+  human to read**; `analyse` refuses dev seeds and reports the verdict, T8, **the dropped pairs**,
+  the sensitivity check and the split by right/wrong diagnosis. ⛔ **`diagnose` is the cheap model
+  only, so RQ3 does not test the router** — printed, stored and in the report. **The day is capped
+  at $3.30** (steps sum to $3.25, the plan projects $2.7680), and **one end-to-end test drives all
+  five steps on mocks and proves no client is created.**
 
 ## 5. Milestones (re-dated 11 Dec, DEC-045)
 | Milestone | Dates | Status |
@@ -107,15 +118,16 @@ a command line, both mocked.** Each report and DEC carries the detail; this poin
 | M3 Router (🔒 freeze 7 Feb; ⚡ target 17 Jan) | 18 Jan–7 Feb (⚡ target 4–17 Jan) | ⏳ **85% — 🔒 THE POLICY IS FROZEN, 22 Dec 2026** (`policy-freeze-v1`, post-call cascade τ = 0.80), **47 days before the 7 Feb deadline and 26 days before M3's window even opens**. What remains is applying it, which is M4 |
 | M4 Final runs + results (🔒 novelty re-check 1 Feb; 🔒 frozen 28 Feb; ⚡ target 7 Feb) | 8–28 Feb (⚡ target 18 Jan–7 Feb) | — |
 | M5 Paper draft (🔒 26 Mar 2027, fixed; ⚡ v1 to supervisor 28 Feb) | 1–26 Mar (⚡ from 8 Feb) | — |
-| M6 RQ3 / ResearchDesk | 5 Apr–2 May | ⏸️ **30%, and a gap found on 29 Dec**: seed sampling, injection, diagnosis, the arms and the table are written and tested as library code with **nothing wired to the command line**, so DEC-091's dev/test seed split cannot be produced yet (`reports/rq3_readiness.md`). No paid call before 11 Jan 2027 |
+| M6 RQ3 / ResearchDesk | 5 Apr–2 May | ⏳ **45% — THE CLI GAP FOUND ON 29 DEC IS CLOSED (DEC-113).** All five steps (`seeds`, `inject`, `diagnose`, `repair`, `analyse`) are wired, dry-run, limit-checked, resumable and **tested end to end on mocks**, and the rules are now decided too: **DEC-112** (regression), **DEC-107** (re-ask, +1 attempt, $0.00) and **DEC-109** (planned, flag off). The day is costed at **$3.30 or less** with its commands and stop conditions in `reports/rq3_readiness.md` §6. **Nothing has run: no paid call before 11 Jan 2027** |
 | M7 Dashboard | 3–30 May (⚡ started 27 Dec 2026) | ⏳ **80% — ALL SEVEN PAGES BUILT on real data, read-only, hosted on Streamlit** (DEC-103), with 40 tests. Overview, Agent room (both sources), Runs, Diagnosis, Blame, Router and Lab; the three widths pass; nothing on any page is a constant copied from a report. **Upload is built too (DEC-106, 29 Dec)** — read in the browser, mocked answer, three widths checked. What is left: **Repair** (05b §5: added when it works, and it needs RQ3, which waits for 11 Jan 2027), the presented frame rate read with the window in front, and 05b §5.6's "11 of 181", which recomputes as 10 |
 | M8 Final submission | 31 May–27 Jun | — |
 
 ## 5a. % complete (DEC-059 rule 3)
 
-**Overall: 75.0%** · **Paper track (M1–M5): 91.4%** · *(28 Dec, twelfth session: **nothing moved** — a reference sweep, a fresh-install check and two blank annotation sheets are corrections and tooling, not milestone work. Previous: M7 15% → 70% under DEC-103.)*
-
-*(**29 Dec, fifteenth session: M7 70% → 80% for the Upload page**, which is one of the two pages 05b had left; Repair cannot follow until RQ3 runs. On the standing convention nothing else moved — shortening `PROGRESS.md` is tooling, and an RQ3 readiness report with a **proposal** and a flag that ships **off** is preparation, not a deliverable. M6 stays at 30%: the CLI gap it found was always there, so naming it is not a regression. The per-session reasoning for every earlier move is in the archive.)*
+**Overall: 76.2%** · **Paper track (M1–M5): 91.4%** · *(31 Dec, seventeenth session: **M6 30% →
+45%** — the CLI gap of 29 Dec is closed and RQ3's three open rules are decided, which is the first
+M6 movement since the milestone was opened. Nothing else moved: a correction, a closed question and
+a rebuilt bundle are corrections and tooling.)* · *(28 Dec, twelfth session: **nothing moved** — a reference sweep, a fresh-install check and two blank annotation sheets are corrections and tooling, not milestone work. Previous: M7 15% → 70% under DEC-103.)*
 
 ## 6. Budget ledger summary
 
@@ -145,9 +157,11 @@ snapshots — 23 Dec, 22 Dec and before — are in the archive.
   - **(c) 🧪 BOTH LABELLING SHEETS ARE STILL WAITING** for you and Umair —
     `data/exports/AgentDoctor_Labelling_Page_Real.html` (30 real Test A errors) and the planted
     sheets. `compare_error_analysis.py --cross` refuses until both sets are complete.
-  - **(d) 🟢 $11.8136 of $20 spent; the lock holds until 11 Jan 2027.** RQ3's day is costed at
-    **$3.30 or less** and its commands are in `reports/rq3_readiness.md`. The only dated work
-    outstanding is the **1 Feb novelty re-check** and the **28 Feb M4 freeze**.
+  - **(d) 🟢 RQ3 IS READY TO BE TYPED ON 11 JANUARY.** `reports/rq3_readiness.md` §6 has the
+    commands in order, the per-step caps and **seven stop conditions**; the day is **$3.30 or
+    less** and **step 3 is "commit the split", which is yours**. **$11.8136 of $20 spent** and the
+    lock holds until 11 Jan 2027. The only dated work outstanding is the **1 Feb novelty re-check**
+    and the **28 Feb M4 freeze**.
 
 *(Every superseded "Next step" block is in the archive.)*
 
@@ -163,7 +177,7 @@ snapshots — 23 Dec, 22 Dec and before — are in the archive.
 
 **The last four. The other 38 are in the archive — the window is four rather than five because this file has a 25 KB limit and five of these lines is a third of it.**
 
-- **31 Dec 2026 (seventeenth session)** — Claude Code: **⛔ TWO PUBLISHED NUMBERS WERE WRONG IN OUR FAVOUR, AND RQ3 NOW HAS RULES AND A COMMAND LINE. $0, no API call.** **DEC-110:** every cost share on the third dataset divided by **cheap + strong**, but always-strong never makes the cheap call — so the frozen router costs **104.0%**, **not 91%**, and the locally fitted rule **77.3%, not 68%**. It is *more* expensive than the model it exists to avoid; **"barely cheaper" is withdrawn**. Nothing else moves, and re-running the results phase reproduced every other figure bit-for-bit. **`check_paper_consistency.py` now tests the basis of every cost share.** The paper also gained **two price regimes** (paid **38.1 / 103.1 / 104.0%**, like-for-like **31.5 / 96.4 / 97.0%**) and a new **§5.7** carrying the planted-against-real contrast (**+14.2**, **+13.0**), the two secondary metrics §4 promised and no results section reported, the largest gain still possible (**+1.3**, **+2.0**), the same system on both sides and the early warning — all post-hoc, each saying what it does **not** show, in **Appendices P–U**; main text **7,500 of 7,500**, nothing dropped. **DEC-111 closes Q-X on option (a).** **DEC-112:** `rq3.py` failed the whole study if **one** patch broke both clean tasks, but a "stable" task fails a later run **10.8% [4.5, 20.0]** of the time — so the old rule failed a **perfectly clean study 69.0%** of the time. New rule: **at most 5% of patches may break both** (0.12% false alarm), main rule untouched, and it is **not safe above a 16.3% flake rate**, which the plan says rather than raising the ceiling. **DEC-107 accepted with changes:** all **818** refused 400s carry `failed_generation`, so **the repair retry already fires and two attempts are already in force** — the accepted change is **one more** (runs lost **3.05% → 0.10%**) and it costs **$0.00**, because **all 913 refused calls are billed nothing**; the proposal's **$3.2823** was **$0.51 too high**. **DEC-109: Option A accepted as PLANNED, not cleared to spend**, and the **OpenAI batch transport is built** (22 mocked tests, no client constructed). Flags stay off; TMLR bundle rebuilt; $0 spent.
+- **31 Dec 2026 (seventeenth session)** — Claude Code: **⛔ TWO PUBLISHED NUMBERS WERE WRONG IN OUR FAVOUR, AND RQ3 NOW HAS RULES AND A COMMAND LINE. $0, no API call.** **DEC-110:** every cost share on the third dataset divided by **cheap + strong**, but always-strong never makes the cheap call — so the frozen router costs **104.0%**, **not 91%**, and the locally fitted rule **77.3%, not 68%**. It is *more* expensive than the model it exists to avoid; **"barely cheaper" is withdrawn**. Nothing else moves, and re-running the results phase reproduced every other figure bit-for-bit. **`check_paper_consistency.py` now tests the basis of every cost share.** The paper also gained **two price regimes** (paid **38.1 / 103.1 / 104.0%**, like-for-like **31.5 / 96.4 / 97.0%**) and a new **§5.7** carrying the planted-against-real contrast (**+14.2**, **+13.0**), the two secondary metrics §4 promised and no results section reported, the largest gain still possible (**+1.3**, **+2.0**), the same system on both sides and the early warning — all post-hoc, each saying what it does **not** show, in **Appendices P–U**; main text **7,500 of 7,500**, nothing dropped. **DEC-111 closes Q-X on option (a).** **DEC-112:** `rq3.py` failed the whole study if **one** patch broke both clean tasks, but a "stable" task fails a later run **10.8% [4.5, 20.0]** of the time — so the old rule failed a **perfectly clean study 69.0%** of the time. New rule: **at most 5% of patches may break both** (0.12% false alarm), main rule untouched, and it is **not safe above a 16.3% flake rate**, which the plan says rather than raising the ceiling. **DEC-107 accepted with changes:** all **818** refused 400s carry `failed_generation`, so **the repair retry already fires and two attempts are already in force** — the accepted change is **one more** (runs lost **3.05% → 0.10%**) and it costs **$0.00**, because **all 913 refused calls are billed nothing**; the proposal's **$3.2823** was **$0.51 too high**. **DEC-109: Option A accepted as PLANNED, not cleared to spend**, and the **OpenAI batch transport is built** (22 mocked tests, no client constructed). Flags stay off. **DEC-113: RQ3 HAS A COMMAND LINE** — `seeds`, `inject`, `diagnose`, `repair`, `analyse`, every paid step with `--dry-run` (no client constructed), a cap in the code as well as `--limit-usd`, and resume from one artefact per unit of work; `seeds` writes the split **and its sha256**, `inject` **asks git** whether it is committed and exports **5 traces per fault type for a human**, `analyse` refuses dev seeds and reports the verdict, T8, **the dropped pairs**, the sensitivity and the split by right/wrong diagnosis; **`diagnose` is the cheap model only, so RQ3 does not test the router**, said in three places; the day is capped at **$3.30** and **one end-to-end test on mocks proves no client is created**. 1,594 passed, ruff clean, freeze OK, both paper checkers green, TMLR bundle rebuilt, $0 spent.
 
 - **30 Dec 2026 (sixteenth session)** — Claude Code: **🔍 THE GAP BETWEEN PLANTED AND REAL IS MEASURABLE, SURVIVES HOLDING THE SYSTEM FIXED, AND WOULD HAVE BEEN CAUGHT ON DAY ONE WITHOUT LABELS. $0, no API call.** **DEC-108 fixed every comparison, metric, interval and reading BEFORE anything was computed.** Δ vs a matched control is **+13.3 [+8.3, +18.0]** planted against **−0.9** and **+0.3** real; no verdict moves under any price regime, but **103.1% → 96.4%** crosses 100%, so one headline sentence holds **only** under the mixed regime, and **§4 promises two metrics that no results section reports**. Hand-Crafted **is** Magentic-One, so the framework can be held fixed: Δ **+8.9 [+1.5, +15.6]** against **−0.1**. **The scorer is where it breaks — recall@3 89.4% → 18.2%.** DEC-093 §(h)'s label-free rule fires on both real sets in **100% of orders at a median n = 5** and on planted in **0.8%**, while the strict labelled rule never fires in time; Δ is exactly `Cov(escalation, gain)`, **checked against the bootstrap, worst gap 0.21 points**. A second labelling page covers **30 real** Test A errors, roster committed before anybody labels. 🔴 **PROPOSED DEC-109** (not approved, flag off) prices a second strong model from stored tokens: the like-for-like `gpt-6.2-sol` is **$4.12**, over its $2.50 limit; `gpt-6.1-terra` is **$2.06**; and **no OpenAI batch transport is built**. 1,484 passed, ruff clean, freeze OK, both paper checkers green, $0 spent.
 

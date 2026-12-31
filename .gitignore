@@ -46,6 +46,13 @@ data/features/
 # session id of whoever happened to write the cache first.
 data/cache/
 
+# RQ3's working state (`agentdoctor researchdesk seeds|inject|diagnose|repair`). It carries task
+# and step text, which is the same reason data/exports/ is ignored, and every file is regenerable
+# by re-running the step that wrote it. The ONE artefact that is committed is the seed split,
+# data/splits/rq3_seeds.json, because DEC-091's first precondition is that it exists in the
+# repository before injection starts - and `researchdesk inject` refuses an untracked one.
+data/rq3/
+
 # hand-off exports: these carry raw trace text (task and step content) lifted out of the DB, so
 # they follow the DB's rule and not the reports' one. Regenerable - e.g. the error-analysis sheet
 # comes from `scripts/export_umair_error_analysis.py`.

@@ -2035,3 +2035,7 @@ is a sentence in the paper that is now wrong.**
 
 *(30 Dec: `reports/claim_checks.md` adds evidence for (a) — the two sets differ by **+14.2** and **+13.0** points against a matched control — and `reports/same_system.md` rules out the framework as the cause. Left exactly as filed on 23 Dec: its "$12.18 left" was the ledger that day — §6 now reads
 **$8.1864 left** — and its §4.6/§8/§9 are now §5.6/§9/§10 of `draft.md`.)*
+
+## 5a-old. The 29 Dec % note, moved 31 Dec 2026 for the 25 KB limit
+
+*(**29 Dec, fifteenth session: M7 70% → 80% for the Upload page**, which is one of the two pages 05b had left; Repair cannot follow until RQ3 runs. On the standing convention nothing else moved — shortening `PROGRESS.md` is tooling, and an RQ3 readiness report with a **proposal** and a flag that ships **off** is preparation, not a deliverable. M6 stays at 30%: the CLI gap it found was always there, so naming it is not a regression. The per-session reasoning for every earlier move is in the archive.)*
