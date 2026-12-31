@@ -158,15 +158,36 @@ Specified in [`docs/05b_frontend_spec.md`](docs/05b_frontend_spec.md) and
 | M3 | Escalation policy and threshold sweep (RQ2) | 100% |
 | M4 | Final runs and results | 90% |
 | M5 | Paper draft (due 26 March 2027) | 70% |
-| M6 | RQ3 and ResearchDesk | 30% |
+| M6 | RQ3 and ResearchDesk | 50% |
 | M7 | Dashboard | 80% |
 | M8 | Final submission | 0% |
 
-**Overall 75.0%; paper track (M1–M5) 91.4%** (DEC-059 rule 3's weights). The third dataset is
-**finished**, not in flight: its 280 test labels were opened on 25 December 2026 and all three of
-DEC-099's tests are answered. **M7 moves 70% → 80% for the Upload page** (29 December): it reads a run of your own in the
-browser, calls nothing and says so. No further: **Repair is not built** and cannot be until RQ3
-runs, the presented frame rate has not been read with the window in front, and one of the spec's
+**Overall 77.0%; paper track (M1–M5) 91.4%.** The weights are DEC-059 rule 3's — M1 10, M2–M5 15
+each, M6–M8 10 each, summing to 100 — and the overall figure is their weighted sum, shown here so it
+can be checked rather than taken:
+
+```
+10(1.00) + 15(1.00) + 15(1.00) + 15(0.90) + 15(0.70) + 10(0.50) + 10(0.80) + 10(0.00)
+= 10 + 15 + 15 + 13.5 + 10.5 + 5 + 8 + 0 = 77.0
+```
+
+Paper track is the same sum over M1–M5 only: 64 of 70 = 91.4%.
+
+**M6 moves 30% → 50% (1 January 2027), and the reason is narrower than it looks.** RQ3's five
+commands existed on 31 December and were tested *as commands*; on 1 January the advisor found **nine
+faults in how they fit together**, every one confirmed in the code — among them that seed sampling
+threw away the clean traces it had paid for, that injection kept candidates without replaying them
+to see whether the fault broke the run, that the regression arm ran with no clean seeds so DEC-112's
+side-condition passed with nothing tested, and that two of the six fault types would never have been
+repaired at all. All nine are fixed, each with a test that failed first, and `Desk.live()` is now
+built and driven end to end through the **real** command line against a provider injected below the
+shared client. **So the build is complete and verified; none of the experiment has been run.** 50% is
+that midpoint, and the previous 30% was, in hindsight, generous.
+
+The third dataset is **finished**, not in flight: its 280 test labels were opened on 25 December 2026
+and all three of DEC-099's tests are answered. **M7 is 80%**: the Upload page reads a run of your own
+in the browser, calls nothing and says so. No further — **Repair is not built** and cannot be until
+RQ3 runs, the presented frame rate has not been read with the window in front, and one of the spec's
 own figures recomputes differently (10 of 181, not 11).
 [`docs/PROGRESS.md`](docs/PROGRESS.md) is the authoritative status file — short, with the history in
 [`docs/PROGRESS_ARCHIVE.md`](docs/PROGRESS_ARCHIVE.md);

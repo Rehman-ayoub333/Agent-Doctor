@@ -2039,3 +2039,84 @@ is a sentence in the paper that is now wrong.**
 ## 5a-old. The 29 Dec % note, moved 31 Dec 2026 for the 25 KB limit
 
 *(**29 Dec, fifteenth session: M7 70% → 80% for the Upload page**, which is one of the two pages 05b had left; Repair cannot follow until RQ3 runs. On the standing convention nothing else moved — shortening `PROGRESS.md` is tooling, and an RQ3 readiness report with a **proposal** and a flag that ships **off** is preparation, not a deliverable. M6 stays at 30%: the CLI gap it found was always there, so naming it is not a regression. The per-session reasoning for every earlier move is in the archive.)*
+
+## 3-old. Status as of 31 Dec 2026 (seventeenth session)
+
+**$0 spent, no API call. Two published numbers were wrong and are corrected; RQ3 now has rules and
+a command line, both mocked.** Each report and DEC carries the detail; this points.
+
+- ⛔ **TASK 1a — A PUBLISHED COST SHARE WAS WRONG IN OUR FAVOUR AND IS CORRECTED EVERYWHERE
+  (DEC-110).** `scripts/third_results.py` divided by **cheap + strong**; always-strong never makes
+  the cheap call. The frozen router costs **104.0%** of always-strong on the third dataset, **not
+  91%** — *more* than the model it exists to avoid, so **"barely cheaper" is withdrawn** — and the
+  locally fitted rule **77.3%, not 68%**. **Nothing else moves:** no accuracy, interval, Δ or
+  verdict, and re-running the results phase reproduced every other figure bit-for-bit. Test A and
+  Test B were always strong-only. **The paper checker now tests the basis of every cost share**
+  (17 tests).
+- 📄 **TASK 1b–1g — THE PAPER IS CORRECTED, 7,500 of 7,500 words, both checkers green.** Prices
+  given in two regimes (paid **38.1 / 103.1 / 104.0%**, like-for-like **31.5 / 96.4 / 97.0%**, §3.5
+  and Appendix P) with every price-dependent sentence reworded. New **§5.7**: the planted-against-real
+  contrast (**+14.2**, **+13.0**), the two secondary metrics §4 promised and never reported, the
+  largest gain still possible (**+1.3**, **+2.0**), the same system on both sides and the early
+  warning — all labelled post-hoc, each saying what it does **not** show, with **Appendices P–U**.
+  No limitation and no negative result dropped; §6.4/§6.5 moved to Appendix U. TMLR bundle rebuilt.
+- ✅ **TASK 1f — Q-X IS CLOSED: option (a), DEC-111.** The failure on real errors is the main
+  finding. Option (b) is named in §7 as the next study and is not started.
+- ⛔ **TASK 2a — RQ3'S REGRESSION RULE WAS A TEST OF THE HARNESS (DEC-112).** `rq3.py` failed the
+  whole study if **one** patch broke both its clean tasks — but a task is only *declared* stable on
+  3 agreeing runs, and the stored trial calls say such a task fails a later run **10.8% [4.5, 20.0]**
+  of the time, so the old rule failed a **perfectly clean study 69.0%** of the time. **New rule: at
+  most 5% of patches may break both** (0.12% false alarm). **The main rule is untouched.** ⚠️ Above
+  a **16.3%** flake rate the new rule is not safe either, and the plan says the arm is uninformative
+  rather than raising the ceiling.
+- ✅ **TASK 2b — DEC-107 ACCEPTED WITH CHANGES, and the change is the number.** All **818** refused
+  400s carry `failed_generation`, so **DEC-034's repair retry already fires and two attempts are
+  already in force** — the proposal was sized against one. The accepted change is **one more
+  attempt** (runs lost **3.05% → 0.10%**, the smallest limit inside the 1% ceiling), the **same in
+  every arm**, and **it costs $0.00**: all **913** refused calls are billed nothing. The proposal's
+  **$3.2823** was **$0.51 too high**; the real cost is **quota**, +16.8% of attempts. Dropping the
+  pair stays the main rule, and a sensitivity that flips the verdict reports **NOT ESTABLISHED**.
+- 🧾 **TASK 2c — DEC-109: OPTION A ACCEPTED AS PLANNED, NOT CLEARED TO SPEND.** `gpt-6.1-terra`,
+  both test sets, $2.50 limit, worst case $2.058. **The flag stays off.** The one thing that was
+  missing is built: **`llm/openai_batch.py`**, the OpenAI Batch API — JSONL upload, polling, and
+  **both** result files read — with **22 mocked tests and no client constructed in any of them**.
+- 🛠️ **TASK 3 — RQ3 HAS A COMMAND LINE (DEC-113), AND IT IS THE GAP THAT WAS BINDING.**
+  `agentdoctor researchdesk` gained **`seeds`, `inject`, `diagnose`, `repair`, `analyse`**. Every
+  paid step: `--dry-run` **constructs no client** (the seeds dry run does not even fetch the
+  question list), `--limit-usd` **and a cap in the code** refuse **before the first call**, and
+  each resumes from one artefact per unit of work. `seeds` writes the split **and its sha256**;
+  `inject` **asks git** whether the split is committed and **exports 5 traces per fault type for a
+  human to read**; `analyse` refuses dev seeds and reports the verdict, T8, **the dropped pairs**,
+  the sensitivity check and the split by right/wrong diagnosis. ⛔ **`diagnose` is the cheap model
+  only, so RQ3 does not test the router** — printed, stored and in the report. **The day is capped
+  at $3.30** (steps sum to $3.25, the plan projects $2.7680), and **one end-to-end test drives all
+  five steps on mocks and proves no client is created.**
+
+## 4-old. Next step, superseded 1 Jan 2027 (eighteenth session)
+
+0-NEWEST (31 Dec 2026, seventeenth session). **Nothing is blocked. Three things are yours.**
+  - **(a) 📄 READ DEC-110 BEFORE YOU QUOTE ANY COST FIGURE AGAIN.** A share we published was
+    **91%** and is **104.0%**. Every paper, report, README and dashboard figure is updated, and
+    `tests/test_paper_cost_basis.py` stops it coming back. **"Less accurate and barely cheaper" is
+    now "less accurate and more expensive".**
+  - **(b) ✍️ FIVE SECTIONS ARE STILL YOURS TO WRITE** (`REHMAN_REWRITE.md`, numbers updated).
+    **The main text is at 7,500 of 7,500 words** — a rewrite one sentence longer than what it
+    replaces must be paid for by moving something to an appendix, never by dropping a caveat.
+  - **(c) 🧪 BOTH LABELLING SHEETS ARE STILL WAITING** for you and Umair —
+    `data/exports/AgentDoctor_Labelling_Page_Real.html` (30 real Test A errors) and the planted
+    sheets. `compare_error_analysis.py --cross` refuses until both sets are complete.
+  - **(d) 🟢 RQ3 IS READY TO BE TYPED ON 11 JANUARY.** `reports/rq3_readiness.md` §6 has the
+    commands in order, the per-step caps and **seven stop conditions**; the day is **$3.30 or
+    less** and **step 3 is "commit the split", which is yours**. **$11.8136 of $20 spent** and the
+    lock holds until 11 Jan 2027. The only dated work outstanding is the **1 Feb novelty re-check**
+    and the **28 Feb M4 freeze**.
+
+*(Every superseded "Next step" block is in the archive.)*
+
+## 8-old. Session-log line, moved 1 Jan 2027
+
+- **29 Dec 2026 (fourteenth session)** — Claude Code: **🔬 THE BENCHMARK ACCEPTS TWO STEPS WHERE WE SCORE ONE, AND NO CONCLUSION MOVES. $0, no API call.** **DEC-105**: 109 `macnet` runs carry `accepted_predictions`, the injected content sitting at the **critic** step our label points at and the behaviour it causes at the **rewriter** step after it. **All five counts verified exactly** and **`testA` carries none**, so the negative half cannot move for this reason. The single-step score stays the result; the sensitivity recomputes Test B, the calibration set and validation recall from predictions already in the database with **nothing refitted** and refuses to continue unless it reproduces `reports/m4_results.md` exactly. **NO CONCLUSION CHANGES, six verdicts checked:** cheap **75.8 → 78.3**, strong unchanged **79.2**, **router unchanged 90.0** (8 of the 9 affected runs were escalated), escalation **25%** and cost **38.1%** unchanged, difference from always-strong **+10.8 [+5.0, +16.7]** either way, margin over the control **+13.3 → +11.4**, **criterion PASSES both ways**. 🔴 The limit is stated everywhere: the field pairs each step with a **mode** and says the canonical (critic, `C.3`) pairing alone is not accepted, **and we score the step only**. The error analysis is **31 runs**, the three removed being where the cheap model named the accepted rewriter step, with the roster enforced exactly in both the comparison script and the exporter, **seven categories**, `other` needing a note, and the analysis recorded as **exploratory**. **TRIAGE's cost figures confirmed in its PDF** (Table 18's *estimated* **≈$15.53 for n = 178**, §4.3's *"a >80% reduction"*), so **nothing in G.2 is unverified**, with **≈$0.09 per trace labelled as our own division**. `REHMAN_REWRITE.md` renumbered and its word count corrected. 1,390 passed, ruff clean, freeze OK, both paper checkers green, main text **7,498 of 7,500**, $0 spent.
+
+## 7-old. Q-W as restated on 31 Dec 2026, shortened 1 Jan 2027 for the 25 KB limit
+
+**⏸️ Q-W — HELD 22 Dec on instruction:** leave the committed owner file alone. Nothing was rewritten or force-pushed; the file stays untracked with `.gitignore` blocking `~$*`. Parked, not closed — live again only if the repository is made public *and* "Rizwan Trader" is someone other than Rehman. **Its original wording is in the archive.**
