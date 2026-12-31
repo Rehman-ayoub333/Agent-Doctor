@@ -4,6 +4,30 @@
 success rule are untouched; its **regression side-condition is replaced by DEC-112** (§2a).
 Everything below is read from stored calls, from the config, or from the providers' own pages.
 
+⛔ **CORRECTION, 1 January 2027 — THIS PAGE SAID RQ3 WAS READY. IT WAS NOT.** The advisor read
+`desk.py`, `cli.py`, `inject.py`, `verify.py` and `rq3.py` at commit `bc62899` and found **nine
+faults**, every one of which is confirmed in the code of that commit. The reason none of them was
+caught here is worth stating plainly: the five commands were tested **as commands** — the dry run,
+the limit, the resume — and **nothing tested that the five of them, run in order, produce a
+study**. A readiness report is not evidence of readiness; an end-to-end run is, and there was none.
+
+**The nine, and what each one did:** (1) the clean traces were thrown away, so `inject` had nothing
+to inject and the CLI passed it an empty tuple; (2) every *admissible* candidate was kept, with no
+replay to show the fault broke the run, which `inject.py`'s own docstring says is required; (3)
+`repair` ran with no clean seeds, so every regression count was 0 and **DEC-112's side-condition
+passed with nothing tested**; (4) `sorted(...)[:cap]` selects by file name and the names start
+`F1`…`F6`, so **F5 and F6 would never have been repaired**; (5) the human check was exported only
+after every trace was built; (6) a refused call or a `TECHNICAL_FAILURE` was scored as a wrong
+answer and a provider error would have ended the study mid-run; (7) the right/wrong diagnosis was
+keyed on `run_id`, which repeats across fault types; (8) the bootstrap resampled traces where one
+question yields up to six (**DEC-114**); (9) the projection used 5 calls per run where the ledger
+measures **5.865**, and injection's replay was not priced at all.
+
+**All nine are fixed, each with a test that failed first** (`tests/test_rq3_pipeline_faults.py`),
+and `Desk.live()` is now built and driven end to end through the **real command line** against a
+provider injected below the shared client (`tests/test_rq3_live_end_to_end.py`), including a refused
+call, an empty reply, a killed-and-resumed run, and **all six fault types reaching table T8**.
+
 ⛔ **Three corrections landed on 31 December, all of them against our own earlier numbers.**
 
 1. **DEC-112 — the regression rule.** `rq3.py` failed the whole study if **one** patch broke both
@@ -158,12 +182,24 @@ pass and never a fail.**
 `openai/gpt-oss-20b` $0.17 / $0.36 per 1M, `openai/gpt-oss-120b` $0.33 / $0.71, from
 `configs/pricing.yaml`. Remaining under the $20 cap: **$8.1864**.
 
-| plan | calls | USD | share of what is left | RQ3 traces | **per fault type** |
+⛔ **This table was wrong twice over and is replaced (1 January 2027).** Its `with re-ask` rows
+charged **$3.2823** for attempts that were already happening (§2's audit), and **every** row priced
+a clean run at **5** model calls where the ledger measures **1,173 over 200 runs = 5.865**, and
+priced injection with **no replay at all** — the gate that decides whether a fault broke the run.
+
+| plan | calls | USD | share of what is left | RQ3 traces | per fault type |
 |---|---:|---:|---:|---:|---:|
-| full, no re-ask | 9,800 | $2.7680 | 33.8% | 100 | ~14 |
-| **full, with re-ask** | **11,668** | **$3.2823** | **40.1%** | 100 | ~14 |
-| smaller, no re-ask | 4,130 | $1.1765 | 14.4% | 40 | ~6 |
-| **smaller, with re-ask** | **4,906** | **$1.3900** | **17.0%** | 40 | ~6 |
+| 03 §3.2 as written, re-priced | 12,624 | **$3.5271** | 43.1% | 100 | ~17 |
+| **the largest balanced plan that FITS the $3.30 day** | **11,788** | **$3.2881** | **40.2%** | **96** | **16** |
+| the smaller option, re-priced | ~5,200 | ~$1.46 | 17.8% | 40 | ~7 |
+
+⛔ **03 §3.2 as written no longer fits, and the cap is not raised to make it fit.** The response was
+fixed in advance: shrink the plan and say what it can still detect.
+`cost.largest_plan_that_fits($3.30)` is the quoted plan — **24 kept traces per fault type, 96 RQ3
+traces** — and its smallest detectable effect is **15.1 points** against the 14.8 of the full 100,
+extrapolated from DEC-091's own pre-registered power table at ψ = 0.3 (ψ has never been measured,
+because RQ3 has never run). **Every fault type keeps a T8 row**: a plan that fitted by dropping two
+fault types would be a different experiment, not a smaller one.
 
 **Smoke test: 5 clean runs = 30 calls = $0.0081**, inside the $0.05 limit.
 
@@ -194,9 +230,18 @@ one with a usable floor.
 | *(not DEC-091's)* the regression side-condition is a test of the patches | ✅ **FIXED by DEC-112** (§2a). The old rule failed a clean study **69.0%** of the time at the measured flake rate |
 | *(not DEC-091's, and until 31 Dec the largest gap)* the pipeline has **no command line** | ✅ **BUILT, mocked.** `agentdoctor researchdesk` now has `seeds`, `inject`, `diagnose`, `repair` and `analyse` beside `cost` and `pilot`; every paid step has `--dry-run` and `--limit-usd`, prints its projection and resumes without paying twice (§6) |
 
-**RQ3 is ready to be run on 11 January, and nothing about it is a decision any more.** The one
-precondition still outstanding is the dev/test seed split, which **cannot** exist until seed
-sampling runs — and seed sampling now has a command.
+**RQ3 can be run on 11 January, and nothing about it is a decision any more.** ⛔ **This paragraph
+said "ready" on 31 December and that was wrong** — see the correction at the top of this page: the
+commands existed and worked individually, and nine faults in how they fit together were found on
+1 January. What makes the claim defensible now is not this sentence but
+`tests/test_rq3_live_end_to_end.py`, which drives the **real command line** through all five steps
+against a provider injected below the shared client, with a refused call, an empty reply, a
+killed-and-resumed run, and all six fault types in the final table.
+
+The one precondition still outstanding is the dev/test seed split, which **cannot** exist until seed
+sampling runs — and seed sampling now has a command. **Nothing has been run and nothing can be: no
+paid call before 11 January 2027 (DEC-100), refused at the provider constructor — and since
+1 January that refusal is no longer swallowed into a technical failure.**
 
 ## 6. The exact commands for 11 January, in order
 
@@ -224,25 +269,29 @@ uv run agentdoctor researchdesk pilot --questions 5 --runs 1 --temperature 0.7 -
 
 # 2. Seed sampling: 300 questions x 3 clean runs, keep the stable tasks, write the split + hash.
 uv run agentdoctor researchdesk seeds --dry-run
-uv run agentdoctor researchdesk seeds --limit-usd 1.70
+uv run agentdoctor researchdesk seeds --limit-usd 1.47
 
 # 3. COMMIT THE SPLIT. DEC-091's first precondition is met here and nowhere earlier; step 4
 #    refuses an untracked or a dirty file, and the split's own sha256 refuses an edited one.
 git add data/splits/rq3_seeds.json && git commit -m "data: RQ3 dev/test seed split"
 
-# 4. Injection: 25 kept per fault type, and 5 per type exported for a human to read.
-uv run agentdoctor researchdesk inject --dry-run
-uv run agentdoctor researchdesk inject --limit-usd 0.45
-#    >>> STOP HERE and read data/exports/rq3_injection_check/. An injected step that does not read
-#    >>> as a plausible mistake is a fault the whole of RQ3 would then be measuring.
+# 4. Injection: 24 kept per fault type, and it STOPS at 5 per type for the human check.
+uv run agentdoctor researchdesk inject --dry-run --limit 24
+uv run agentdoctor researchdesk inject --limit 24 --limit-usd 0.63
+#    >>> IT STOPS HERE BY ITSELF. Read data/exports/rq3_injection_check/ - 5 per fault type. An
+#    >>> injected step that does not read as a plausible mistake is a fault the whole of RQ3 would
+#    >>> then be measuring, and after the rest are built it is too late to find out.
+uv run agentdoctor researchdesk inject --limit 24 --limit-usd 0.63 --human-check-done
 
-# 5. Diagnosis: the cheap model names the failing step. 150 traces.
-uv run agentdoctor researchdesk diagnose --dry-run
-uv run agentdoctor researchdesk diagnose --limit-usd 0.10
+# 5. Diagnosis: the cheap model names the failing step. 144 traces, balanced across fault types.
+uv run agentdoctor researchdesk diagnose --dry-run --limit 144
+uv run agentdoctor researchdesk diagnose --limit 144 --limit-usd 0.11
 
-# 6. Repair: 1 Fixer patch + 3 fix + 3 control + 2 regression runs per trace, 100 traces.
-uv run agentdoctor researchdesk repair --dry-run
-uv run agentdoctor researchdesk repair --limit-usd 1.00
+# 6. Repair: 1 Fixer patch + 3 fix + 3 control + 2 regression runs per trace, 96 traces.
+#    Each patch gets two stable clean TEST-split tasks, neither of them the trace's own question;
+#    it REFUSES rather than reporting an untested regression arm as 0 regressions.
+uv run agentdoctor researchdesk repair --dry-run --limit 96
+uv run agentdoctor researchdesk repair --limit 96 --limit-usd 1.34
 
 # 7. The table and the verdict. Spends nothing and calls nothing.
 uv run agentdoctor researchdesk analyse
@@ -250,19 +299,27 @@ uv run agentdoctor researchdesk analyse
 
 ### The cost limits, per step and for the day
 
-| step | cap in code | what it buys | runs nothing if |
+| step | cap in code | what it buys, on the plan that fits | runs nothing if |
 |---|---:|---|---|
-| `seeds` | **$1.70** | 300 questions x 3 clean runs | the projection is over the cap or over `--limit-usd` |
-| `inject` | **$0.45** | ~350 injector calls for 150 kept traces | the split is missing, untracked or dirty |
-| `diagnose` | **$0.10** | 150 cheap-model diagnoses | — |
-| `repair` | **$1.00** | 100 patches + 800 arm runs | — |
+| `seeds` | **$1.47** | 300 questions x 3 clean runs ($1.3620) | over the cap, over `--limit-usd`, or over the day |
+| `inject` | **$0.63** | 288 injector calls **plus their replays** ($0.5845) | the split is missing, untracked or dirty |
+| `diagnose` | **$0.11** | 144 cheap-model diagnoses ($0.0975) | — |
+| `repair` | **$1.34** | 96 patches + 768 arm runs ($1.2442) | fewer than three distinct clean TEST tasks |
 | `analyse` | **$0.00** | T8, the verdict, the drops, the sensitivity | it never calls anything |
-| **the whole day** | **$3.30** | | |
+| **the whole day** | **$3.30** | the plan that fits is **$3.2881** | |
 
-The per-step caps sum to **$3.25**, inside the **$3.30** day. They are in the code, not only in this
-table, so forgetting `--limit-usd` is not a way past them — and the **$20 global cap** refuses after
-all of them anyway. A projection that exceeds a cap refuses **before the first call**, which is a
-different thing from a budget guard that refuses mid-run.
+⛔ **"The per-step caps sum to $3.25, inside the day" is withdrawn (1 January 2027).** Re-priced at
+the measured 5.865 calls per run and with injection's replay, the plan that fits is **99.6% of the
+day**, so a cap that covers its own step cannot also leave room in a sum. The sum was a proxy for
+the thing that matters, and the thing itself is now enforced: `assert_day_has_room` refuses a step
+whose projection would take the **running total** of everything committed today over $3.30, and
+records each step's commitment in `data/rq3/day_spend.json`. A dry run prices the step and does
+**not** consume the day.
+
+The caps are in the code, not only in this table, so forgetting `--limit-usd` is not a way past
+them — and the **$20 global cap** refuses after all of them anyway. A projection that exceeds a cap
+refuses **before the first call**, which is a different thing from a budget guard that refuses
+mid-run.
 
 ### The stop conditions, fixed before the day
 

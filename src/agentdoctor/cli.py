@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from agentdoctor import __version__
 from agentdoctor.dashboard.data import DashboardDataError
 from agentdoctor.logging_setup import setup_logging
+from agentdoctor.paths import REPO_ROOT
 
 
 class NotImplementedYet(Exception):
@@ -347,7 +348,6 @@ def _cmd_dashboard(args: argparse.Namespace) -> int:
     from pathlib import Path
 
     from agentdoctor.dashboard.app import __file__ as app_file
-    from agentdoctor.paths import REPO_ROOT
 
     try:
         from streamlit.web import cli as st_cli
@@ -400,7 +400,6 @@ def _cmd_researchdesk_cost(args: argparse.Namespace) -> int:
     DEC-090 permits the build only, so this is arithmetic over `configs/pricing.yaml` — the same
     dated price list the ledger uses — and never a decision to spend.
     """
-    from agentdoctor.paths import REPO_ROOT
     from agentdoctor.researchdesk import cost
 
     remaining: float | None = None
@@ -448,7 +447,6 @@ def _cmd_researchdesk_step(args: argparse.Namespace) -> int:
     call until 11 January 2027. The live seams are assembled by `Desk.live()`, which **raises**
     until that day.
     """
-    from agentdoctor.paths import REPO_ROOT
     from agentdoctor.researchdesk import desk as desk_mod
 
     step = str(args.step)
@@ -460,7 +458,7 @@ def _cmd_researchdesk_step(args: argparse.Namespace) -> int:
         if step == "analyse":
             analysis = desk_mod.cmd_analyse()
             print(analysis.verdict)
-            print(f"wrote {desk_mod.RESULT_PATH.relative_to(REPO_ROOT).as_posix()}")
+            print(f"wrote {desk_mod.rel(desk_mod.RESULT_PATH)}")
             return 0
 
         # A dry run needs no seams at all, which is the point: it is arithmetic, not a call.
@@ -563,7 +561,6 @@ def _cmd_researchdesk_pilot(args: argparse.Namespace) -> int:
     """DEC-094's clean-run pilot. **Dry-runs first and refuses to start over the limit.**"""
     from agentdoctor.data import db
     from agentdoctor.llm.pricing import model_for_role, price_for
-    from agentdoctor.paths import REPO_ROOT
     from agentdoctor.researchdesk import pilot
     from agentdoctor.researchdesk.live import MAX_OUTPUT_TOKENS
 
@@ -1079,7 +1076,6 @@ def load_env() -> None:
     """Load `.env` so API keys and BUDGET_USD are available. Keys live nowhere else (06 §7.5)."""
     from dotenv import load_dotenv
 
-    from agentdoctor.paths import REPO_ROOT
 
     load_dotenv(REPO_ROOT / ".env", override=False)
 

@@ -1202,7 +1202,12 @@ class TestNoProviderImports:
         "from anthropic",
         "google.genai",
     )
-    MAY_USE_LLM_CLIENT = {"live.py", "pilot.py"}
+    #: `liveseams.py` joined the list on 1 January 2027: it is `Desk.live()`, the module that
+    #: assembles RQ3's five seams on the ledgered client. It is on the list for the same reason
+    #: `live.py` is — it must reach `LlmClient` so that the guard, the ledger and the cache apply —
+    #: and for no other: it imports no provider SDK, which `test_no_module_imports_a_provider_sdk`
+    #: checks for every module in the package including this one.
+    MAY_USE_LLM_CLIENT = {"live.py", "pilot.py", "liveseams.py"}
     MAY_USE_HTTP = {"pilot.py"}
 
     def modules(self) -> list[Path]:

@@ -439,10 +439,24 @@ def test_every_paid_step_offers_the_two_flags() -> None:
     assert not hasattr(analyse, "dry_run"), "analyse spends nothing, so it has no dry run"
 
 
-def test_the_live_seams_refuse_to_be_built_before_the_spend_freeze_lifts() -> None:
-    with pytest.raises(NotImplementedError) as caught:
-        desk.Desk.live()
-    assert "11 January 2027" in str(caught.value)
+def test_the_live_seams_are_built_and_the_CALL_is_what_the_freeze_refuses(tmp_path: Path) -> None:
+    """Rewritten 1 Jan 2027: `Desk.live()` used to raise `NotImplementedError`. It is built now.
+
+    What refuses is the **call**, not the construction, and that is the stronger property:
+    assembling the seams is free, and `spend_freeze.enforce` fires at the provider constructor —
+    before the key and before the SDK import. `tests/test_rq3_live_end_to_end.py` drives all five
+    steps against a provider injected below `LlmClient` and asserts the refusal separately.
+    """
+    from agentdoctor.data import db
+
+    connection = db.connect(tmp_path / "live.db")
+    try:
+        seams = desk.Desk.live(connection)
+        assert callable(seams.run_clean) and callable(seams.inject_replay)
+        assert callable(seams.diagnoser) and callable(seams.replay_run)
+        assert seams.injector is not None and seams.fixer_client is not None
+    finally:
+        connection.close()
 
 
 def test_nothing_in_this_module_imports_a_provider_sdk() -> None:

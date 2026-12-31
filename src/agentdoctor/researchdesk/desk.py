@@ -466,7 +466,7 @@ def _write_json(path: Path, payload: Any) -> None:
     )
 
 
-def _rel(path: Path) -> str:
+def rel(path: Path) -> str:
     """Repo-relative when it can be, absolute otherwise. A test writes to a temp directory."""
     try:
         return path.relative_to(REPO_ROOT).as_posix()
@@ -575,6 +575,23 @@ def regression_seeds_for(
     return candidates[:n]
 
 
+def corpus_for(trace: Trace) -> Any:
+    """The stored corpus of a trace's seed task, or `None` if it was never stored.
+
+    `None` is not silently tolerated by the caller: `replay_with_fault` needs a corpus to recompute
+    tool results, so a missing one surfaces as a dropped pair with a reason rather than as a run
+    against an empty corpus that would answer nothing correctly.
+    """
+    from agentdoctor.researchdesk.liveseams import corpus_from_dict
+
+    if not trace.seed_task_id:
+        return None
+    path = clean_dir() / _safe_stem(str(trace.seed_task_id)) / "corpus.json"
+    if not path.is_file():
+        return None
+    return corpus_from_dict(json.loads(path.read_text(encoding="utf-8")))
+
+
 # --------------------------------------------------------------------------- the seams
 
 
@@ -605,12 +622,23 @@ class Desk:
     questions: Callable[[int], list[dict[str, Any]]] = field(default=lambda n: [])
 
     @classmethod
-    def live(cls) -> Desk:  # pragma: no cover - refused by DEC-100 until 11 Jan 2027
-        """Build the real seams. **Constructing any of them is what the spend freeze refuses.**"""
-        raise NotImplementedError(
-            "the live ResearchDesk seams are assembled on the day: nothing in this repository may "
-            "construct a paid client before 11 January 2027 (DEC-100), and a `--dry-run` never "
-            "needs one. Pass `Desk(...)` explicitly, which is what the tests do."
+    def live(cls, conn: Any = None, *, providers: dict[str, Any] | None = None) -> Desk:
+        """Build the real seams on the ledgered client (`liveseams.build`).
+
+        ⛔ **DEC-100 still refuses every provider client until 11 January 2027**, at the provider
+        constructor — before the key and before the SDK import. Building these seams does not lift
+        that and cannot: the freeze sits below everything here, which is why this method can exist
+        today and a paid call still cannot.
+
+        `providers` injects a provider **below** the shared client, which is how the end-to-end
+        tests drive the real command line without mocking anything above it.
+        """
+        from agentdoctor.data import db
+        from agentdoctor.researchdesk import liveseams
+
+        connection = conn if conn is not None else db.connect()
+        return liveseams.build(
+            connection, corpus_of=corpus_for, providers=providers
         )
 
 
@@ -621,8 +649,11 @@ def cmd_seeds(
     desk: Desk,
     *,
     n_questions: int = 300,
-    n_dev: int = seeds.N_DEV_SEEDS,
-    runs: int = seeds.RUNS_FOR_STABILITY,
+    #: `None` resolves to 03 §3.2's values **at call time**. A default captured at import time
+    #: silently ignores a later change to the module constant, which is how an 8-question test run
+    #: came to be told it could not fill a 20-task dev split.
+    n_dev: int | None = None,
+    runs: int | None = None,
     dry_run: bool = False,
     limit_usd: float | None = None,
     salt: str = "researchdesk-seed-split-v1",
@@ -632,6 +663,8 @@ def cmd_seeds(
     **Resume:** one file per task under `data/rq3/seed_runs/`, so a killed run continues from the
     task it reached. A task whose file exists is never run again.
     """
+    n_dev = seeds.N_DEV_SEEDS if n_dev is None else n_dev
+    runs = seeds.RUNS_FOR_STABILITY if runs is None else runs
     done_dir = RQ3_DIR / "seed_runs"
     already = {p.stem for p in done_dir.glob("*.json")} if done_dir.is_dir() else set()
 
@@ -682,10 +715,19 @@ def cmd_seeds(
             #: A correct run is stored; a wrong one is not, because a seed task must be one the
             #: clean app gets right and only a correct run can be the base of an injection.
             if correct:
-                _write_json(
-                    clean_dir() / _safe_stem(task_id) / f"attempt-{attempt}.json",
-                    trace_to_dict(trace),
-                )
+                directory = clean_dir() / _safe_stem(task_id)
+                _write_json(directory / f"attempt-{attempt}.json", trace_to_dict(trace))
+                #: The corpus the run saw, stored once per task. A replay recomputes tool results
+                #: against it (`replay_with_fault`), so without it the arms could not re-run at
+                #: all — which is the other half of fault 1: the traces were thrown away and so
+                #: was the only thing that makes them replayable.
+                corpus_file = directory / "corpus.json"
+                if not corpus_file.exists():
+                    from agentdoctor.researchdesk.liveseams import corpus_to_dict
+
+                    row_corpus = corpus_of(row)
+                    if row_corpus is not None:
+                        _write_json(corpus_file, corpus_to_dict(row_corpus))
         _write_json(done_dir / _safe_name(task_id), {"task_id": task_id, "passes": passes})
 
     results = {
@@ -698,7 +740,7 @@ def cmd_seeds(
     split = seeds.split_seeds(stable, n_dev=n_dev, salt=salt)
     payload = write_split(split, sampled=len(results), stable=len(stable), salt=salt)
     print(
-        f"wrote {_rel(SPLIT_PATH)}: {payload['n_dev']} dev + "
+        f"wrote {rel(SPLIT_PATH)}: {payload['n_dev']} dev + "
         f"{payload['n_test']} test of {payload['n_stable']} stable "
         f"({payload['n_sampled']} sampled), sha256 {payload['sha256'][:16]}"
     )
@@ -847,7 +889,7 @@ def cmd_inject(
     if paused:
         print(
             f"!! PAUSED at {HUMAN_CHECK_PER_FAULT} kept per fault type. {exported} trace(s) are in "
-            f"{_rel(HUMAN_CHECK_DIR)}. READ THEM, then run this again with --human-check-done. An "
+            f"{rel(HUMAN_CHECK_DIR)}. READ THEM, then run this again with --human-check-done. An "
             "injected step that does not read as a plausible mistake is a fault the whole of RQ3 "
             "would then be measuring, and after the rest are built it is too late to find out."
         )

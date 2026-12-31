@@ -166,8 +166,27 @@ def _status_of(exc: Exception) -> int | None:
     return value if isinstance(value, int) else None
 
 
+#: Exceptions that must **never** be reclassified as a provider error. They are the project's own
+#: refusals, not the provider's, and a caller that treats them as a provider error degrades a hard
+#: stop into a soft failure.
+#:
+#: ⛔ **Found 1 January 2027 while building `Desk.live()`.** Every provider wraps `self.client()` —
+#: which calls `spend_freeze.enforce` — inside `except Exception: raise classify_error(exc)`. So
+#: DEC-100's refusal came back as a `ProviderError`, `LlmClient` returned `None`, and
+#: `LedgeredClient` turned that into a `TECHNICAL_FAILURE`. **Running RQ3 a day early would have
+#: produced a study of 100 dropped pairs instead of a refusal**, and every one of them would have
+#: looked like a harness fault. The freeze was enforced; it just was not heard.
+PASS_THROUGH: tuple[type[BaseException], ...] = (spend_freeze.SpendFrozen, MissingApiKey)
+
+
 def classify_error(exc: Exception) -> Exception:
-    """Map an SDK exception onto `RateLimited` / `ProviderError`."""
+    """Map an SDK exception onto `RateLimited` / `ProviderError`.
+
+    **Our own refusals pass through unchanged** (`PASS_THROUGH`): a spend freeze and a missing key
+    are decisions, not provider failures, and nothing downstream may retry, repair or absorb them.
+    """
+    if isinstance(exc, PASS_THROUGH):
+        return exc
     status = _status_of(exc)
     text = str(exc)
     if status == 429 or "rate limit" in text.lower() or "429" in text:
