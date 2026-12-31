@@ -472,3 +472,63 @@ def test_cross_will_not_take_a_hand_picked_pair_of_files(
     fake_sets(mod, tmp_path, monkeypatch)
     assert mod.main(["--cross", "--a", str(tmp_path / "planted_a.csv")]) == 2
     assert "drop --a and --b" in capsys.readouterr().err
+
+
+# ------------------------------------------- the kappa interval (TASK 4, 1 January 2027)
+
+
+def test_the_kappa_interval_is_a_row_level_bootstrap_at_the_projects_convention() -> None:
+    """A kappa reported without an interval invites 0.745 to be read as a measurement."""
+    assert module().KAPPA_RESAMPLES == 10_000
+    assert module().KAPPA_SEED == 42
+
+
+def test_the_interval_brackets_the_point_estimate_and_is_deterministic() -> None:
+    pairs = [("a", "a")] * 20 + [("a", "b")] * 5 + [("b", "b")] * 5
+    point = module().cohens_kappa(pairs)
+    low, high = module().kappa_interval(pairs)
+    assert low <= point <= high
+    assert (low, high) == module().kappa_interval(pairs), "fixed seed"
+
+
+def test_perfect_agreement_gives_an_interval_with_no_width() -> None:
+    pairs = [("a", "a")] * 15 + [("b", "b")] * 15
+    assert module().kappa_interval(pairs) == (1.0, 1.0)
+
+
+def test_thirty_rows_give_a_wide_interval_and_that_is_the_point() -> None:
+    """The real round-one shape: 24 of 30 agreed over six categories."""
+    pairs = (
+        [("different_mistake", "different_mistake")] * 8
+        + [("later_symptom", "later_symptom")] * 5
+        + [("format_rule", "format_rule")] * 4
+        + [("missing_check", "missing_check")] * 3
+        + [("cut_off", "cut_off")] * 3
+        + [("no_answer", "no_answer")] * 1
+        + [("different_mistake", "cut_off")] * 3
+        + [("later_symptom", "different_mistake")] * 1
+        + [("cut_off", "different_mistake")] * 1
+        + [("missing_check", "different_mistake")] * 1
+    )
+    assert len(pairs) == 30
+    low, high = module().kappa_interval(pairs)
+    assert high - low > 0.2, "30 rows cannot pin kappa, and the interval must show it"
+
+
+def test_the_round_one_report_is_anonymous_and_carries_both_hashes() -> None:
+    """TASK 4: reader A and reader B, never the names, and the sha256 of both sheets."""
+    from agentdoctor.paths import REPORTS_DIR
+
+    path = REPORTS_DIR / "error_analysis_planted_round1.md"
+    if not path.is_file():
+        pytest.skip("the round-one report has not been written on this machine")
+    text = path.read_text(encoding="utf-8")
+    assert "reader A" in text and "reader B" in text
+    for name in ("error_analysis_rehman", "error_analysis_umair", "Umair"):
+        assert name not in text, f"{name!r} re-identifies a reader"
+    assert text.count("`c0c0d75e") == 1 and text.count("`f39c6623") == 1, "both sha256"
+    assert "**0.745** [0.533, 0.914]" in text
+    assert "24" in text and "30" in text
+    for limit in ("exploratory (DEC-105)", "31 selected planted runs", "before choosing"):
+        assert limit in text, f"the report must state: {limit}"
+    assert "NOT in the paper" in text

@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import random
 import sys
 from collections import Counter
 from dataclasses import dataclass, field
@@ -204,6 +205,8 @@ class Comparison:
     agreed: int
     kappa: float
     categories: list[str]
+    #: DEC-025's bootstrap, at the row level. `(low, high)` of the 95% percentile interval.
+    kappa_ci: tuple[float, float] = (0.0, 0.0)
     differences: list[tuple[str, str, str, str, str]] = field(default_factory=list)
     counts_a: Counter = field(default_factory=Counter)
     counts_b: Counter = field(default_factory=Counter)
@@ -249,6 +252,43 @@ def cohens_kappa(pairs: list[tuple[str, str]]) -> float:
     if abs(1.0 - expected) < 1e-12:
         return 1.0
     return (observed - expected) / (1.0 - expected)
+
+
+#: DEC-025's convention, applied to kappa on 1 January 2027: 10,000 resamples at seed 42.
+KAPPA_RESAMPLES = 10_000
+KAPPA_SEED = 42
+
+
+def kappa_interval(
+    pairs: list[tuple[str, str]],
+    *,
+    resamples: int = KAPPA_RESAMPLES,
+    seed: int = KAPPA_SEED,
+) -> tuple[float, float]:
+    """A percentile bootstrap interval for Cohen's kappa, resampling **rows**.
+
+    A kappa reported without one invites the reader to treat 0.745 as a measurement rather than as
+    an estimate from 30 rows — and at 30 rows the interval is wide enough that saying so matters
+    more than the point estimate does. Rows are the unit because each row is one run that both
+    readers judged independently.
+
+    ⚠️ **A resample in which both readers used exactly one category each** leaves kappa undefined
+    (`1 - expected` is zero); `cohens_kappa` returns 1.0 there, which is the agreement the resample
+    actually shows, and those draws are kept rather than discarded — dropping them would narrow the
+    interval by throwing away its most agreeable tail.
+    """
+    if len(pairs) < 2:
+        point = cohens_kappa(pairs)
+        return (point, point)
+    rng = random.Random(seed)
+    draws = []
+    for _ in range(resamples):
+        sample = [pairs[rng.randrange(len(pairs))] for _ in range(len(pairs))]
+        draws.append(cohens_kappa(sample))
+    draws.sort()
+    low = draws[int(0.025 * (len(draws) - 1))]
+    high = draws[int(0.975 * (len(draws) - 1))]
+    return (low, high)
 
 
 def compare(
@@ -349,6 +389,7 @@ def compare(
         n_both=len(both),
         agreed=sum(1 for left, right in pairs if left == right),
         kappa=cohens_kappa(pairs),
+        kappa_ci=kappa_interval(pairs),
         categories=sorted({label for pair in pairs for label in pair}),
         differences=differences,
         counts_a=Counter(left for left, _ in pairs),
@@ -365,7 +406,9 @@ def render(result: Comparison, path_a: Path, path_b: Path) -> str:
         f"- **{result.n_both} of {result.n_rows} rows** filled in both sheets",
         f"- **{result.agreed} agreed, {len(result.differences)} differed** "
         f"— {result.percent:.1f}% raw agreement",
-        f"- **Cohen's kappa {result.kappa:.3f}**"
+        f"- **Cohen's kappa {result.kappa:.3f}** "
+        f"[{result.kappa_ci[0]:.3f}, {result.kappa_ci[1]:.3f}] "
+        f"({KAPPA_RESAMPLES:,} bootstrap resamples over rows, seed {KAPPA_SEED})"
         + (
             "  ⚠️ both readers used a single category for every row, so agreement is total and "
             "kappa is undefined; 1.000 is reported for completeness and means nothing here"
