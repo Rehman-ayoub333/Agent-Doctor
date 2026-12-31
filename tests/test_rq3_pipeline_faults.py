@@ -22,19 +22,12 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import pytest
+from tests.helpers_rq3 import make_trace, mock_desk, seed_split
 
 from agentdoctor.researchdesk import cost, desk, replay, rq3, seeds, verify
 from agentdoctor.researchdesk.trace import HARD_FAULTS
-
-from tests.helpers_rq3 import (
-    MockInjector,
-    make_trace,
-    mock_desk,
-    seed_split,
-)
 
 
 @pytest.fixture(autouse=True)
@@ -44,6 +37,10 @@ def _nowhere(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(desk, "HUMAN_CHECK_DIR", tmp_path / "exports" / "check")
     monkeypatch.setattr(desk, "RESULT_PATH", tmp_path / "reports" / "rq3_results.md")
     monkeypatch.setattr(desk, "assert_split_committed", lambda path=None: None)
+    #: `cmd_seeds` asks `pilot.corpus_of` for the paragraphs; the mocked clean run never reads them.
+    from agentdoctor.researchdesk import pilot
+
+    monkeypatch.setattr(pilot, "corpus_of", lambda row: None)
 
 
 # ------------------------------------------------------------------ 1. the clean traces
@@ -82,8 +79,7 @@ def test_load_clean_traces_never_returns_a_dev_seed(monkeypatch: pytest.MonkeyPa
 
 def test_the_cli_no_longer_hands_inject_an_empty_tuple() -> None:
     """FAULT 1. `traces=()` could keep nothing, whatever the rest of the step did."""
-    source = Path(desk.__file__).with_name("..").resolve()
-    cli = (source.parent / "cli.py").read_text(encoding="utf-8")
+    cli = (Path(desk.__file__).parents[1] / "cli.py").read_text(encoding="utf-8")
     assert "traces=()" not in cli, "the CLI must load the stored clean traces"
     assert "load_clean_traces" in cli
 
@@ -328,18 +324,21 @@ def test_the_diagnosis_split_is_keyed_on_trace_and_fault_not_on_run_id() -> None
 
 def test_the_interval_resamples_questions_and_not_traces() -> None:
     """FAULT 8 / DEC-114. Six traces from one question are not six independent observations."""
+    #: Six questions, six traces each. The REPAIR SUCCEEDS ON WHOLE QUESTIONS, which is what
+    #: clustering looks like: two questions the Fixer fixes everywhere and four it fixes nowhere.
+    #: Resampling 36 traces hides that; resampling 6 questions cannot.
     outcomes = [
         verify.TraceOutcome(
             run_id=f"rd-{i // 6}",
             fault=str(HARD_FAULTS[i % 6]),
             diagnosed_step=3,
-            fix_pass=3 if i % 6 == 0 else 0,
+            fix_pass=3 if (i // 6) < 2 else 0,
             control_pass=0,
             regressions=0,
         )
         for i in range(36)
     ]
-    questions = {o.run_id: f"task-{i // 6}" for i, o in enumerate(outcomes)}
+    questions = {f"rd-{q}": f"task-{q}" for q in range(6)}
     grouped = rq3.analyse(outcomes, question_of=questions)
     ungrouped = rq3.analyse(outcomes)
     width = grouped.difference.high - grouped.difference.low
@@ -380,8 +379,8 @@ def test_mcnemar_and_wilcoxon_carry_the_note_that_they_ignore_the_grouping() -> 
 
 def test_the_projection_uses_the_measured_calls_per_run() -> None:
     """FAULT 9. 1,173 calls over 200 runs is 5.865, not the round 5 the plan assumed."""
-    assert cost.MEASURED_CALLS_PER_RUN == pytest.approx(1173 / 200)
-    assert cost.CALLS_PER_RUN == pytest.approx(1173 / 200), (
+    assert pytest.approx(1173 / 200) == cost.MEASURED_CALLS_PER_RUN
+    assert pytest.approx(1173 / 200) == cost.CALLS_PER_RUN, (
         "the projection must use what the ledger measured, not a round number"
     )
 
@@ -404,8 +403,47 @@ def test_the_plan_that_is_quoted_fits_the_day() -> None:
     assert quoted.mde_points > 0, "a smaller plan must state what it can still detect"
 
 
-def test_the_step_caps_still_sum_inside_the_day() -> None:
-    assert sum(desk.STEP_LIMITS_USD.values()) <= desk.RQ3_TOTAL_LIMIT_USD
+def test_the_day_is_enforced_against_a_running_total_and_not_a_sum_of_caps() -> None:
+    """FAULT 9's consequence. The old rule — caps sum under the day — is withdrawn and replaced.
+
+    Re-priced at the measured 5.865 calls per run and with injection's admissibility replay, the
+    largest plan that fits is **99.6% of the day**, so caps that cover their own steps cannot also
+    sum under it. The sum was the wrong guard: what binds is the day, enforced here against the
+    running total of everything already projected.
+    """
+    assert sum(desk.STEP_LIMITS_USD.values()) > desk.RQ3_TOTAL_LIMIT_USD, (
+        "if they summed under the day, at least one step could not cover its own plan"
+    )
+    desk.assert_day_has_room("seeds", 1.40)
+    desk.assert_day_has_room("inject", 0.60)
+    desk.assert_day_has_room("diagnose", 0.10)
+    with pytest.raises(desk.LimitExceeded) as caught:
+        desk.assert_day_has_room("repair", 1.34)  # inside its own cap, over the day
+    assert "RQ3 day" in str(caught.value)
+    assert "not raised to fit a plan" in str(caught.value)
+
+
+def test_a_dry_run_does_not_consume_the_day() -> None:
+    desk.assert_day_has_room("seeds", 3.20, record=False)
+    assert desk.day_spend() == {}
+
+
+def test_every_step_cap_covers_its_own_line_in_the_plan_that_fits() -> None:
+    """A cap that refuses the plan it was sized for is a cap nobody can satisfy."""
+    fitted = cost.largest_plan_that_fits(desk.RQ3_TOTAL_LIMIT_USD)
+    per_step = {"seeds": 0.0, "inject": 0.0, "diagnose": 0.0, "repair": 0.0}
+    for line in fitted.plan.lines:
+        if line.stage.startswith("seed sampling"):
+            per_step["seeds"] += line.usd
+        elif line.stage.startswith("injection"):
+            per_step["inject"] += line.usd
+        elif line.stage.startswith("attribution"):
+            per_step["diagnose"] += line.usd
+        else:
+            per_step["repair"] += line.usd
+    for step, spend in per_step.items():
+        assert spend <= desk.STEP_LIMITS_USD[step], f"{step}: ${spend:.4f} over its cap"
+    assert sum(per_step.values()) == pytest.approx(fitted.total_usd)
 
 
 # ------------------------------------------------------------------ the shape of the fix
@@ -425,7 +463,3 @@ def test_replay_result_is_what_the_gate_reads() -> None:
     """The gate is `ReplayResult.correct`, so the mock and the live path agree on the field."""
     assert "correct" in replay.ReplayResult.__dataclass_fields__
     assert "final_answer" in replay.ReplayResult.__dataclass_fields__
-
-
-def _unused(*_args: Any) -> None:  # pragma: no cover - keeps the import list honest
-    MockInjector

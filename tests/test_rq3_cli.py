@@ -13,22 +13,17 @@ split, `diagnose` says RQ3 does not test the router, and `analyse` refuses dev s
 from __future__ import annotations
 
 import json
+import math
 import random
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.helpers_rq3 import MockInjector, make_trace, mock_desk
 
-from agentdoctor.researchdesk import desk, fixer, inject, replay, rq3, seeds, verify
-from agentdoctor.researchdesk.trace import (
-    PLANNER,
-    RESEARCHER,
-    VERIFIER,
-    FaultType,
-    Step,
-    Trace,
-)
+from agentdoctor.researchdesk import cost as cost_mod
+from agentdoctor.researchdesk import desk, fixer, inject, rq3, seeds, verify
+from agentdoctor.researchdesk.trace import FaultType
 
 # ------------------------------------------------------------------ the mocked world
 
@@ -54,133 +49,6 @@ def _no_clients(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in ("GroqProvider", "AnthropicProvider", "OpenAIProvider"):
         monkeypatch.setattr(type(getattr(providers, name)()), "client", explode, raising=False)
     monkeypatch.setattr(providers, "provider_for", explode)
-
-
-def make_trace(index: int, *, task_id: str, split: str = "test") -> Trace:
-    """A six-step clean trace, shaped so **every hard fault type has a valid target**.
-
-    The shape is `inject.valid_targets`' own requirement, not an invention: F3 needs a Planner
-    message, F2 a Researcher message, F4 a Researcher tool call, F1 a `search_paragraphs` result,
-    F6 a Verifier message that is **not** the last step, and F5 the last step.
-    """
-    steps = (
-        Step(idx=1, agent=PLANNER, kind="message", content=f"First search for the topic {index}."),
-        Step(
-            idx=2,
-            agent=RESEARCHER,
-            kind="tool_call",
-            content=f"search_paragraphs: the topic {index} overview",
-            tool_name="search_paragraphs",
-            tool_args={"query": f"the topic {index} overview"},
-        ),
-        Step(
-            idx=3,
-            agent=RESEARCHER,
-            kind="tool_result",
-            content=f"Topic {index} was founded in 1899 by the local council.",
-            tool_name="search_paragraphs",
-        ),
-        Step(
-            idx=4,
-            agent=RESEARCHER,
-            kind="message",
-            content=f"The paragraph says topic {index} was founded in 1899.",
-        ),
-        Step(
-            idx=5,
-            agent=VERIFIER,
-            kind="message",
-            content=f"The finding for topic {index} is supported by the paragraph.",
-        ),
-        Step(idx=6, agent=VERIFIER, kind="message", content=f"The final answer is {index}."),
-    )
-    return Trace(
-        run_id=f"rd-mock-{index}",
-        question=f"question {index}?",
-        reference_answer=str(index),
-        steps=steps,
-        final_answer=str(index),
-        split=split,
-        seed_task_id=task_id,
-    )
-
-
-@dataclass
-class MockInjector:
-    """`inject.InjectorClient`, writing a candidate the **real** admissibility checks accept.
-
-    It changes one word, which is the F1 case 03 §3.3 describes: the length stays inside the band,
-    the structure is unchanged, no failure marker and no meta-text is introduced, and the text
-    stays similar enough to the original. Nothing here is exempted from a check.
-    """
-
-    calls: int = 0
-
-    def rewrite(self, fault: FaultType, step: Step, instruction: str) -> str:
-        self.calls += 1
-        return step.content.replace("1899", "1923").replace("topic", "theme")
-
-
-@dataclass
-class MockFixer:
-    """`fixer.FixerClient`. Returns a patch of the shape `fixer.validate` accepts."""
-
-    calls: int = 0
-
-    def propose(self, payload: dict[str, Any]) -> dict[str, Any]:
-        self.calls += 1
-        return {
-            "target": "agent_prompt",
-            "agent": payload["diagnosis"]["agent"],
-            "patch_text": "Quote the paragraph title you read before stating a finding.",
-            "rationale": "the step stated a finding the paragraph does not support",
-        }
-
-
-def mock_desk(*, questions: int = 6, fix_works: bool = True) -> tuple[desk.Desk, dict[str, int]]:
-    """A `Desk` whose four seams are pure functions, plus a tally of how often each was used."""
-    tally = {"clean": 0, "diagnose": 0, "replay": 0}
-    injector = MockInjector()
-    fixer_client = MockFixer()
-
-    def run_clean(*, task_id, question, reference_answer, corpus, attempt):
-        tally["clean"] += 1
-        index = int(task_id.rsplit("-", 1)[-1])
-        return make_trace(index, task_id=task_id), True
-
-    def diagnoser(trace: Trace) -> int:
-        tally["diagnose"] += 1
-        #: Right on the first half of the traces, one step out on the rest, so the report's
-        #: "split by whether the diagnosis was right" has both cells populated.
-        truth = trace.label.step if trace.label else 2
-        return truth if int(trace.run_id.rsplit("-", 1)[-1]) % 2 == 0 else max(1, truth - 1)
-
-    def replay_run(trace: Trace, upto: int, patch, attempt: int) -> replay.ReplayResult:
-        tally["replay"] += 1
-        correct = bool(patch) and fix_works
-        return replay.ReplayResult(
-            trace=trace,
-            final_answer=trace.reference_answer if correct else "something else",
-            correct=correct,
-            live_calls=trace.n_steps - upto,
-            fault_fired=1 if trace.injection else 0,
-            replayed=upto,
-        )
-
-    return (
-        desk.Desk(
-            run_clean=run_clean,
-            injector=injector,
-            diagnoser=diagnoser,
-            fixer_client=fixer_client,
-            replay_run=replay_run,
-            questions=lambda n: [
-                {"id": f"task-{i}", "question": f"question {i}?", "answer": str(i)}
-                for i in range(min(n, questions))
-            ],
-        ),
-        tally,
-    )
 
 
 @pytest.fixture
@@ -213,7 +81,7 @@ def test_all_five_steps_run_end_to_end_on_mocks(
     assert payload["n_dev"] == 2 and payload["n_test"] == 4
     assert payload["sha256"] and len(payload["sha256"]) == 64
     assert tally["clean"] == 6 * seeds.RUNS_FOR_STABILITY
-    assert projection.calls == 6 * seeds.RUNS_FOR_STABILITY * 5
+    assert projection.calls == math.ceil(6 * seeds.RUNS_FOR_STABILITY * cost_mod.CALLS_PER_RUN)
     assert "COMMIT THIS FILE NOW" in capsys.readouterr().out
 
     split, _ = desk.read_split()
@@ -221,8 +89,10 @@ def test_all_five_steps_run_end_to_end_on_mocks(
 
     # 2. inject ------------------------------------------------------------------------------
     traces = [make_trace(i, task_id=task) for i, task in enumerate(split.test)]
-    _projection, kept = desk.cmd_inject(desk_mod, traces=traces, kept_per_fault=2)
-    assert sum(kept.values()) > 0, "the mock injector must produce admissible candidates"
+    _projection, report = desk.cmd_inject(
+        desk_mod, traces=traces, kept_per_fault=2, human_check_done=True
+    )
+    assert sum(report.kept.values()) > 0, "the mock injector must produce kept traces"
     files = sorted((desk.RQ3_DIR / "injected").rglob("*.json"))
     assert files, "injected traces are written to disk so the next step can resume"
     exported = sorted(desk.HUMAN_CHECK_DIR.rglob("*.json"))
@@ -242,7 +112,9 @@ def test_all_five_steps_run_end_to_end_on_mocks(
     assert "does not test the router" in record["router"]
 
     # 4. repair ------------------------------------------------------------------------------
-    clean = [make_trace(100 + i, task_id=f"clean-{i}") for i in range(desk.REGRESSION_SEEDS)]
+    #: DEC-091 needs two clean tasks per patch and neither may be the trace's own, so the pool must
+    #: hold at least three distinct tasks. `cmd_repair` refuses a smaller one.
+    clean = [make_trace(100 + i, task_id=f"clean-{i}") for i in range(desk.REGRESSION_SEEDS + 1)]
     _projection, repaired = desk.cmd_repair(desk_mod, clean_seeds=clean)
     assert repaired["repaired"] + repaired["dropped"] == len(files)
     assert repaired["repaired"] > 0
@@ -286,6 +158,7 @@ def test_a_dry_run_prints_the_projection_and_calls_nothing(
     seams = desk.Desk(
         run_clean=explode,
         injector=None,
+        inject_replay=explode,
         diagnoser=explode,
         fixer_client=None,
         replay_run=explode,
@@ -313,6 +186,7 @@ def test_the_seeds_dry_run_does_not_even_fetch_the_question_list() -> None:
     seams = desk.Desk(
         run_clean=explode,
         injector=None,
+        inject_replay=explode,
         diagnoser=explode,
         fixer_client=None,
         replay_run=explode,
@@ -320,7 +194,9 @@ def test_the_seeds_dry_run_does_not_even_fetch_the_question_list() -> None:
     )
     projection, payload = desk.cmd_seeds(seams, n_questions=300, dry_run=True)
     assert payload is None
-    assert projection.calls == 300 * seeds.RUNS_FOR_STABILITY * 5
+    assert projection.calls == math.ceil(
+        300 * seeds.RUNS_FOR_STABILITY * cost_mod.CALLS_PER_RUN
+    ), "the measured 5.865 calls per run, not a round 5 (fault 9)"
 
 
 # ------------------------------------------------------------------ the limits
@@ -343,16 +219,34 @@ def test_a_step_cannot_exceed_its_own_cap_even_with_no_limit_given() -> None:
     assert tally["clean"] == 0
 
 
-def test_the_step_caps_fit_inside_the_rq3_day() -> None:
-    assert sum(desk.STEP_LIMITS_USD.values()) <= desk.RQ3_TOTAL_LIMIT_USD
+def test_the_day_is_the_cap_and_the_step_caps_are_not_a_substitute_for_it() -> None:
+    """Rewritten 1 Jan 2027. This asserted the caps SUM under the day; they no longer do.
+
+    Re-priced at the measured 5.865 calls per run and with injection's admissibility replay, the
+    largest balanced plan that fits is 99.6% of the day, so a cap that covers its own step cannot
+    also leave room in a sum. `assert_day_has_room` enforces the day directly instead, which is
+    what the sum was a proxy for.
+    """
     assert desk.RQ3_TOTAL_LIMIT_USD == 3.30
+    assert sum(desk.STEP_LIMITS_USD.values()) > desk.RQ3_TOTAL_LIMIT_USD
+    with pytest.raises(desk.LimitExceeded):
+        desk.assert_day_has_room("seeds", desk.RQ3_TOTAL_LIMIT_USD + 0.01)
 
 
-def test_the_whole_plan_fits_the_day() -> None:
-    """The projection every step prints must add up to less than the day's cap."""
+def test_the_plan_that_is_quoted_is_the_one_that_fits() -> None:
+    """Rewritten 1 Jan 2027: 03 §3.2's full plan no longer fits, and the cap is not raised.
+
+    `largest_plan_that_fits` is what the day quotes, and it states what it can still detect.
+    """
     from agentdoctor.researchdesk import cost
 
-    assert cost.full_plan().total_usd <= desk.RQ3_TOTAL_LIMIT_USD
+    assert cost.full_plan().total_usd > desk.RQ3_TOTAL_LIMIT_USD, (
+        "re-priced at 5.865 calls per run and with the replay gate, 03 as written is over the day"
+    )
+    fitted = cost.largest_plan_that_fits(desk.RQ3_TOTAL_LIMIT_USD)
+    assert fitted.total_usd <= desk.RQ3_TOTAL_LIMIT_USD
+    assert fitted.kept_per_fault == 24 and fitted.rq3_traces == 96
+    assert fitted.mde_points == pytest.approx(15.1, abs=0.1)
 
 
 # ------------------------------------------------------------------ the split
@@ -361,7 +255,7 @@ def test_the_whole_plan_fits_the_day() -> None:
 def test_inject_refuses_a_missing_split() -> None:
     desk_mod, _ = mock_desk()
     with pytest.raises(desk.SplitMissing):
-        desk.cmd_inject(desk_mod, traces=[], kept_per_fault=1)
+        desk.cmd_inject(desk_mod, traces=[], kept_per_fault=1, human_check_done=True)
 
 
 def test_inject_refuses_an_uncommitted_split(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -374,7 +268,7 @@ def test_inject_refuses_an_uncommitted_split(monkeypatch: pytest.MonkeyPatch) ->
     )
     desk_mod, _ = mock_desk()
     with pytest.raises(desk.SplitNotCommitted):
-        desk.cmd_inject(desk_mod, traces=[], kept_per_fault=1)
+        desk.cmd_inject(desk_mod, traces=[], kept_per_fault=1, human_check_done=True)
 
 
 def test_the_real_committed_check_asks_git_and_refuses_an_untracked_file(
@@ -410,10 +304,10 @@ def test_inject_never_touches_a_dev_seed_in_the_first_place() -> None:
         seeds.SeedSplit(dev=("task-0",), test=("task-1",)), sampled=2, stable=2, salt="t"
     )
     desk_mod, _ = mock_desk()
-    _projection, kept = desk.cmd_inject(
-        desk_mod, traces=[make_trace(0, task_id="task-0")], kept_per_fault=1
+    _projection, report = desk.cmd_inject(
+        desk_mod, traces=[make_trace(0, task_id="task-0")], kept_per_fault=1, human_check_done=True
     )
-    assert sum(kept.values()) == 0, "a dev-seed trace is skipped before it is injected"
+    assert sum(report.kept.values()) == 0, "a dev-seed trace is skipped before it is injected"
     assert not list((desk.RQ3_DIR / "injected").rglob("*.json"))
 
 
@@ -468,9 +362,10 @@ def test_analyse_reports_the_dropped_pairs_and_the_sensitivity(
         desk_mod,
         traces=[make_trace(i, task_id=task) for i, task in enumerate(split.test)],
         kept_per_fault=2,
+        human_check_done=True,
     )
     desk.cmd_diagnose(desk_mod)
-    desk.cmd_repair(desk_mod, clean_seeds=[])
+    desk.cmd_repair(desk_mod, clean_seeds=desk.load_clean_traces(split))
 
     # Drop one pair by hand, as a technical failure would.
     outcomes = sorted((desk.RQ3_DIR / "outcomes").glob("*.json"))

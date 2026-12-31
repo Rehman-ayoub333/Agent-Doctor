@@ -1009,7 +1009,12 @@ def test_rq3_reads_the_interval_and_not_the_p_value() -> None:
     result = rq3.analyse(outcomes)
     assert not result.meets_success_rule
     assert "NULL (DEC-091)" in rq3.verdict([result])
-    assert "do NOT change this verdict" in rq3.verdict([result])
+    #: Reworded by DEC-114 (1 Jan 2027): the note now also says which unit the interval resamples
+    #: and that the two p-values ignore the grouping. What it must still say is that they do not
+    #: decide the verdict.
+    text = rq3.verdict([result])
+    assert "DEC-091's rule reads the interval, not a p-value" in text
+    assert "ignore that grouping" in text
 
 
 def test_rq3_passes_only_when_the_lower_bound_clears_zero() -> None:

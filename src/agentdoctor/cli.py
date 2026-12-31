@@ -464,27 +464,66 @@ def _cmd_researchdesk_step(args: argparse.Namespace) -> int:
             return 0
 
         # A dry run needs no seams at all, which is the point: it is arithmetic, not a call.
-        seams = desk_mod.Desk(
-            run_clean=_refuse("run_clean"),
-            injector=None,
-            diagnoser=_refuse("diagnoser"),
-            fixer_client=None,
-            replay_run=_refuse("replay_run"),
-            questions=_sampler(),
-        ) if dry else desk_mod.Desk.live()
+        seams = (
+            desk_mod.Desk(
+                run_clean=_refuse("run_clean"),
+                injector=None,
+                inject_replay=_refuse("inject_replay"),
+                diagnoser=_refuse("diagnoser"),
+                fixer_client=None,
+                replay_run=_refuse("replay_run"),
+                questions=_sampler(),
+            )
+            if dry
+            else desk_mod.Desk.live()
+        )
 
         if step == "seeds":
             desk_mod.cmd_seeds(
                 seams, n_questions=limit or 300, dry_run=dry, limit_usd=limit_usd
             )
         elif step == "inject":
+            #: ⛔ **Fault 1, fixed 1 Jan 2027.** This passed an empty tuple of traces, so the
+            #: step could keep
+            #: nothing whatever else it did. The clean traces seed sampling paid for are now stored
+            #: and loaded here, **test split only** — `load_clean_traces` returns no dev seed, and
+            #: `cmd_inject` refuses one again per trace.
+            traces: tuple = ()
+            if not dry:
+                split, _payload = desk_mod.read_split()
+                traces = tuple(desk_mod.load_clean_traces(split))
+                if not traces:
+                    raise desk_mod.NothingToDo(
+                        "no stored clean traces for the test split. Run `researchdesk seeds` "
+                        "first: injection starts from a run the clean app got right, and before "
+                        "1 Jan 2027 those runs were paid for and thrown away."
+                    )
+                print(f"loaded {len(traces)} clean test-split trace(s) to inject")
             desk_mod.cmd_inject(
-                seams, traces=(), kept_per_fault=limit or 25, dry_run=dry, limit_usd=limit_usd
+                seams,
+                traces=traces,
+                kept_per_fault=limit or 25,
+                dry_run=dry,
+                limit_usd=limit_usd,
+                human_check_done=bool(getattr(args, "human_check_done", False)),
             )
         elif step == "diagnose":
             desk_mod.cmd_diagnose(seams, cap=limit or 150, dry_run=dry, limit_usd=limit_usd)
         elif step == "repair":
-            desk_mod.cmd_repair(seams, cap=limit or 100, dry_run=dry, limit_usd=limit_usd)
+            #: ⛔ **Fault 3.** This called `cmd_repair` with no clean seeds, so every regression
+            #: count was 0 and DEC-112's side-condition passed with nothing tested. The regression
+            #: pool is the same stored test-split traces, and `cmd_repair` refuses without them.
+            clean: tuple = ()
+            if not dry:
+                split, _payload = desk_mod.read_split()
+                clean = tuple(desk_mod.load_clean_traces(split))
+            desk_mod.cmd_repair(
+                seams,
+                clean_seeds=clean,
+                cap=limit or 100,
+                dry_run=dry,
+                limit_usd=limit_usd,
+            )
         else:  # pragma: no cover - argparse restricts the choices
             raise ValueError(f"unknown step {step!r}")
     except (
@@ -492,6 +531,7 @@ def _cmd_researchdesk_step(args: argparse.Namespace) -> int:
         desk_mod.SplitMissing,
         desk_mod.SplitNotCommitted,
         desk_mod.NothingToDo,
+        desk_mod.RegressionArmUntested,
         NotImplementedError,
     ) as exc:
         print(f"REFUSED: {exc}")
@@ -1019,6 +1059,17 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument(
             "--limit", type=int, default=None, help="cap the units of work this step attempts"
         )
+        if name == "inject":
+            #: Fault 5: injection stops at 5 kept traces per fault type and exports them. This
+            #: flag is a person saying they read the sample; nothing else may stand in for it.
+            p.add_argument(
+                "--human-check-done",
+                action="store_true",
+                help=(
+                    "continue past the 5-per-fault pause. Only pass this after reading "
+                    "data/exports/rq3_injection_check/"
+                ),
+            )
         p.set_defaults(func=_cmd_researchdesk_step, step=name)
 
     return parser

@@ -17,8 +17,10 @@ like the strong one is worse than no check.
 
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import dataclass
+from typing import Any
 
 from agentdoctor.researchdesk.trace import FaultType
 
@@ -83,6 +85,24 @@ def token_similarity(original: str, candidate: str) -> float:
     return len(a & b) / len(a | b)
 
 
+#: The static embedding model, loaded **once**. ⚠️ **Found 1 January 2027, while repairing the
+#: injection step:** `embedding_similarity` called `StaticModel.from_pretrained` on every
+#: candidate, so a check that takes milliseconds was reloading the model from disk each time —
+#: 320 seconds for 60 candidates in one test, and 300+ reloads in a real 150-trace injection run.
+#: The cache changes **no result**: the same weights produce the same cosine. A load failure is
+#: cached as `None`, which is the same "unavailable" answer the function already returned.
+@functools.lru_cache(maxsize=1)
+def _static_model() -> Any:
+    try:
+        from model2vec import StaticModel
+    except ImportError:
+        return None
+    try:
+        return StaticModel.from_pretrained("minishlab/potion-base-8M")
+    except Exception:  # noqa: BLE001 - any load failure means "unavailable", not "fail"
+        return None
+
+
 def embedding_similarity(original: str, candidate: str) -> float | None:
     """Cosine over the project's existing static embeddings, or None if unavailable.
 
@@ -91,13 +111,14 @@ def embedding_similarity(original: str, candidate: str) -> float | None:
     """
     try:
         import numpy as np
-        from model2vec import StaticModel
     except ImportError:
         return None
+    model = _static_model()
+    if model is None:
+        return None
     try:
-        model = StaticModel.from_pretrained("minishlab/potion-base-8M")
         vectors = model.encode([original, candidate])
-    except Exception:  # noqa: BLE001 - any load/encode failure means "unavailable", not "fail"
+    except Exception:  # noqa: BLE001 - any encode failure means "unavailable", not "fail"
         return None
     a, b = np.asarray(vectors[0], dtype=float), np.asarray(vectors[1], dtype=float)
     denominator = float(np.linalg.norm(a) * np.linalg.norm(b))

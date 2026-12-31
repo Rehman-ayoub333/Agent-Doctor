@@ -35,8 +35,11 @@ TOKENS_PER_INJECTOR_CALL_OUT = 220
 TOKENS_PER_FIXER_CALL_IN = 1_500
 TOKENS_PER_FIXER_CALL_OUT = 260
 
-#: One clean run is roughly this many model calls: 1 planner + ~3 researcher + 1 verifier.
-CALLS_PER_RUN = 5
+#: ⛔ **Fault 9, corrected 1 January 2027. This was the round number 5** — "1 planner + ~3
+#: researcher + 1 verifier" — while the ledger has the answer: the 25 December trial made **1,173
+#: calls over 200 runs**, so a run is **5.865** calls. Five understates every agent line by 17%,
+#: and it understated them in the direction that made the plan look affordable.
+CALLS_PER_RUN = 1173 / 200
 
 #: **Measured, not assumed** (`scripts/rq3_failure_scan.py`, 29 Dec 2026): of the 1,173 stored
 #: ResearchDesk calls made on 25 December at temperature 0.7, **200 were refused** by the provider
@@ -61,8 +64,10 @@ EXISTING_ATTEMPTS = 2
 MEASURED_SECOND_ATTEMPT_REFUSAL_RATE = 6 / 194
 
 #: Agent calls per run, from the same trial: 1,173 calls over 200 runs. Used to turn a per-turn
-#: loss rate into a per-run one, which is the figure DEC-091 cares about (it drops whole pairs).
-MEASURED_CALLS_PER_RUN = 1173 / 200
+#: loss rate into a per-run one, which is the figure DEC-091 cares about (it drops whole pairs) —
+#: and, since 1 Jan 2027, it **is** `CALLS_PER_RUN`. They were two different numbers, 5.865 here
+#: and a round 5 in the projection, which is fault 9.
+MEASURED_CALLS_PER_RUN = CALLS_PER_RUN
 
 #: **DEC-107 as accepted: three attempts in total**, which is **one more than today's two**. At the
 #: measured conditional that leaves 0.10% of runs lost, inside the 1% ceiling the decision asks
@@ -253,6 +258,10 @@ def build_plan(
     """
     agent_calls = lambda n: math.ceil(n * retries)  # noqa: E731 - one expression, used six times
     injections_attempted = kept_per_fault * fault_types * 2  # ~50% kept (03 §3.4 step 5)
+    #: ⛔ **Fault 9/2.** Every attempted injection now runs an **admissibility replay** — the gate
+    #: that decides whether the fault broke the run — and a replay makes live calls from the
+    #: injected step onward. It was not priced at all, because it was not being done.
+    replay_calls = agent_calls(injections_attempted * CALLS_PER_RUN)
     lines = (
         Line(
             "seed sampling: clean runs for stability",
@@ -279,12 +288,12 @@ def build_plan(
             ),
         ),
         Line(
-            "injection: live continuation after the injected step",
+            "injection: the admissibility replay that decides whether the fault broke the run",
             AGENT_MODEL,
-            agent_calls(injections_attempted * 2),
+            replay_calls,
             _usd(
                 AGENT_MODEL,
-                agent_calls(injections_attempted * 2),
+                replay_calls,
                 TOKENS_PER_AGENT_CALL_IN,
                 TOKENS_PER_AGENT_CALL_OUT,
                 on,
@@ -381,6 +390,98 @@ def smaller_plan(on: date | None = None, *, retries: float = 1.0) -> Plan:
             "pooled interval widens by roughly 1.6x. Choose it for budget, not for speed."
         ),
     )
+
+
+#: DEC-091's own power calculation, as `reports/rq3_readiness.md` §4 tabulates it: the smallest
+#: paired difference a plan can detect at 80% power with the lower bound above 0, as a function of
+#: the discordant-pair rate. The middle column (psi = 0.3) is quoted, because psi has never been
+#: measured — RQ3 has never run — and the middle of the three is the honest default.
+#:
+#: The table is for n = 100 and n = 40; between and below them the floor scales as 1/sqrt(n), which
+#: is what `mde_points` uses. ⚠️ **It is an extrapolation of a pre-registered table, not a new
+#: calculation**, and it is labelled so wherever it is printed.
+MDE_AT_100_TRACES_PSI_030 = 14.8
+
+
+@dataclass(frozen=True)
+class FittedPlan:
+    """The largest balanced plan that fits a budget, with what it can still detect."""
+
+    plan: Plan
+    kept_per_fault: int
+    rq3_traces: int
+    mde_points: float
+
+    @property
+    def total_usd(self) -> float:
+        return self.plan.total_usd
+
+
+def mde_points(rq3_traces: int) -> float:
+    """The smallest detectable paired difference at `rq3_traces`, scaled from DEC-091's table."""
+    if rq3_traces <= 0:
+        return float("inf")
+    return MDE_AT_100_TRACES_PSI_030 * math.sqrt(100 / rq3_traces)
+
+
+def largest_plan_that_fits(
+    budget_usd: float,
+    *,
+    on: date | None = None,
+    retries: float | None = None,
+    fault_types: int = 6,
+) -> FittedPlan:
+    """The biggest **balanced** plan inside `budget_usd`. **The cap is never raised to fit a plan.**
+
+    ⛔ **Fault 9.** Re-priced with the measured 5.865 calls per run and with injection's
+    admissibility replay, 03 §3.2's full plan no longer fits the $3.30 day. The response fixed in
+    advance is to shrink the plan and say what it can still detect — not to raise the cap, which
+    would be choosing the answer.
+
+    "Balanced" means the same `kept_per_fault` for every fault type, so table T8 keeps six rows:
+    a plan that fits by dropping two fault types is a different experiment, not a smaller one.
+    """
+    factor = paid_call_factor() if retries is None else retries
+    best: FittedPlan | None = None
+    for kept in range(1, 26):
+        #: 03 §3.6's own ratios, held: 150 diagnosed for 25 kept per type, 100 RQ3 traces for 150
+        #: diagnosed. Scaling them together is what keeps the plan a smaller version of the same
+        #: design rather than a different one.
+        diagnosed = kept * fault_types
+        traces = max(1, round(diagnosed * 100 / 150))
+        candidate = build_plan(
+            name=(
+                f"largest balanced plan inside ${budget_usd:.2f} "
+                f"({kept} per fault type, {traces} RQ3 traces)"
+            ),
+            seed_questions=max(traces * 3, 60),
+            stability_runs=3,
+            kept_per_fault=kept,
+            fault_types=fault_types,
+            attribution_cap=diagnosed,
+            rq3_traces=traces,
+            on=on,
+            retries=factor,
+            note=(
+                "Scaled from 03 §3.6's own ratios, so every fault type keeps a T8 row. The "
+                "smallest detectable effect is extrapolated from DEC-091's pre-registered power "
+                "table at psi = 0.3, which has never been measured because RQ3 has never run."
+            ),
+        )
+        if candidate.total_usd > budget_usd:
+            break
+        best = FittedPlan(
+            plan=candidate,
+            kept_per_fault=kept,
+            rq3_traces=traces,
+            mde_points=mde_points(traces),
+        )
+    if best is None:
+        raise ValueError(
+            f"not even one trace per fault type fits ${budget_usd:.2f}; the plan cannot shrink "
+            "further and the budget is the thing that has to change"
+        )
+    return best
 
 
 def render(plans: tuple[Plan, ...], *, budget_remaining: float | None = None) -> str:

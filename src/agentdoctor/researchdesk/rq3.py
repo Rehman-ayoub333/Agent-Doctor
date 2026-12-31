@@ -37,11 +37,27 @@ on a *count*, which scales with the flake rate: above a flake rate of about **16
 false-alarms more than 5% of the time. The plan is to **measure the flake rate on the day, report
 it beside the verdict, and say the regression arm is uninformative** if it is above that — not to
 raise the ceiling again.
+
+⛔ **DEC-114, 1 January 2027 — the interval resamples QUESTIONS, not traces.** One clean question
+yields up to **six** injected traces, one per hard fault type, and they share a question, a
+corpus, a reference answer and whatever makes that question easy or hard. Resampling traces treats
+them as six independent observations and makes the interval too narrow — by about the square root
+of the traces-per-question ratio. `_paired_bootstrap` therefore resamples **seed tasks** with
+replacement and takes every trace of a drawn task, 10,000 resamples at seed 42, which is DEC-025's
+convention applied at the right unit. **`n_questions` is reported beside `n`**, because `n` alone
+invites exactly the reading this corrects, and **injection is spread over as many questions as
+possible** so the two numbers stay as close as the data allows.
+
+**McNemar and Wilcoxon are still reported and they still ignore this grouping.** Both are paired
+tests over traces with no random effect for the question, so neither is corrected and neither is
+what the verdict reads — DEC-091 already made the interval the decider. Saying so is the point:
+a reader who sees `p < 0.001` next to a wide interval is entitled to know which of the two accounts
+for the clustering. **Nothing else in DEC-091 or DEC-112 changes.**
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -74,6 +90,9 @@ class Interval:
     low: float
     high: float
     n: int
+    #: DEC-114: how many **different questions** the `n` traces came from. `0` means no mapping was
+    #: supplied, in which case the interval resampled traces and does not claim otherwise.
+    n_questions: int = 0
 
     def as_percent(self) -> str:
         return f"{100 * self.point:.1f}% [{100 * self.low:.1f}, {100 * self.high:.1f}]"
@@ -102,6 +121,15 @@ class RQ3Result:
         return self.difference.low > 0.0
 
     @property
+    def n_questions(self) -> int:
+        """DEC-114. `0` when no question mapping was supplied to `analyse`."""
+        return self.difference.n_questions
+
+    @property
+    def traces_per_question(self) -> float:
+        return self.n / self.n_questions if self.n_questions else float("nan")
+
+    @property
     def share_breaking_both(self) -> float:
         """DEC-112's quantity. Zero traces reads as zero, which the verdict handles separately."""
         return self.patches_breaking_both / self.n if self.n else 0.0
@@ -113,21 +141,59 @@ class RQ3Result:
 
 
 def _paired_bootstrap(
-    fix: np.ndarray, control: np.ndarray, *, seed: int = BOOTSTRAP_SEED
+    fix: np.ndarray,
+    control: np.ndarray,
+    *,
+    seed: int = BOOTSTRAP_SEED,
+    groups: Sequence[str] | None = None,
 ) -> Interval:
-    """Percentile bootstrap of the paired difference, resampling **traces**."""
+    """Percentile bootstrap of the paired difference.
+
+    **DEC-114: when `groups` is given it is the seed task of each trace, and the resampling unit is
+    the task** — a drawn task contributes every one of its traces. Without it the unit is the trace,
+    which is correct only when each question contributed one.
+    """
     difference = fix.astype(float) - control.astype(float)
     point = float(difference.mean()) if difference.size else float("nan")
+    unique = sorted(set(groups)) if groups is not None else []
     if difference.size < 2:
-        return Interval(point=point, low=point, high=point, n=int(difference.size))
+        return Interval(
+            point=point,
+            low=point,
+            high=point,
+            n=int(difference.size),
+            n_questions=len(unique),
+        )
+
     rng = np.random.default_rng(seed)
-    idx = rng.integers(0, difference.size, size=(BOOTSTRAP_RESAMPLES, difference.size))
-    means = difference[idx].mean(axis=1)
+    if groups is None:
+        idx = rng.integers(0, difference.size, size=(BOOTSTRAP_RESAMPLES, difference.size))
+        means = difference[idx].mean(axis=1)
+    else:
+        if len(groups) != difference.size:
+            raise ValueError(
+                f"{len(groups)} group label(s) for {difference.size} trace(s); every trace needs "
+                "the question it came from, or the interval would be computed on the wrong unit"
+            )
+        #: Index the traces by task once, then draw tasks. A drawn task brings all of its traces,
+        #: so a resample has a varying number of traces — which is the point: the information in
+        #: the sample is bounded by the number of questions, not by the number of injections.
+        by_task: dict[str, list[int]] = {}
+        for position, task in enumerate(groups):
+            by_task.setdefault(task, []).append(position)
+        buckets = [np.asarray(by_task[task], dtype=int) for task in unique]
+        draws = rng.integers(0, len(buckets), size=(BOOTSTRAP_RESAMPLES, len(buckets)))
+        means = np.empty(BOOTSTRAP_RESAMPLES, dtype=float)
+        for row in range(BOOTSTRAP_RESAMPLES):
+            picked = np.concatenate([buckets[i] for i in draws[row]])
+            means[row] = difference[picked].mean()
+
     return Interval(
         point=point,
         low=float(np.quantile(means, 0.025)),
         high=float(np.quantile(means, 0.975)),
         n=int(difference.size),
+        n_questions=len(unique),
     )
 
 
@@ -152,8 +218,19 @@ def _wilcoxon(fix_counts: np.ndarray, control_counts: np.ndarray) -> float:
     return float(wilcoxon(fix_counts, control_counts, zero_method="wilcox").pvalue)
 
 
-def analyse(outcomes: Sequence[TraceOutcome], *, label: str = "pooled") -> RQ3Result:
-    """One T8 row from a set of per-trace outcomes."""
+def analyse(
+    outcomes: Sequence[TraceOutcome],
+    *,
+    label: str = "pooled",
+    question_of: Mapping[str, str] | None = None,
+) -> RQ3Result:
+    """One T8 row from a set of per-trace outcomes.
+
+    `question_of` maps a trace's `run_id` to its **seed task** (DEC-114). Supplying it moves the
+    bootstrap's resampling unit from the trace to the question, which is the unit the traces are
+    actually independent at. Omitting it resamples traces and reports `n_questions = 0` rather than
+    claiming a count it cannot support.
+    """
     fix = np.array([int(o.fix_repaired) for o in outcomes], dtype=int)
     control = np.array([int(o.control_repaired) for o in outcomes], dtype=int)
     fix_counts = np.array([o.fix_pass for o in outcomes], dtype=int)
@@ -164,7 +241,10 @@ def analyse(outcomes: Sequence[TraceOutcome], *, label: str = "pooled") -> RQ3Re
     # unlucky patch out of a hundred is a property of a flaky seed task, not of the Fixer.
     breaking_both = sum(1 for o in outcomes if o.regressions > MAX_REGRESSIONS)
 
-    difference = _paired_bootstrap(fix, control)
+    groups = (
+        [question_of.get(o.run_id, o.run_id) for o in outcomes] if question_of is not None else None
+    )
+    difference = _paired_bootstrap(fix, control, groups=groups)
     result = RQ3Result(
         label=label,
         n=len(outcomes),
@@ -183,13 +263,18 @@ def analyse(outcomes: Sequence[TraceOutcome], *, label: str = "pooled") -> RQ3Re
     )
 
 
-def analyse_by_fault(outcomes: Sequence[TraceOutcome]) -> list[RQ3Result]:
+def analyse_by_fault(
+    outcomes: Sequence[TraceOutcome], *, question_of: Mapping[str, str] | None = None
+) -> list[RQ3Result]:
     """Table T8: one row per fault type that has traces, then the pooled row last."""
     by_fault: dict[str, list[TraceOutcome]] = {}
     for outcome in outcomes:
         by_fault.setdefault(outcome.fault or "unknown", []).append(outcome)
-    rows = [analyse(group, label=fault) for fault, group in sorted(by_fault.items())]
-    rows.append(analyse(outcomes, label="pooled"))
+    rows = [
+        analyse(group, label=fault, question_of=question_of)
+        for fault, group in sorted(by_fault.items())
+    ]
+    rows.append(analyse(outcomes, label="pooled", question_of=question_of))
     return rows
 
 
@@ -220,6 +305,12 @@ class DroppedPair:
         if not (self.fix_incomplete or self.control_incomplete):
             raise ValueError("a dropped pair must name the arm that could not complete")
 
+    @property
+    def broken_arm(self) -> str:
+        if self.fix_incomplete and self.control_incomplete:
+            return "both"
+        return "fix" if self.fix_incomplete else "control"
+
 
 def as_failed_outcome(dropped: DroppedPair) -> TraceOutcome:
     """DEC-107's sensitivity: count a technical failure as a **fail in its own arm**.
@@ -240,10 +331,15 @@ def as_failed_outcome(dropped: DroppedPair) -> TraceOutcome:
 
 
 def sensitivity(
-    outcomes: Sequence[TraceOutcome], dropped: Sequence[DroppedPair]
+    outcomes: Sequence[TraceOutcome],
+    dropped: Sequence[DroppedPair],
+    *,
+    question_of: Mapping[str, str] | None = None,
 ) -> list[RQ3Result]:
     """Table T8 again, with every dropped pair put back as a fail in the arm that broke."""
-    return analyse_by_fault([*outcomes, *(as_failed_outcome(d) for d in dropped)])
+    return analyse_by_fault(
+        [*outcomes, *(as_failed_outcome(d) for d in dropped)], question_of=question_of
+    )
 
 
 def reconciled_verdict(
@@ -286,13 +382,24 @@ def verdict(rows: Sequence[RQ3Result]) -> str:
     pooled = next((row for row in rows if row.label == "pooled"), None)
     if pooled is None or pooled.n == 0:
         return "NO DATA: RQ3 has no outcomes to analyse."
+    unit = (
+        f"{pooled.n} trace(s) from {pooled.n_questions} question(s)"
+        if pooled.n_questions
+        else f"{pooled.n} trace(s), with no question mapping, so the interval resampled traces"
+    )
+    note = (
+        f"The 95% interval resamples QUESTIONS (DEC-114), {unit}. McNemar p = "
+        f"{pooled.mcnemar_p:.4f} and Wilcoxon p = {pooled.wilcoxon_p:.4f} are reported but "
+        "**ignore that grouping** — both are paired tests over traces with no random effect for "
+        "the question — and DEC-091's rule reads the interval, not a p-value."
+    )
     if pooled.meets_success_rule:
         return (
             f"PASS (DEC-091, regression rule DEC-112): fix {pooled.fix_rate:.1%} against control "
             f"{pooled.control_rate:.1%}, difference {pooled.difference.as_percent()}, lower bound "
             f"above 0, and {pooled.patches_breaking_both} of {pooled.n} patches "
             f"({pooled.share_breaking_both:.1%}) broke both clean seed tasks, within the "
-            f"{MAX_SHARE_BREAKING_BOTH:.0%} ceiling."
+            f"{MAX_SHARE_BREAKING_BOTH:.0%} ceiling. " + note
         )
     reason = (
         "the 95% interval on the difference spans zero"
@@ -305,7 +412,5 @@ def verdict(rows: Sequence[RQ3Result]) -> str:
     )
     return (
         f"NULL (DEC-091): fix {pooled.fix_rate:.1%} against control {pooled.control_rate:.1%}, "
-        f"difference {pooled.difference.as_percent()} — {reason}. "
-        f"McNemar p = {pooled.mcnemar_p:.4f} and Wilcoxon p = {pooled.wilcoxon_p:.4f} are "
-        "reported but do NOT change this verdict; DEC-091's rule reads the interval."
+        f"difference {pooled.difference.as_percent()} — {reason}. " + note
     )
