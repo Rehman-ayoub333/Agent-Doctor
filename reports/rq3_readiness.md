@@ -94,6 +94,17 @@ per fault type is not reachable for them, and not for want of money.** The large
 traces and power as the six-type plan. `reports/rq3_eligible_targets.md` has the measurement, the
 supply arithmetic and the pre-registered fallback.
 
+⛔ **A NINTH, FOUND BY ASKING THAT QUESTION OF THE ANALYSIS ITSELF: one lucky pair read as a PASS.**
+`rq3._paired_bootstrap` returned `low = high = point` for fewer than two pairs, so a single trace
+whose fix arm passed and whose control arm failed came out as *"PASS … difference 100.0% [100.0,
+100.0], lower bound above 0"* — and DEC-091's rule reads exactly that lower bound. A zero-width
+interval on one observation is not a narrow interval, it is **no interval**. It is reachable rather
+than theoretical: a `repair` step stopped by a refusal leaves a handful of outcomes on disk and
+`analyse` reads whatever is there. Under two pairs the interval is now the whole range of a paired
+difference, **[−100, +100]**, which excludes nothing, and the verdict says **TOO FEW PAIRS** — not a
+null and not a pass, because "we could not measure it" and "we measured it and it was zero" are
+different findings and only one of them is about the Fixer.
+
 ⛔ **The whole path was then asked one question at every step — "could this give a good-looking
 result when the fix does nothing?" — and the answer is now measured.** Over **1,000 simulated
 studies** in which the patch does nothing and both arms succeed by chance at the same rate, DEC-091's

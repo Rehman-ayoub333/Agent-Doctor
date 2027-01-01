@@ -37,7 +37,7 @@ spending the RQ3 budget, so it runs by default rather than behind a marker.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pytest
@@ -309,6 +309,36 @@ def test_the_arms_use_seeds_the_gate_never_uses() -> None:
     assert len({seed for seeds in by_arm.values() for seed in seeds}) == 8, (
         "every run of the day must be a different sample, or two of them are one run counted twice"
     )
+
+
+def test_one_lucky_pair_is_not_a_pass() -> None:
+    """⛔ **The ninth "good-looking result from nothing", found by this review.**
+
+    `_paired_bootstrap` returned `low = high = point` for fewer than two pairs, so **one** trace
+    whose fix arm passed and whose control arm failed came out as *"PASS … difference 100.0%
+    [100.0, 100.0], lower bound above 0"* — DEC-091's rule reads exactly that lower bound. A
+    zero-width interval on a single observation is not a narrow interval, it is no interval.
+
+    It is reachable rather than theoretical: a `repair` step stopped by a refusal leaves a handful
+    of outcomes on disk and `analyse` reads whatever is there.
+    """
+    one = [
+        verify.TraceOutcome(
+            run_id="r", fault="F1", diagnosed_step=2, fix_pass=3, control_pass=0, regressions=0
+        )
+    ]
+    row = rq3.analyse(one, question_of={"r": "q"})
+    assert row.difference.low == -1.0 and row.difference.high == 1.0
+    assert row.ci_excludes_zero is False
+    assert row.meets_success_rule is False
+    verdict = rq3.verdict([row])
+    assert verdict.startswith("TOO FEW PAIRS"), verdict
+    assert "not a null and it is not a pass" in verdict
+
+    #: Two pairs is where an interval starts, and it had better not exclude zero on two either.
+    two = [*one, replace(one[0], run_id="r2", fix_pass=0, control_pass=3)]
+    row2 = rq3.analyse(two, question_of={"r": "q", "r2": "q2"})
+    assert row2.n == 2 and row2.ci_excludes_zero is False
 
 
 def test_the_question_bootstrap_is_bit_identical_to_the_loop_it_replaced() -> None:

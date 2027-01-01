@@ -68,6 +68,10 @@ from agentdoctor.researchdesk.verify import TraceOutcome
 BOOTSTRAP_RESAMPLES = 10_000
 BOOTSTRAP_SEED = 42
 
+#: Below this many pairs there is **no interval**, and the lower bound is reported as the whole
+#: range of a paired difference rather than as the point estimate. See `_paired_bootstrap`.
+MIN_PAIRS_FOR_AN_INTERVAL = 2
+
 #: DEC-091's thresholds.
 PASS_THRESHOLD = 2
 #: How many of a patch's two clean seed tasks may fail before that patch is counted as having
@@ -156,11 +160,22 @@ def _paired_bootstrap(
     difference = fix.astype(float) - control.astype(float)
     point = float(difference.mean()) if difference.size else float("nan")
     unique = sorted(set(groups)) if groups is not None else []
-    if difference.size < 2:
+    if difference.size < MIN_PAIRS_FOR_AN_INTERVAL:
+        #: ⛔ **Found 1 January 2027 by TASK 2's review, and it is the ninth "good-looking result
+        #: from nothing".** This returned `low = high = point`, so **one** trace whose fix arm
+        #: passed and whose control arm failed came out as
+        #: *"PASS … difference 100.0% [100.0, 100.0], lower bound above 0"*. A zero-width interval
+        #: on a single observation is not a narrow interval, it is **no interval**, and DEC-091's
+        #: rule reads exactly that lower bound. It is reachable: a `repair` step stopped by a
+        #: refusal leaves a handful of outcomes on disk and `analyse` reads whatever is there.
+        #:
+        #: The honest bound on a paired difference of two indicators is its whole range, **[−1,
+        #: +1]**, which excludes nothing and therefore passes nothing. The point estimate is kept,
+        #: because one pair does estimate something; what it does not do is bound it.
         return Interval(
             point=point,
-            low=point,
-            high=point,
+            low=-1.0,
+            high=1.0,
             n=int(difference.size),
             n_questions=len(unique),
         )
@@ -395,6 +410,15 @@ def verdict(rows: Sequence[RQ3Result]) -> str:
     pooled = next((row for row in rows if row.label == "pooled"), None)
     if pooled is None or pooled.n == 0:
         return "NO DATA: RQ3 has no outcomes to analyse."
+    if pooled.n < MIN_PAIRS_FOR_AN_INTERVAL:
+        #: Said separately from NULL, because "we could not measure it" and "we measured it and it
+        #: was zero" are different findings and only one of them is about the Fixer.
+        return (
+            f"TOO FEW PAIRS: {pooled.n} trace(s) cannot bound a paired difference, so DEC-091's "
+            f"rule has nothing to read. The point estimate is {100 * pooled.difference.point:.1f} "
+            "points and its interval is the whole range [-100.0, 100.0]. This is not a null and it "
+            "is not a pass; it means the study did not finish."
+        )
     unit = (
         f"{pooled.n} trace(s) from {pooled.n_questions} question(s)"
         if pooled.n_questions
