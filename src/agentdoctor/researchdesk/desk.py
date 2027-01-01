@@ -44,7 +44,7 @@ import math
 import random
 import subprocess
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -120,6 +120,39 @@ TECHNICAL_FAILURE_MARKER = "<<TECHNICAL_FAILURE"
 REGRESSION_SEEDS = verify.REGRESSION_SEEDS
 
 
+def _stop_the_step() -> tuple[type[BaseException], ...]:
+    """The exceptions that stop a step instead of becoming one trace's dropped pair.
+
+    Imported lazily and built once: `llm.budget` and `llm.providers` are cheap, but `researchdesk`
+    must not grow an import-time dependency on the provider layer — `TestNoProviderImports` greps
+    this package, and the point of that test is that only `live.py` may reach one.
+
+    `SpendFrozen` is a subclass of `BudgetExceeded`, so naming the parent covers DEC-100's date gate
+    and the $20 cap together; it is named anyway, because a reader looking for the freeze should
+    find it here.
+    """
+    from agentdoctor.llm.budget import BudgetExceeded
+    from agentdoctor.llm.providers import MissingApiKey
+    from agentdoctor.llm.spend_freeze import SpendFrozen
+    from agentdoctor.researchdesk.live import RateLimitExhausted
+
+    return (BudgetExceeded, SpendFrozen, MissingApiKey, RateLimitExhausted)
+
+
+STOP_THE_STEP: tuple[type[BaseException], ...] = _stop_the_step()
+
+
+def _stop_message(exc: BaseException, *, done: int, left: int) -> str:
+    """What a stopped step says. The counts matter: they are what makes the resume checkable."""
+    return (
+        f"{type(exc).__name__}: {exc}\n"
+        f"THE STEP STOPPED. {done} of {left} unit(s) of work finished and were written; "
+        f"**nothing was written for the {left - done} that did not run**, so re-running this "
+        "command resumes from where it stopped. This is a refusal or a throttle, not the failure "
+        "of one trace, and it is never recorded as a dropped pair."
+    )
+
+
 class LimitExceeded(RuntimeError):
     """A step's projection is over the limit it was given. Nothing was called."""
 
@@ -134,6 +167,27 @@ class SplitNotCommitted(RuntimeError):
 
 class NothingToDo(RuntimeError):
     """A step was asked to run with no work left and no inputs."""
+
+
+class StepStopped(RuntimeError):
+    """A refusal of **ours**, or a throttle, stopped the step. Nothing was written for the rest.
+
+    ⛔ **Problem 6, 1 January 2027 (second round).** `cmd_repair` caught `Exception` so that one
+    trace failing would be one dropped pair rather than the end of the study — which is right, and
+    is fault 6 of the first round. But `BudgetExceeded`, `SpendFrozen` and `MissingApiKey` are
+    `Exception` too, so **the $20 cap, DEC-100's date gate and a missing key were each written into
+    every remaining trace as a dropped pair and the step exited 0**. The study would then have been
+    analysed as a table of drops, and a resume would have had nothing left to do, because a trace
+    with an artefact on disk is never re-run.
+
+    An exhausted **rate limit** is in here too. The shared client retries a 429 eight times and
+    then returns a non-ok record, which `live.LedgeredClient` used to turn into the
+    technical-failure marker — so being throttled became a *permanent* dropped pair. Being throttled
+    is not a turn the model refused: re-running it later gets it.
+
+    These stop the step with a **non-zero exit**, write nothing for the traces they did not finish,
+    and leave the work resumable.
+    """
 
 
 class RegressionArmUntested(RuntimeError):
@@ -153,6 +207,16 @@ class InjectionReport:
     Without `tried`, "we kept 25" cannot be read against "out of how many?" — and the share that
     survives the replay gate is the one number that says whether the injector is producing faults
     that matter or faults that do not fire.
+
+    ⛔ **Problem 7, 1 January 2027 (second round): every count here is now a tally of the attempt
+    ledger on disk, not a counter in this process.** `kept` was recovered by counting artefacts, but
+    `tried`, `rejected` and `inadmissible` were `dict.fromkeys(keys, 0)` at the top of each call,
+    so the second (post-human-check) call reported only its own attempts beside a carried-over
+    `kept`,
+    and the printed line read "kept 12, tried 12" when 30 had been tried. Deriving all four from
+    `data/rq3/injection_attempts/` makes the counts a function of what is on disk, which a resumed
+    run cannot get wrong, and is the same record that stops a rejected candidate being paid for
+    twice.
     """
 
     tried: dict[str, int]
@@ -161,10 +225,17 @@ class InjectionReport:
     #: Candidates the admissibility checks refused, which is a different failure from a candidate
     #: that was admissible and simply did not break the run.
     inadmissible: dict[str, int]
+    #: Gate replays that could not be obtained at all (problem 5). **Not** evidence that the fault
+    #: broke the run, and therefore never a kept trace — but a failed attempt rather than nothing.
+    technical_failures: dict[str, int] = field(default_factory=dict)
     #: True when the step stopped at `HUMAN_CHECK_PER_FAULT` and is waiting to be told a person
     #: has read the exported sample.
     paused_for_human_check: bool = False
     exported: int = 0
+    #: DEC-114: how many **different seed questions** the kept traces came from, and how many were
+    #: available. `n` alone is what DEC-114 exists to stop a reader taking at face value.
+    n_questions: int = 0
+    n_questions_available: int = 0
 
     def as_payload(self) -> dict[str, Any]:
         return {
@@ -172,8 +243,11 @@ class InjectionReport:
             "kept": self.kept,
             "rejected": self.rejected,
             "inadmissible": self.inadmissible,
+            "technical_failures": self.technical_failures,
             "paused_for_human_check": self.paused_for_human_check,
             "exported": self.exported,
+            "n_questions": self.n_questions,
+            "n_questions_available": self.n_questions_available,
         }
 
 
@@ -250,6 +324,53 @@ def project(
         cached=math.ceil(cached),
         list_usd=usd,
         paid_usd=0.0 if free else usd,
+        note=note,
+    )
+
+
+def project_parts(
+    step: str,
+    *,
+    parts: Sequence[tuple[str, float, int, int]],
+    cached: float = 0.0,
+    note: str = "",
+) -> Projection:
+    """Price a step that calls **more than one model**, which `inject` does and was not priced as.
+
+    ⛔ **The "also", 1 January 2027 (second round).** `cmd_inject` projected `attempts` calls of the
+    injector and stopped there. Every attempt also runs the admissibility replay — the gate that
+    decides whether the fault broke the run, which is fault 2 of the first round and did not exist
+    when this projection was written — and a replay is about **5.865 agent calls**. The injector is
+    the cheaper half: at the quoted plan the injector is $0.1305 and its replay is $0.4540, so
+    pricing the injector alone understated the step by **3.5 times**. `--limit-usd`, the step cap
+    and the day guard all read that number, so all three read a quarter of the real price.
+
+    Each part is `(model, calls, tokens_in, tokens_out)`. `calls` is fractional on purpose: a run is
+    5.865 calls, and the money is computed on the fraction because that is what the ledger bills.
+    """
+    usd = 0.0
+    calls = 0.0
+    models: list[str] = []
+    for model, n_calls, tokens_in, tokens_out in parts:
+        price_in, price_out = cost.list_price(model)
+        part_usd = n_calls * (tokens_in * price_in + tokens_out * price_out) / 1_000_000
+        if not is_free_tier(model):
+            usd += part_usd
+        calls += n_calls
+        if model not in models:
+            models.append(model)
+    listed = sum(
+        n_calls * (tokens_in * cost.list_price(model)[0] + tokens_out * cost.list_price(model)[1])
+        / 1_000_000
+        for model, n_calls, tokens_in, tokens_out in parts
+    )
+    return Projection(
+        step=step,
+        model=" + ".join(models),
+        calls=math.ceil(calls),
+        cached=math.ceil(cached),
+        list_usd=listed,
+        paid_usd=usd,
         note=note,
     )
 
@@ -754,6 +875,104 @@ def cmd_seeds(
 # --------------------------------------------------------------------------- step 2: inject
 
 
+def injection_schedule(
+    traces: Sequence[Trace], faults: Sequence[FaultType], *, seed: int = SELECTION_SEED
+) -> list[tuple[Trace, FaultType]]:
+    """(question, fault) pairs: **one fault type per question while unused questions remain**.
+
+    ⛔ **Problem 4, 1 January 2027 (second round).** `cmd_inject` ran
+    `for trace in traces: for fault in HARD_FAULTS:`, which gives the **first** question all six
+    fault types before the second question is touched. The advisor's run produced **24 traces from
+    4 questions** — exactly the concentration DEC-114 exists to prevent, and the note in the code
+    claiming it "cycles the fault types inside the trace loop" described a loop whose outer variable
+    is the trace, which is the same thing it was warning against.
+    And because the 95% interval resamples **questions**, concentrating the traces does not merely
+    look bad: it throws away most of the information the money bought.
+
+    The schedule is round-based. Round 0 gives every question exactly one fault type, rotated so
+    neighbouring questions get different ones; round 1 gives every question a second, and so on. A
+    question is therefore reused only once every other question has been used the same number of
+    times. The trace order and the rotation's starting point are shuffled at a **fixed seed**, so
+    the schedule is reproducible and can be checked against the artefacts afterwards.
+    """
+    if not traces or not faults:
+        return []
+    rng = random.Random(f"{seed}:injection-schedule")
+    order = list(traces)
+    rng.shuffle(order)
+    rotation = list(faults)
+    rng.shuffle(rotation)
+    pairs: list[tuple[Trace, FaultType]] = []
+    for round_index in range(len(rotation)):
+        for position, trace in enumerate(order):
+            pairs.append((trace, rotation[(position + round_index) % len(rotation)]))
+    return pairs
+
+
+#: Every verdict an injection attempt can end with. `kept` is the only one that produces a trace;
+#: the other three are the reasons a paid attempt produced nothing, and they are kept apart because
+#: they have different causes and different fixes.
+ATTEMPT_VERDICTS = ("kept", "rejected", "inadmissible", "technical_failure")
+
+
+def attempt_verdicts(root: Path | None = None) -> dict[tuple[str, str], str]:
+    """`(fault, artefact name) -> verdict`, read off disk (problem 7).
+
+    This is the record that makes `inject` both **countable** and **resumable without paying
+    twice**: before it existed, only a *kept* candidate left a file behind, so a resumed call
+    re-asked the injector for every rewrite that had been rejected or found inadmissible.
+    """
+    root = root if root is not None else RQ3_DIR / "injection_attempts"
+    out: dict[tuple[str, str], str] = {}
+    if not root.is_dir():
+        return out
+    for path in sorted(root.rglob("*.json")):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        out[(str(payload["fault"]), path.name)] = str(payload["verdict"])
+    return out
+
+
+def _record_attempt(
+    root: Path,
+    name: str,
+    trace: Trace,
+    fault: FaultType,
+    verdict: str,
+    *,
+    reason: str = "",
+) -> None:
+    """One attempt, written **after** its verdict is known.
+
+    Deliberately not written in advance: a step stopped by a refusal of ours (problem 6) must leave
+    no record that would stop the attempt being made when the step resumes.
+    """
+    _write_json(
+        root / str(fault) / name,
+        {
+            "fault": str(fault),
+            "run_id": trace.run_id,
+            "seed_task_id": trace.seed_task_id,
+            "verdict": verdict,
+            "reason": reason,
+            "at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        },
+    )
+
+
+def tally_attempts(
+    verdicts: dict[tuple[str, str], str], keys: Sequence[str]
+) -> dict[str, dict[str, int]]:
+    """Per-fault counts of each verdict, plus `tried` — all of them from the ledger (problem 7)."""
+    counts = {name: dict.fromkeys(keys, 0) for name in (*ATTEMPT_VERDICTS, "tried")}
+    for (fault, _name), verdict in verdicts.items():
+        if fault not in counts["tried"]:
+            continue
+        counts["tried"][fault] += 1
+        if verdict in counts:
+            counts[verdict][fault] += 1
+    return counts
+
+
 def cmd_inject(
     desk: Desk,
     *,
@@ -779,6 +998,22 @@ def cmd_inject(
     per fault type**, exports them, and goes no further until it is called again with
     `human_check_done=True` — the flag being a person saying they read it.
 
+    ⛔ **Problem 2, 1 January 2027 (second round): the trace that is stored is the gate's REPLAYED
+    run**, not the candidate. A candidate is the clean trace with one step rewritten — everything
+    after the injected step is still the clean run's, and `final_answer` is still the correct one.
+    03 §3.4 needs the replayed failing run, and that is what the diagnoser and the Fixer must read:
+    storing the candidate showed them a run that ends correctly and asked them to explain a failure
+    that is not in it.
+
+    ⛔ **Problem 4 / DEC-114: one fault type per question while unused questions remain.** The fault
+    loop sat *inside* the trace loop, so the first question was given all six fault types before the
+    second was touched — the advisor's run produced 24 traces from 4 questions, the opposite of what
+    DEC-114 asks for. `injection_schedule` rotates instead.
+
+    ⛔ **Problems 5 and 7** are in `InjectionReport` and `attempt_verdicts`: a gate replay that
+    could not be obtained is a **failed attempt and never a kept trace**, and every count is a
+    tally of the attempt ledger on disk, which also stops a rejected candidate being paid twice.
+
     **Refuses an uncommitted split** before anything is priced, and skips any dev-seed trace.
     """
     split, _payload = read_split(split_path)
@@ -789,19 +1024,31 @@ def cmd_inject(
     stage_cap = kept_per_fault if human_check_done else min(kept_per_fault, HUMAN_CHECK_PER_FAULT)
     wanted = stage_cap * len(HARD_FAULTS)
     #: 03 §3.4 step 5: roughly half of the candidates survive the "did the fault break it" check,
-    #: so twice as many are attempted. Over-attempting is the safe direction for a projection, and
-    #: each attempt is now an injector call **plus** a replay, which `cost.py` prices separately.
+    #: so twice as many are attempted. Over-attempting is the safe direction for a projection.
     attempts = max(0, (wanted - len(already)) * 2)
-    projection = project(
+    projection = project_parts(
         "inject",
-        calls=attempts,
+        parts=(
+            (
+                cost.INJECTOR_MODEL,
+                attempts,
+                cost.TOKENS_PER_INJECTOR_CALL_IN,
+                cost.TOKENS_PER_INJECTOR_CALL_OUT,
+            ),
+            #: ⛔ **The "also".** The admissibility replay, which was not priced at all.
+            (
+                cost.AGENT_MODEL,
+                attempts * cost.CALLS_PER_RUN,
+                cost.TOKENS_PER_AGENT_CALL_IN,
+                cost.TOKENS_PER_AGENT_CALL_OUT,
+            ),
+        ),
         cached=len(already),
-        model=cost.INJECTOR_MODEL,
-        tokens_in=cost.TOKENS_PER_INJECTOR_CALL_IN,
-        tokens_out=cost.TOKENS_PER_INJECTOR_CALL_OUT,
         note=(
             f"{wanted} kept traces wanted ({stage_cap} x {len(HARD_FAULTS)} fault types), "
             f"{len(already)} already on disk; roughly half of each attempt survives the replay. "
+            f"Each attempt is 1 injector call PLUS a replay of {cost.CALLS_PER_RUN:.3f} agent "
+            "calls, which is the larger half and was not priced at all before 1 Jan 2027. "
             + (
                 "the human check is done, so this is the full run"
                 if human_check_done
@@ -817,47 +1064,53 @@ def cmd_inject(
     projection.check(limit_usd)
     rng = random.Random(seed)
     keys = [str(f) for f in HARD_FAULTS]
-    tried = dict.fromkeys(keys, 0)
-    rejected = dict.fromkeys(keys, 0)
-    inadmissible = dict.fromkeys(keys, 0)
-    kept = dict.fromkeys(keys, 0)
-    for existing in sorted(out_dir.rglob("*.json")):
-        kept[existing.parent.name] = kept.get(existing.parent.name, 0) + 1
+    attempts_dir = RQ3_DIR / "injection_attempts"
+    verdicts = attempt_verdicts(attempts_dir)
+    kept = {key: sum(1 for k, v in verdicts.items() if k[0] == key and v == "kept") for key in keys}
 
-    #: DEC-114: cycle the fault types **inside** the trace loop rather than finishing one fault
-    #: before starting the next, so the kept set spreads over as many different questions as
-    #: possible instead of taking the first few questions six times each.
-    for trace in traces:
+    eligible = [t for t in traces if not (t.seed_task_id and t.seed_task_id in split.dev)]
+    for trace, fault in injection_schedule(eligible, HARD_FAULTS, seed=SELECTION_SEED):
         if all(kept[key] >= stage_cap for key in keys):
             break
-        if trace.seed_task_id and trace.seed_task_id in split.dev:
+        key = str(fault)
+        if kept[key] >= stage_cap:
             continue
-        for fault in HARD_FAULTS:
-            key = str(fault)
-            if kept[key] >= stage_cap:
-                continue
-            path = out_dir / key / f"{fault}-{_safe_name(trace.run_id)}"
-            if path.exists():
-                continue
-            tried[key] += 1
-            try:
-                candidate = inject.build_candidate(trace, fault, desk.injector, rng=rng)
-            except (inject.NoValidTarget, inject.Inadmissible) as exc:
-                inadmissible[key] += 1
-                log.info("inadmissible %s on %s: %s", fault, trace.run_id, exc)
-                continue
-            #: **The gate.** Replay from the step before the injected one, with the fault active,
-            #: and keep the candidate only if the run now answers **wrongly**. A candidate that
-            #: still answers correctly is a fault that did not fire where it mattered.
-            result = desk.inject_replay(candidate.trace, max(candidate.injection.step - 1, 0))
-            if result.correct:
-                rejected[key] += 1
-                log.info(
-                    "rejected %s on %s: the replayed answer is still correct",
-                    fault,
-                    trace.run_id,
-                )
-                continue
+        name = f"{fault}-{_safe_name(trace.run_id)}"
+        path = out_dir / key / name
+        #: ⛔ **Problem 7.** `path.exists()` alone only skipped candidates that were **kept**, so a
+        #: resumed call asked the injector again for every rewrite that had been rejected or found
+        #: inadmissible — and paid for it again, every time, for ever.
+        if path.exists() or (key, name) in verdicts:
+            continue
+        verdict = "inadmissible"
+        try:
+            candidate = inject.build_candidate(trace, fault, desk.injector, rng=rng)
+        except (inject.NoValidTarget, inject.Inadmissible) as exc:
+            log.info("inadmissible %s on %s: %s", fault, trace.run_id, exc)
+            _record_attempt(attempts_dir, name, trace, fault, verdict, reason=str(exc))
+            verdicts[(key, name)] = verdict
+            continue
+        #: **The gate.** Replay from the step before the injected one, with the fault active,
+        #: and keep the candidate only if the run now answers **wrongly**. A candidate that
+        #: still answers correctly is a fault that did not fire where it mattered.
+        result = desk.inject_replay(candidate.trace, max(candidate.injection.step - 1, 0))
+        if result.technical_failure:
+            #: ⛔ **Problem 5, at the gate.** `correct` is False for a technical failure too, so a
+            #: turn the harness could not obtain read as "the fault broke the run" and the trace was
+            #: kept — and then diagnosed, patched and re-run eight times, on no evidence at all that
+            #: its fault does anything. It is a failed attempt, which is not the same as nothing.
+            verdict = "technical_failure"
+            log.warning("gate replay of %s on %s could not be obtained", fault, trace.run_id)
+        elif result.correct:
+            verdict = "rejected"
+            log.info("rejected %s on %s: the replayed answer is still correct", fault, trace.run_id)
+        else:
+            verdict = "kept"
+            #: ⛔ **Problem 2: `result.trace`, not `candidate.trace`.** The replayed failing run —
+            #: the injected step followed by what the live agents then did — is what 03 §3.4 keeps
+            #: and what the diagnoser and the Fixer are given. `with_steps` carries the label and
+            #: the injection record over, so nothing about the record is lost by storing the replay.
+            #:
             #: The fault is in the **file name**, not only in the directory. The same clean trace
             #: is injected once per fault type, so a name derived from the run id alone collides
             #: across faults — and since `diagnose` and `repair` key their own artefacts on this
@@ -865,27 +1118,50 @@ def cmd_inject(
             _write_json(
                 path,
                 {
-                    **trace_to_dict(candidate.trace),
+                    **trace_to_dict(result.trace),
                     "replayed_final_answer": result.final_answer,
+                    "clean_final_answer": trace.final_answer,
                     "fault_fired": result.fault_fired,
+                    "gate_live_calls": result.live_calls,
+                    "gate_replayed_steps": result.replayed,
                 },
             )
             kept[key] += 1
+        _record_attempt(attempts_dir, name, trace, fault, verdict)
+        verdicts[(key, name)] = verdict
 
+    counts = tally_attempts(verdicts, keys)
+    questions = {
+        str(json.loads(p.read_text(encoding="utf-8")).get("seed_task_id"))
+        for p in sorted(out_dir.rglob("*.json"))
+    }
     paused = (not human_check_done) and any(kept[key] >= stage_cap for key in keys)
     exported = export_for_human_check()
     report = InjectionReport(
-        tried=tried,
-        kept=kept,
-        rejected=rejected,
-        inadmissible=inadmissible,
+        tried=counts["tried"],
+        kept=counts["kept"],
+        rejected=counts["rejected"],
+        inadmissible=counts["inadmissible"],
+        technical_failures=counts["technical_failure"],
         paused_for_human_check=paused,
         exported=exported,
+        n_questions=len(questions - {"None"}),
+        n_questions_available=len(eligible),
     )
     _write_json(RQ3_DIR / "injection_counts.json", report.as_payload())
-    print(f"tried {tried}")
-    print(f"kept {kept}")
-    print(f"rejected by the replay gate {rejected}; inadmissible {inadmissible}")
+    print(f"tried {report.tried}")
+    print(f"kept {report.kept}")
+    print(
+        f"rejected by the replay gate {report.rejected}; inadmissible {report.inadmissible}; "
+        f"gate replays that could not be obtained {report.technical_failures}"
+    )
+    #: DEC-114 asks for this number to be said out loud, because `n` traces alone invites the
+    #: reading the decision exists to correct.
+    print(
+        f"!! {sum(report.kept.values())} kept trace(s) came from {report.n_questions} DIFFERENT "
+        f"question(s) of {report.n_questions_available} available (DEC-114). The 95% interval "
+        "resamples questions, so this is the number it is really computed on."
+    )
     if paused:
         print(
             f"!! PAUSED at {HUMAN_CHECK_PER_FAULT} kept per fault type. {exported} trace(s) are in "
@@ -1150,10 +1426,17 @@ def cmd_repair(
                 _technical_failure_guard(desk.replay_run),
                 clean_seeds=seeds_for_patch,
             )
-        except TechnicalFailure as exc:
-            #: ⛔ **Fault 6.** A turn that could never be obtained is neither a pass nor a fail
-            #: (DEC-091 §3). It was being scored as a wrong answer, because the app returns
-            #: `TECHNICAL_FAILURE` as *text* and a wrong final answer is what `correct=False` means.
+        except STOP_THE_STEP as exc:
+            #: ⛔ **Problem 6.** Raised **before** the generic handler below, so a refusal of ours
+            #: can never be written into a trace as a dropped pair. Nothing is written for this
+            #: trace or for any after it, and the step exits non-zero.
+            raise StepStopped(_stop_message(exc, done=counts["repaired"] + counts["dropped"],
+                                            left=len(todo))) from exc
+        except verify.ArmTechnicalFailure as exc:
+            #: ⛔ **Fault 6 (first round), problem 5 (second).** A turn that could never be obtained
+            #: is neither a pass nor a fail (DEC-091 §3). It was being scored as a wrong answer,
+            #: because `run_app` returns no answer at all and a missing final answer is what
+            #: `correct=False` means. The arm that finished keeps its real score.
             _write_json(
                 out_dir / path.name,
                 {
@@ -1169,11 +1452,15 @@ def cmd_repair(
             continue
         except Exception as exc:  # noqa: BLE001 - every failure of ONE trace is a dropped pair
             #: ⛔ **Fault 6.** The `except` named `FixerLeak`, `FaultWasDisabled` and `ValueError`.
-            #: A provider refusal is a `ProviderError`, a rate limit is a `RateLimited`, and both
-            #: would have ended the whole study at trace 40 of 100. One trace failing is one
-            #: dropped pair; it is not the run's business to decide which exception types a
-            #: provider is allowed to raise. `KeyboardInterrupt` and `SystemExit` are not
-            #: `Exception` and still stop the run, which is the one case where stopping is right.
+            #: A provider refusal is a `ProviderError`, and it would have ended the whole study at
+            #: trace 40 of 100. One trace failing is one dropped pair; it is not the run's business
+            #: to decide which exception types a provider is allowed to raise. `KeyboardInterrupt`
+            #: and `SystemExit` are not `Exception` and still stop the run, which is the one case
+            #: where stopping is right.
+            #:
+            #: ⛔ **Problem 6 (second round): and neither are OUR refusals.** `STOP_THE_STEP` is
+            #: handled above — the $20 cap, DEC-100's date gate, a missing key and an exhausted
+            #: rate limit are decisions or transients, not the failure of one trace.
             _write_json(
                 out_dir / path.name,
                 {
@@ -1204,33 +1491,28 @@ def cmd_repair(
     return projection, counts
 
 
-class TechnicalFailure(RuntimeError):
-    """A replay whose answer is the app's `TECHNICAL_FAILURE` marker. Never a wrong answer."""
-
-    def __init__(self, arm: str, *, fix_pass: int | None = None, control_pass: int | None = None):
-        super().__init__(f"TECHNICAL_FAILURE in the {arm} arm: a turn could never be obtained")
-        self.arm = arm
-        self.fix_pass = fix_pass
-        self.control_pass = control_pass
-
-
 def _technical_failure_guard(run: Callable[..., replay.ReplayResult]) -> Any:
-    """Wrap a `RunFn` so a `TECHNICAL_FAILURE` answer raises instead of scoring as wrong.
+    """Wrap a `RunFn` so a `TECHNICAL_FAILURE` **answer** is flagged as one.
 
-    ⛔ **Fault 6.** `live.LedgeredClient.complete` returns the marker as **text**, so the app
-    finishes with a final answer that is not the reference answer and `verify_trace` counts it as a
-    failed repair. It is not a failed repair; it is a turn the harness never obtained, which
-    DEC-091 §3 says is neither a pass nor a fail.
+    ⛔ **Fault 6 (first round).** `live.LedgeredClient.complete` returns the marker as **text**, so
+    the app can finish with a final answer that is not the reference answer and `verify_trace` would
+    count it as a failed repair. It is not a failed repair; it is a turn the harness never obtained,
+    which DEC-091 §3 says is neither a pass nor a fail.
 
-    The arm is inferred from whether a patch was passed, which is the only thing `verify_trace`
-    varies between the two arms.
+    ⛔ **Problem 5 (second round): this guard never fired in the live path, and raising here was
+    the wrong shape anyway.** `run_app` sets `final_answer = None` on a technical failure, so there
+    was no marker text to find — the text case only arises when a marker leaks into a step that
+    starts `ANSWER:`. The flag `ReplayResult` now carries is the real signal, and **`verify_trace`
+    is the single place that decides what a technical failure means**, because only it knows which
+    arm is running and what the other one scored. This wrapper therefore *normalises* the text case
+    onto the flag and raises nothing.
     """
 
     def guarded(trace: Trace, upto: int, patch: Any, attempt: int) -> replay.ReplayResult:
         result = run(trace, upto, patch, attempt)
         answer = str(result.final_answer or "")
-        if TECHNICAL_FAILURE_MARKER in answer:
-            raise TechnicalFailure("fix" if patch is not None else "control")
+        if TECHNICAL_FAILURE_MARKER in answer and not result.technical_failure:
+            return replace(result, final_answer=None, correct=False, technical_failure=True)
         return result
 
     return guarded

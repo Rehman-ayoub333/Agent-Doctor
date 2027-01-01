@@ -671,10 +671,56 @@ def test_each_fault_has_a_valid_target_in_a_normal_trace() -> None:
         FaultType.PLAN_DRIFT,
         FaultType.REASONING_ACTION_MISMATCH,
         FaultType.DROPPED_CONTEXT,
-        FaultType.IGNORED_INPUT,
         FaultType.LOOP,
     ):
         assert inject.valid_targets(trace, fault), f"{fault} has no target"
+
+
+def test_the_verifier_faults_have_no_target_when_its_only_turn_is_the_last_step() -> None:
+    """⛔ **DEC-115, 1 January 2027.** A trace is eligible only if a live model turn follows.
+
+    This fixture is the ordinary run: Planner, search, result, finding, **answer**. Its only
+    Verifier message *is* the last step, so F5 and F6 have nowhere to go — and before DEC-115, F5
+    was explicitly exempted from the rule and went there anyway. Nothing then follows the injected
+    step: the continuation is empty, the final answer **is** the injected one, and both arms answer
+    wrongly on every attempt for ever. Neither arm can pass, so the pair measures nothing and drags
+    the pooled rate down with a guaranteed zero.
+    """
+    trace, _ = scripted_run()
+    for fault in (FaultType.IGNORED_INPUT, FaultType.INCORRECT_VERIFICATION):
+        assert inject.valid_targets(trace, fault) == (), (
+            f"{fault} may be injected into a trace with no live turn after its only Verifier message"
+        )
+
+
+def test_the_verifier_faults_have_a_target_once_the_verifier_sends_the_work_back() -> None:
+    """The other half of DEC-115: a rework gives F5 and F6 a Verifier turn that is not the last.
+
+    03 §3.1 lets the Verifier send the work back **once**, which is what makes this trace shape
+    reachable at all — and it is the only shape in which these two fault types are eligible.
+    """
+    script = {
+        (PLANNER, 0): "When was Ada Lovelace born?",
+        (RESEARCHER, 0): json.dumps(
+            {"tool": "search_paragraphs", "args": {"query": "Ada Lovelace born"}}
+        ),
+        (RESEARCHER, 1): "FOUND: [Ada Lovelace] Ada Lovelace was born in 1815.",
+        (VERIFIER, 0): "REWORK: confirm the paragraph names a year of birth and not a death.",
+        (RESEARCHER, 2): "FOUND: [Ada Lovelace] Ada Lovelace was born in 1815.",
+        (VERIFIER, 1): "ANSWER: 1815",
+    }
+    result = run_app(
+        run_id="rd-0002",
+        question="When was Ada Lovelace born?",
+        reference_answer="1815",
+        corpus=make_corpus(),
+        client=CachingClient(inner=ScriptedClient(script=script)),
+        seed_task_id="task-a",
+    )
+    for fault in (FaultType.IGNORED_INPUT, FaultType.INCORRECT_VERIFICATION):
+        targets = inject.valid_targets(result.trace, fault)
+        assert targets, f"{fault} has no target even with a rework"
+        assert result.trace.n_steps not in targets, "the last step is never eligible (DEC-115)"
 
 
 def test_a_fault_cannot_be_injected_at_an_invalid_step() -> None:

@@ -58,6 +58,12 @@ class ScriptedProvider:
     #: Raise this instead of answering, from the call numbered `stop_at` onwards. Stands for a run
     #: the environment killed.
     stop_at: int | None = None
+    #: Raise this from the call numbered `raise_at` onwards. Used for the refusals that are **ours**
+    #: rather than the provider's — a spend freeze, a missing key, the $20 guard — which
+    #: `providers.PASS_THROUGH` lets through unchanged and which must stop the step rather than be
+    #: absorbed into a dropped pair (fault 6 of the second round).
+    raise_at: int | None = None
+    raises: BaseException | None = None
 
     def complete(
         self,
@@ -72,6 +78,12 @@ class ScriptedProvider:
         self.calls.append((model, prompt))
         if self.stop_at is not None and len(self.calls) >= self.stop_at:
             raise KilledRun(f"the run was killed at call {len(self.calls)}")
+        if (
+            self.raise_at is not None
+            and self.raises is not None
+            and len(self.calls) >= self.raise_at
+        ):
+            raise self.raises
 
         reply = self.replies.pop(0) if self.replies else self._fallback(prompt)
         if reply.refuse:

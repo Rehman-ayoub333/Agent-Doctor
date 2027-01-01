@@ -460,6 +460,12 @@ class LiveSeams:
         #: The steps the live side produced, i.e. everything after the replayed prefix.
         replayed = len(replay.replay_prefix(trace, through))
         produced = tuple(s for s in result.trace.steps if s.idx > replayed)
+        #: ⛔ **Problem 5, 1 January 2027 (second round): `result.technical_failure` was dropped.**
+        #: `run_app` sets `final_answer = None` when a turn could never be obtained, and the marker
+        #: is never a step that starts `ANSWER:` — so the replay below found no final answer,
+        #: `is_correct(None, …)` returned False, and a turn the harness never got was scored as a
+        #: **wrong answer**. At the gate that kept a trace whose fault has never been shown to break
+        #: anything; in the arms it was a failed repair. DEC-091 §3 says it is neither.
         return replay.replay_with_fault(
             trace,
             upto=through,
@@ -467,6 +473,7 @@ class LiveSeams:
             client=prefix,
             hook=replay.hook_for(trace),
             continuation=produced,
+            technical_failure=bool(result.technical_failure),
         )
 
 

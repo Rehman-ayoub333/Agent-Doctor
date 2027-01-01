@@ -84,6 +84,13 @@ class ReplayResult:
     #: Steps that were re-read rather than re-generated. Reported so a reader can see how much of
     #: a "re-run" was actually a re-run.
     replayed: int = 0
+    #: ⛔ **Problem 5, 1 January 2027 (second round).** `AppResult.technical_failure` says a turn
+    #: could never be obtained, and `liveseams._replay` dropped it. `run_app` then returns
+    #: `final_answer = None` and the marker is never a step starting `ANSWER:`, so this result said
+    #: only "the answer was not the reference answer" — which is what a **wrong answer** looks like.
+    #: DEC-091 §3 says a technical failure is neither a pass nor a fail, and the only way to honour
+    #: that downstream is to carry the flag here.
+    technical_failure: bool = False
 
 
 @dataclass
@@ -104,6 +111,7 @@ def replay_with_fault(
     client: AgentClient,
     hook: FaultHook | None = None,
     continuation: tuple[Step, ...] | None = None,
+    technical_failure: bool = False,
 ) -> ReplayResult:
     """Replay 1…`upto`, then continue. The fault stays active for the whole thing.
 
@@ -111,6 +119,11 @@ def replay_with_fault(
     drive this without a model and how a real run will hand back what the app generated. Tool
     results inside the continuation are **recomputed** against the corpus, so a continuation
     cannot smuggle in a result the tools would not have returned.
+
+    `technical_failure` is `AppResult.technical_failure`, passed through by the caller. A run the
+    harness could not obtain is **never correct and never carries an answer**, which is the same
+    rule `app._finish` applies — restated here because this function can also be called on a
+    continuation a caller assembled itself.
     """
     hook = hook if hook is not None else hook_for(trace)
     prefix = replay_prefix(trace, upto, hook)
@@ -157,12 +170,15 @@ def replay_with_fault(
         ),
         None,
     )
+    if technical_failure:
+        final = None
     replayed_trace = trace.with_steps(tuple(steps), final_answer=final)
     return ReplayResult(
         trace=replayed_trace,
         final_answer=final,
-        correct=is_correct(final, trace.reference_answer),
+        correct=(not technical_failure) and is_correct(final, trace.reference_answer),
         live_calls=getattr(client, "live_calls", 0) - live_before,
         fault_fired=hook.fired if hook else 0,
         replayed=len(prefix),
+        technical_failure=technical_failure,
     )

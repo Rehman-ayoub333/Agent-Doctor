@@ -534,6 +534,24 @@ def _cmd_researchdesk_step(args: argparse.Namespace) -> int:
     ) as exc:
         print(f"REFUSED: {exc}")
         return 2
+    except desk_mod.StepStopped as exc:
+        #: ⛔ **Problem 6, 1 Jan 2027 (second round).** A refusal of ours — the $20 cap, DEC-100's
+        #: date gate, a missing key — or an exhausted rate limit stops the step. It must **exit
+        #: non-zero**: `cmd_repair` used to catch all four as "one trace failed", write every
+        #: remaining trace as a dropped pair and exit 0, so a study of drops would have been
+        #: analysed and the resume would have had nothing left to do.
+        print(f"STOPPED: {exc}")
+        return 5
+    except desk_mod.STOP_THE_STEP as exc:
+        #: The same four raised by a step that has nothing to roll back — `seeds`, `inject` and
+        #: `diagnose` each write one artefact per finished unit of work and nothing for an
+        #: unfinished one, so stopping here is already clean. They are caught so the exit code says
+        #: so instead of a traceback saying it.
+        print(
+            f"STOPPED: {type(exc).__name__}: {exc}\nNothing was written for the work that did not "
+            "run; re-run this command to resume."
+        )
+        return 5
     return 0
 
 

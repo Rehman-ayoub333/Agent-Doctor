@@ -83,16 +83,43 @@ class Inadmissible(ValueError):
     """Every attempt failed 03 §3.5's checks, so the candidate is dropped."""
 
 
+#: Which step kinds a **model** produced. A `tool_result` is the tools' output, not a turn, so a
+#: trace whose only remaining step is a tool result has no live model turn left to repair.
+MODEL_KINDS: tuple[str, ...] = ("message", "tool_call")
+
+
+def has_live_turn_after(trace: Trace, step_idx: int) -> bool:
+    """⛔ **DEC-115's eligibility rule: at least one live MODEL turn must follow step `step_idx`.**
+
+    Cites **DEC-091** (the unit is an injected trace whose fix and control arms are both re-run from
+    the diagnosed step) and **03 §3.3**, whose own "where" column requires that "replay t+1 onward"
+    has something to replay.
+
+    **The problem, 1 January 2027 (second round).** `valid_targets` exempted `IGNORED_INPUT` from
+    the "leave a later step" rule, so F5 — and, on a trace whose only other Verifier message is its
+    last step, F6 — could be injected into the **final** step. Nothing then follows it:
+    `liveseams.replay_through` replays the whole trace, the continuation is empty, the final answer
+    **is** the injected one, and every attempt in both arms answers wrongly for ever. That pair is
+    not hard, it is impossible; it contributes a guaranteed 0 to both arms, drags the pooled rates
+    down and enters T8 as a fault type the Fixer was never given a turn to repair.
+
+    A `tool_result` does not count: the app recomputes it from the corpus, so it is not a turn any
+    patch could change.
+    """
+    return any(step.kind in MODEL_KINDS for step in trace.steps[step_idx:])
+
+
 def valid_targets(trace: Trace, fault: FaultType) -> tuple[int, ...]:
     """Which 1-based step indices this fault may be injected at (03 §3.3's "where" column).
 
-    A target must also leave at least one later step to run live, or "replay t+1 onward" has
-    nothing to do and the fault could not change the final answer.
+    A target must also leave at least one later **live model turn**, or "replay t+1 onward" has
+    nothing to do and neither arm can ever pass. See `has_live_turn_after` (DEC-115).
     """
-    last_runnable = trace.n_steps - 1
     found: list[int] = []
     for step in trace.steps:
-        if step.idx > last_runnable and fault is not FaultType.IGNORED_INPUT:
+        #: ⛔ **DEC-115.** This was `step.idx > trace.n_steps - 1 and fault is not
+        #: FaultType.IGNORED_INPUT`, i.e. F5 was allowed to land on the last step of the trace.
+        if not has_live_turn_after(trace, step.idx):
             continue
         match fault:
             case FaultType.CORRUPTED_EVIDENCE:

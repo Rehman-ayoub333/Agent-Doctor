@@ -53,6 +53,19 @@ TECHNICAL_FAILURE = "<<TECHNICAL_FAILURE: the model returned no text twice>>"
 PURPOSE = "researchdesk"
 
 
+class RateLimitExhausted(RuntimeError):
+    """The provider throttled us for all `MAX_ATTEMPTS` attempts. **Resumable, never a drop.**
+
+    ⛔ **Problem 6, 1 January 2027 (second round).** `LlmClient` retries a 429 eight times with
+    backoff and then returns `(None, record)` with `status = error_429`. Every non-ok status came
+    back from `complete` as the `TECHNICAL_FAILURE` marker, so an exhausted rate limit was written
+    to disk as a **permanent dropped pair** — and a trace with an artefact is never re-run, so the
+    pair was lost for good over a condition that clears itself in a minute.
+
+    A throttle is not a turn the model refused. It stops the step and leaves the trace to resume.
+    """
+
+
 @dataclass
 class LedgeredClient:
     """Adapts `LlmClient` to the `AgentClient` protocol `app.run_app` expects.
@@ -119,6 +132,15 @@ class LedgeredClient:
         #:   its own limit (8 attempts, plus one JSON repair), so retrying here just pays again
         #:   for the same refusal. An earlier version of this method did exactly that.
         if str(getattr(record, "status", "ok")) != "ok":
+            #: ⛔ **Problem 5/6 (second round): a throttle is not a refusal.** `LlmClient` has
+            #: already spent its eight attempts and its backoff on this; re-asking here would pay
+            #: for the same throttle again, and recording it as a technical failure turns a
+            #: transient condition into a permanent dropped pair. It stops the step instead.
+            if str(record.status) == "error_429":
+                raise RateLimitExhausted(
+                    f"the provider throttled every attempt for run {self.run_id!r}; the step is "
+                    "stopped and the work is resumable, not dropped"
+                )
             #: DEC-107, accepted with changes 31 Dec 2026 and still **off by default**, in which
             #: case `extra_attempts` is 0 and this loop does not execute at all. When on, the SAME
             #: prompt is asked again: at temperature 0.7 every attempt is a fresh sample, and
