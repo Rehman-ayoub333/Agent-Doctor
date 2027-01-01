@@ -186,7 +186,8 @@ prompts that left the harness.
 Two things hold M6 at 45% rather than 50%. **The success rule's false-positive rate is now measured**
 — over a thousand simulated studies in which the patch does nothing it fires on 1.9–3.0% of them,
 against the one-sided 2.5% it claims, and a 34-point real effect is found in 99.8% — which is what
-50% was being claimed on credit for. But **DEC-115 costs two of the six fault types**: F5 and F6 need
+50% was being claimed on credit for, and asking the same question of the analysis turned up a ninth
+problem: one lucky pair used to read as "PASS … 100.0% [100.0, 100.0], lower bound above 0". But **DEC-115 costs two of the six fault types**: F5 and F6 need
 a Verifier turn that is not the last step, which 1.0% [0.1, 3.6] of clean traces have, so table T8
 will have four rows and not six. **The build is complete and verified; none of the experiment has
 been run, and under DEC-116 none of it runs before February 2027.**
