@@ -118,10 +118,14 @@ def test_inject_records_tried_kept_and_rejected_per_fault_type() -> None:
         kept_per_fault=1,
         human_check_done=True,
     )
-    for fault in HARD_FAULTS:
+    #: DEC-115: the four fault types RQ3 can actually obtain. F5 and F6 need a Verifier message
+    #: that is not the last step, which 1.0% of clean traces have, so they are not injected at all.
+    for fault in desk.RQ3_FAULT_TYPES:
         key = str(fault)
         assert key in report.tried and key in report.kept and key in report.rejected
         assert report.tried[key] >= report.kept[key] + report.rejected[key]
+    for fault in desk.RQ3_UNREACHABLE_FAULTS:
+        assert str(fault) not in report.kept, f"{fault} is not reachable (DEC-115)"
     written = json.loads((desk.RQ3_DIR / "injection_counts.json").read_text(encoding="utf-8"))
     assert written["tried"] == report.tried
 
@@ -209,7 +213,7 @@ def test_inject_stops_after_five_per_fault_until_a_person_has_read_them() -> Non
     _projection, report = desk.cmd_inject(desk_mod, traces=traces, kept_per_fault=25)
 
     assert report.paused_for_human_check is True
-    for fault in HARD_FAULTS:
+    for fault in desk.RQ3_FAULT_TYPES:
         assert report.kept[str(fault)] <= desk.HUMAN_CHECK_PER_FAULT
     assert sorted(desk.HUMAN_CHECK_DIR.rglob("*.json")), "the sample is exported at the pause"
 

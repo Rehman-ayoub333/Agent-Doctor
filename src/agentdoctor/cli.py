@@ -500,7 +500,7 @@ def _cmd_researchdesk_step(args: argparse.Namespace) -> int:
             desk_mod.cmd_inject(
                 seams,
                 traces=traces,
-                kept_per_fault=limit or 25,
+                kept_per_fault=limit or desk_mod.RQ3_KEPT_PER_FAULT,
                 dry_run=dry,
                 limit_usd=limit_usd,
                 human_check_done=bool(getattr(args, "human_check_done", False)),

@@ -108,6 +108,31 @@ STEP_LIMITS_USD: dict[str, float] = {
     "repair": 1.34,
 }
 
+#: ⛔ **DEC-115, 1 January 2027: the fault types RQ3 can actually run.**
+#:
+#: F5 (ignored input) and F6 (incorrect verification) both need a **Verifier message that is not the
+#: last step**, and on this app only a rework puts one there. The Verifier sent the work back in
+#: **1 of the 25 December trial's 200 runs**, so **1.0% [0.1, 3.6]** of clean traces have an
+#: eligible target for either — 0 to 1 trace of each across the whole 288-question plan, against 24.
+#: The binding constraint is the app's rework rate, not the $3.30 day, and a T8 row at *n* = 1 reads
+#: as a fault type that was tested. They are **reported as not reachable, with the measurement
+#: beside them** (`reports/rq3_eligible_targets.md`), not quietly left out.
+#:
+#: `HARD_FAULTS` is the taxonomy and does not move; this is what one experiment can obtain.
+RQ3_FAULT_TYPES: tuple[FaultType, ...] = (
+    FaultType.CORRUPTED_EVIDENCE,
+    FaultType.DROPPED_CONTEXT,
+    FaultType.PLAN_DRIFT,
+    FaultType.REASONING_ACTION_MISMATCH,
+)
+#: The two DEC-115 withdrew, kept as a name so the report and the code cannot disagree about which.
+RQ3_UNREACHABLE_FAULTS: tuple[FaultType, ...] = tuple(
+    f for f in HARD_FAULTS if f not in RQ3_FAULT_TYPES
+)
+#: DEC-115's balanced plan: 36 per type over four types is 144 kept, 144 diagnosed and 96 RQ3
+#: traces — the same money, traces and power as the withdrawn six-type plan at 24 each.
+RQ3_KEPT_PER_FAULT = 36
+
 #: How many traces of each fault type a human reads before the rest are built (03 §3.4).
 HUMAN_CHECK_PER_FAULT = 5
 #: The seed every selection in this module uses: the balanced pick of traces to diagnose and to
@@ -977,7 +1002,7 @@ def cmd_inject(
     desk: Desk,
     *,
     traces: Sequence[Trace],
-    kept_per_fault: int = 25,
+    kept_per_fault: int = RQ3_KEPT_PER_FAULT,
     dry_run: bool = False,
     limit_usd: float | None = None,
     split_path: Path | None = None,
@@ -1022,7 +1047,7 @@ def cmd_inject(
     out_dir = RQ3_DIR / "injected"
     already = {p.stem for p in out_dir.rglob("*.json")}
     stage_cap = kept_per_fault if human_check_done else min(kept_per_fault, HUMAN_CHECK_PER_FAULT)
-    wanted = stage_cap * len(HARD_FAULTS)
+    wanted = stage_cap * len(RQ3_FAULT_TYPES)
     #: 03 §3.4 step 5: roughly half of the candidates survive the "did the fault break it" check,
     #: so twice as many are attempted. Over-attempting is the safe direction for a projection.
     attempts = max(0, (wanted - len(already)) * 2)
@@ -1045,7 +1070,7 @@ def cmd_inject(
         ),
         cached=len(already),
         note=(
-            f"{wanted} kept traces wanted ({stage_cap} x {len(HARD_FAULTS)} fault types), "
+            f"{wanted} kept traces wanted ({stage_cap} x {len(RQ3_FAULT_TYPES)} fault types), "
             f"{len(already)} already on disk; roughly half of each attempt survives the replay. "
             f"Each attempt is 1 injector call PLUS a replay of {cost.CALLS_PER_RUN:.3f} agent "
             "calls, which is the larger half and was not priced at all before 1 Jan 2027. "
@@ -1057,19 +1082,30 @@ def cmd_inject(
         ),
     )
     print(projection.describe())
+    #: DEC-115, said by the command as well as written in the report: two of the six hard fault
+    #: types are not obtainable on this app, and a reader who sees four rows in T8 is entitled to
+    #: find out why from the thing that produced them.
+    print(
+        f"!! DEC-115: this injects {len(RQ3_FAULT_TYPES)} fault types "
+        f"({', '.join(str(f) for f in RQ3_FAULT_TYPES)}). "
+        f"{', '.join(str(f) for f in RQ3_UNREACHABLE_FAULTS)} need a Verifier message that is not "
+        "the last step, which 1.0% [0.1, 3.6] of clean traces have (1 rework in the trial's 200 "
+        "runs), so they are NOT REACHABLE and are reported as such — see "
+        "reports/rq3_eligible_targets.md."
+    )
     if dry_run:
         print("DRY RUN: nothing was called.")
         return projection, InjectionReport({}, {}, {}, {})
 
     projection.check(limit_usd)
     rng = random.Random(seed)
-    keys = [str(f) for f in HARD_FAULTS]
+    keys = [str(f) for f in RQ3_FAULT_TYPES]
     attempts_dir = RQ3_DIR / "injection_attempts"
     verdicts = attempt_verdicts(attempts_dir)
     kept = {key: sum(1 for k, v in verdicts.items() if k[0] == key and v == "kept") for key in keys}
 
     eligible = [t for t in traces if not (t.seed_task_id and t.seed_task_id in split.dev)]
-    for trace, fault in injection_schedule(eligible, HARD_FAULTS, seed=SELECTION_SEED):
+    for trace, fault in injection_schedule(eligible, RQ3_FAULT_TYPES, seed=SELECTION_SEED):
         if all(kept[key] >= stage_cap for key in keys):
             break
         key = str(fault)

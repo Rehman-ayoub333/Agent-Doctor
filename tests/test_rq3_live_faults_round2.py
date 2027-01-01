@@ -67,6 +67,7 @@ def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[sqlit
     yield connection
     connection.close()
 
+
 #: A patch that makes the fake app answer **wrongly** on a clean task: it puts a second body number
 #: in front of whichever agent it is prepended to, and `answer_of` reads contradictory evidence as
 #: `unknown`. A patch that breaks a working task is exactly what the regression arm exists to catch.
@@ -493,7 +494,7 @@ def test_injection_counts_accumulate_and_a_rejected_candidate_is_not_paid_for_tw
     assert run("inject", "--limit", "3", "--human-check-done") == 0
     second = json.loads((desk.RQ3_DIR / "injection_counts.json").read_text(encoding="utf-8"))
     for field_name in ("tried", "inadmissible", "rejected"):
-        for key in map(str, HARD_FAULTS):
+        for key in map(str, desk.RQ3_FAULT_TYPES):
             assert second[field_name][key] >= first[field_name][key], (
                 f"{field_name}[{key}] fell from {first[field_name][key]} to "
                 f"{second[field_name][key]}: the second call reset the count"
@@ -543,6 +544,43 @@ def test_a_fault_in_the_last_step_is_not_an_eligible_target(
             ), f"{fault} target {target} is followed by no live model turn (DEC-115)"
 
 
+def test_dec_115s_design_is_the_same_money_traces_and_power_as_the_plan_it_replaces() -> None:
+    """The arithmetic of `reports/rq3_eligible_targets.md` §5, pinned so the two cannot drift.
+
+    Four fault types at 36 each is **144 kept, 144 diagnosed, 96 RQ3 traces** — exactly what six at
+    24 each was — because the cost depends on `kept x types` and on the trace count, not on how many
+    rows table T8 has. Nothing is being bought with the two dropped rows; they were never
+    obtainable.
+    """
+    from agentdoctor.researchdesk import cost
+
+    assert len(desk.RQ3_FAULT_TYPES) == 4
+    assert set(desk.RQ3_UNREACHABLE_FAULTS) == {
+        FaultType.IGNORED_INPUT,
+        FaultType.INCORRECT_VERIFICATION,
+    }
+    assert desk.RQ3_KEPT_PER_FAULT * len(desk.RQ3_FAULT_TYPES) == 144
+
+    withdrawn = cost.largest_plan_that_fits(desk.RQ3_TOTAL_LIMIT_USD)
+    assert (withdrawn.kept_per_fault, withdrawn.rq3_traces) == (24, 96)
+
+    proposed = cost.build_plan(
+        name="DEC-115",
+        seed_questions=288,
+        stability_runs=3,
+        kept_per_fault=desk.RQ3_KEPT_PER_FAULT,
+        fault_types=len(desk.RQ3_FAULT_TYPES),
+        attribution_cap=144,
+        rq3_traces=96,
+        retries=cost.paid_call_factor(),
+    )
+    assert proposed.total_usd == pytest.approx(withdrawn.total_usd, abs=1e-9)
+    assert proposed.total_usd <= desk.RQ3_TOTAL_LIMIT_USD
+    assert round(cost.mde_points(96), 1) == 15.1
+    #: The pre-registered fallback if the scarcest type supplies only its pessimistic 29.
+    assert round(cost.mde_points(77), 1) == 16.9
+
+
 def test_an_ineligible_target_is_refused_rather_than_replayed_into_an_empty_continuation(
     workspace: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -589,7 +627,7 @@ def test_the_inject_projection_prices_the_replay_as_well_as_the_injector(
     projection, _report = desk.cmd_inject(
         seams, traces=traces, kept_per_fault=24, dry_run=True, human_check_done=True
     )
-    attempts = 24 * len(HARD_FAULTS) * 2
+    attempts = 24 * len(desk.RQ3_FAULT_TYPES) * 2
     injector_only = cost.list_price(cost.INJECTOR_MODEL)
     injector_usd = (
         attempts

@@ -8,7 +8,9 @@ cache, the pacer, DEC-034's repair retry and DEC-107's attempt limit all run for
 
 What it proves:
 
-* all five steps run in order and produce table T8, with **all six fault types in it**;
+* all five steps run in order and produce table T8, with **every reachable fault type in it**
+  (DEC-115 withdrew F5 and F6: they need a Verifier turn that is not the last step, which 1.0% of
+  clean traces have);
 * **DEC-100 refuses a live call** until 11 January 2027, and refuses it *hard* — not as a
   technical failure;
 * a **refused call** and an **empty reply** are survived, counted and visible;
@@ -32,7 +34,6 @@ from agentdoctor.data import db
 from agentdoctor.llm import spend_freeze
 from agentdoctor.researchdesk import desk, liveseams, seeds
 from agentdoctor.researchdesk.tools import Corpus, Paragraph
-from agentdoctor.researchdesk.trace import HARD_FAULTS
 
 #: Captured before any test patches it, so `wire` can be called more than once in one test.
 PRISTINE_LIVE = desk.Desk.live.__func__.__get__(desk.Desk)  # type: ignore[attr-defined]
@@ -298,7 +299,7 @@ def test_the_freeze_is_not_reclassified_as_a_provider_error() -> None:
 # ------------------------------------------------------------------ the whole day
 
 
-def test_the_real_command_line_runs_all_five_steps_with_all_six_fault_types(
+def test_the_real_command_line_runs_all_five_steps_with_every_reachable_fault_type(
     workspace: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch, capsys: Any
 ) -> None:
     """`agentdoctor researchdesk seeds|inject|diagnose|repair|analyse`, in order, for real."""
@@ -322,8 +323,12 @@ def test_the_real_command_line_runs_all_five_steps_with_all_six_fault_types(
     kept_per_fault = json.loads(
         (desk.RQ3_DIR / "injection_counts.json").read_text(encoding="utf-8")
     )["kept"]
-    assert all(kept_per_fault[str(f)] > 0 for f in HARD_FAULTS), (
-        f"all six fault types must be injected: {kept_per_fault}"
+    #: ⛔ **DEC-115, 1 Jan 2027.** This asserted all **six** hard fault types. F5 and F6 need a
+    #: Verifier message that is not the last step, and only a rework puts one there — 1.0% [0.1,
+    #: 3.6] of the trial's clean traces have one. They are not injected, and they are reported as
+    #: not reachable rather than as two empty rows.
+    assert all(kept_per_fault[str(f)] > 0 for f in desk.RQ3_FAULT_TYPES), (
+        f"every reachable fault type must be injected: {kept_per_fault}"
     )
 
     assert run("diagnose") == 0
@@ -331,8 +336,12 @@ def test_the_real_command_line_runs_all_five_steps_with_all_six_fault_types(
     assert run("analyse") == 0
 
     report = desk.RESULT_PATH.read_text(encoding="utf-8")
-    for fault in HARD_FAULTS:
+    for fault in desk.RQ3_FAULT_TYPES:
         assert f"| {fault} |" in report, f"{fault} is missing from table T8"
+    for fault in desk.RQ3_UNREACHABLE_FAULTS:
+        assert f"| {fault} |" not in report, (
+            f"{fault} is not reachable (DEC-115) and must not appear as a T8 row"
+        )
     assert "n questions" in report, "DEC-114's column"
     assert "ignore this grouping" in report, "DEC-114's note on McNemar and Wilcoxon"
 

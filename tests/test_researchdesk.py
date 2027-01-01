@@ -689,7 +689,7 @@ def test_the_verifier_faults_have_no_target_when_its_only_turn_is_the_last_step(
     trace, _ = scripted_run()
     for fault in (FaultType.IGNORED_INPUT, FaultType.INCORRECT_VERIFICATION):
         assert inject.valid_targets(trace, fault) == (), (
-            f"{fault} may be injected into a trace with no live turn after its only Verifier message"
+            f"{fault} may be injected where no live turn follows its only Verifier message"
         )
 
 
