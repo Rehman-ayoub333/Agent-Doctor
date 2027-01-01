@@ -342,6 +342,9 @@ def test_the_real_command_line_runs_all_five_steps_with_every_reachable_fault_ty
         assert f"| {fault} |" not in report, (
             f"{fault} is not reachable (DEC-115) and must not appear as a T8 row"
         )
+    #: And their absence is stated rather than left for a reader to notice (DEC-115).
+    assert "ARE NOT REACHABLE AND HAVE NO ROW BELOW" in report
+    assert "1 of the 25 December trial's 200 runs" in report
     assert "n questions" in report, "DEC-114's column"
     assert "ignore this grouping" in report, "DEC-114's note on McNemar and Wilcoxon"
 

@@ -1746,6 +1746,17 @@ def _write_report(analysis: Analysis) -> Path:
         "escalation, no strong arm — so no number here is evidence about the cost-aware policy "
         "the rest of this project reports.",
         "",
+        "⛔ **DEC-115: "
+        + ", ".join(str(f) for f in RQ3_UNREACHABLE_FAULTS)
+        + " ARE NOT REACHABLE AND HAVE NO ROW BELOW.** They need a Verifier message that is "
+        "**not the last step**, and on this app only a rework puts one there — the Verifier sent "
+        "the work back in **1 of the 25 December trial's 200 runs**, so **1.0% [0.1, 3.6]** of "
+        "clean traces have an eligible target for either. A trace with no live model turn after "
+        "the injected step contributes a guaranteed 0 to **both** arms, so it measures nothing; a "
+        "row at *n* = 1 would read as a fault type that was tested. The constraint is the app's "
+        "rework rate, not the budget: `reports/rq3_eligible_targets.md` has the measurement and "
+        "the arithmetic. **Their absence is this paragraph, not an omission.**",
+        "",
         "⛔ **DEC-114: the 95% interval resamples QUESTIONS, not traces.** One clean question "
         "yields up to six injected traces, one per hard fault type, and they share a question, a "
         "corpus and a reference answer. The **n questions** column is the number the interval is "
