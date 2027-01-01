@@ -24,7 +24,7 @@ model predicting whether a cheap model's diagnosis is step-exact correct; a run 
 probability falls below a threshold.
 Signals, coefficients, threshold and prompt were frozen before any test label was read. **On planted
 errors it works:** on a held-out split of its calibration family (n = 120) it reaches **90.0%**
-step-exact accuracy against always-strong's **79.2%**, at **38%** of its cost (**31%** priced alike). **On two separate sets of real, human-labelled errors it
+step-exact accuracy against always-strong's **79.2%**, at **38%** of its cost (**32%** priced alike). **On two separate sets of real, human-labelled errors it
 fails, both times expensively.** On one (n = 184) it escalates **90%** of runs, costs **103%**
 of always-strong (**96%** priced alike) and scores 2.2 points below it. On a
 second, disjoint from both, with **one agent and tools rather than a team** (n = 280 of 400), it

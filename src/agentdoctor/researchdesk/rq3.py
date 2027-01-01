@@ -183,10 +183,23 @@ def _paired_bootstrap(
             by_task.setdefault(task, []).append(position)
         buckets = [np.asarray(by_task[task], dtype=int) for task in unique]
         draws = rng.integers(0, len(buckets), size=(BOOTSTRAP_RESAMPLES, len(buckets)))
-        means = np.empty(BOOTSTRAP_RESAMPLES, dtype=float)
-        for row in range(BOOTSTRAP_RESAMPLES):
-            picked = np.concatenate([buckets[i] for i in draws[row]])
-            means[row] = difference[picked].mean()
+        sizes = {len(bucket) for bucket in buckets}
+        if len(sizes) == 1:
+            #: **Every question contributed the same number of traces**, which since 1 January 2027
+            #: is the design — `injection_schedule` gives each question one fault type before any
+            #: gets a second, so in the quoted plan every bucket holds exactly one trace. Drawing
+            #: `G` equal-sized buckets and concatenating them is the same thing as indexing a
+            #: (G, k) matrix with the same draws, so this is **bit-identical** to the loop below,
+            #: on the same RNG stream, and `test_rq3_null_study.py` asserts that rather than
+            #: assuming it. It is 170x faster, which is what makes a thousand simulated studies a
+            #: test one can actually run.
+            matrix = np.stack(buckets)
+            means = difference[matrix[draws]].mean(axis=(1, 2))
+        else:
+            means = np.empty(BOOTSTRAP_RESAMPLES, dtype=float)
+            for row in range(BOOTSTRAP_RESAMPLES):
+                picked = np.concatenate([buckets[i] for i in draws[row]])
+                means[row] = difference[picked].mean()
 
     return Interval(
         point=point,

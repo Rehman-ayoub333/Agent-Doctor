@@ -19,6 +19,17 @@ The interval is a percentile bootstrap over **rows**, 10,000 resamples at seed 4
 
 ⛔ **One row is unfilled by one reader and has been left alone.** The sheet has 31 runs and 30 carry a reason from both, so one does not. It was **not** filled in, guessed at, or dropped quietly — it is the difference between the two numbers above, and a reason written by anyone other than the reader is not that reader's reading.
 
+**Added 1 January 2027, after round one was locked: reader A has confirmed the empty row.** The run
+is `gaia_magentic-one_0031` and reader A's category is **`different_mistake`**.
+
+⛔ **It does not enter the 30-row agreement, and the figures above do not move.** The confirmation
+arrived **after** the round was locked and the two sheets were hashed; a row added to a locked round
+afterwards is not a row both readers filled in under the same conditions as the other 30, and
+recomputing kappa over 31 rows would quietly mix the two. The locked sheets in
+`data/exports/labelling_round1/` are **not edited** — their sha256 below still match the bytes these
+numbers were computed from — and this paragraph is the whole of the record. The row is available to
+**round two**, where it would count.
+
 ## What each reader used
 
 | category | reader A | reader B |
@@ -46,8 +57,8 @@ The interval is a percentile bootstrap over **rows**, 10,000 resamples at seed 4
 ## What this cannot say
 
 1. **It is exploratory (DEC-105).** The error analysis was recorded as exploratory when the roster was fixed, and nothing here was pre-specified: no hypothesis, no threshold on kappa, and no reading of the result committed in advance.
-2. **31 selected planted runs, not a sample of anything.** The roster is the Test B runs the cheap full-log arm got wrong, minus the three where it named the accepted rewriter step (DEC-105). It is a deliberate selection of failures, so the category mix here says nothing about how often each kind of mistake happens in general.
-3. ⚠️ **One or both readers opened the strong model's answer before choosing, on 2 or 3 of the runs.** The notes make this visible — several of them reason about what the strong arm said — and a reader who has seen a second opinion is not reading the trace blind. **The exact number and which runs are to be confirmed by Rehman**, and until they are, the kappa above should be read as an upper bound on independent agreement rather than as a measurement of it.
+2. **31 selected ROUTER-FIT and PROMPT-DEV runs, not a sample of anything.** ⛔ **Corrected 1 January 2027: this said "the Test B runs", and it is not Test B.** The `set` column of both sheets says **`routerfit`** and **`promptdev`**, and checking the 31 run ids against `data/splits/` gives **22 router-fit and 9 prompt-dev** — all of them also in `val` — and **none in Test A or Test B**. `scripts/export_umair_error_analysis.py` is what built the roster, it draws only from the two sets DEC-060 allows us to read by hand, and it **asserts** that no test-set run reaches the file. The original wording described a DEC-060 violation that did not happen. What the roster is: the router-fit and prompt-dev runs the cheap full-log arm got wrong, minus the three where it named the accepted rewriter step (DEC-105). It is a deliberate selection of failures, so the category mix here says nothing about how often each kind of mistake happens in general.
+3. ⚠️ **The readings are not fully blind on 2 or 3 of the runs.** In 2 or 3 runs the strong model's answer was opened before choosing. **Which runs, and by which reader, was not recorded.** Nothing on either sheet establishes which ones, so there is no correction to apply to the figures above; the limit is on how they may be read. The kappa is agreement between two readings that were not fully blind on those runs.
 4. **Two readers and one set.** Kappa between two people on one kind of error is not an inter-annotator figure for the task; Appendix M.4 already carries a published three-expert figure (16.2% agreement on the failing step) for that purpose.
 
 ## Provenance
