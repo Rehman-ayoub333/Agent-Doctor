@@ -158,31 +158,38 @@ Specified in [`docs/05b_frontend_spec.md`](docs/05b_frontend_spec.md) and
 | M3 | Escalation policy and threshold sweep (RQ2) | 100% |
 | M4 | Final runs and results | 90% |
 | M5 | Paper draft (due 26 March 2027) | 70% |
-| M6 | RQ3 and ResearchDesk | 50% |
+| M6 | RQ3 and ResearchDesk | 45% |
 | M7 | Dashboard | 80% |
 | M8 | Final submission | 0% |
 
-**Overall 77.0%; paper track (M1–M5) 91.4%.** The weights are DEC-059 rule 3's — M1 10, M2–M5 15
+**Overall 76.5%; paper track (M1–M5) 91.4%.** The weights are DEC-059 rule 3's — M1 10, M2–M5 15
 each, M6–M8 10 each, summing to 100 — and the overall figure is their weighted sum, shown here so it
 can be checked rather than taken:
 
 ```
-10(1.00) + 15(1.00) + 15(1.00) + 15(0.90) + 15(0.70) + 10(0.50) + 10(0.80) + 10(0.00)
-= 10 + 15 + 15 + 13.5 + 10.5 + 5 + 8 + 0 = 77.0
+10(1.00) + 15(1.00) + 15(1.00) + 15(0.90) + 15(0.70) + 10(0.45) + 10(0.80) + 10(0.00)
+= 10 + 15 + 15 + 13.5 + 10.5 + 4.5 + 8 + 0 = 76.5
 ```
 
 Paper track is the same sum over M1–M5 only: 64 of 70 = 91.4%.
 
-**M6 moves 30% → 50% (1 January 2027), and the reason is narrower than it looks.** RQ3's five
-commands existed on 31 December and were tested *as commands*; on 1 January the advisor found **nine
-faults in how they fit together**, every one confirmed in the code — among them that seed sampling
-threw away the clean traces it had paid for, that injection kept candidates without replaying them
-to see whether the fault broke the run, that the regression arm ran with no clean seeds so DEC-112's
-side-condition passed with nothing tested, and that two of the six fault types would never have been
-repaired at all. All nine are fixed, each with a test that failed first, and `Desk.live()` is now
-built and driven end to end through the **real** command line against a provider injected below the
-shared client. **So the build is complete and verified; none of the experiment has been run.** 50% is
-that midpoint, and the previous 30% was, in hindsight, generous.
+**M6 went 30% → 50% and then back to 45% on 1 January 2027, and the round trip is the story.** RQ3's
+five commands existed on 31 December and were tested *as commands*; on 1 January **nine faults in how
+they fit together** were confirmed in the code, and then **eight more** once the live seams were
+driven with a fake provider — among them an empty regression arm that passed a patch which destroys
+the app, the clean run's correct ending stored in place of the replayed failing run, and the control
+arm's first attempt served from the cache as the very run the gate had kept *because* it answered
+wrongly. All seventeen are fixed, each with a test that failed first, and the second round's tests
+drive the **real** command line against a provider injected below the shared client and assert on the
+prompts that left the harness.
+
+Two things hold M6 at 45% rather than 50%. **The success rule's false-positive rate is now measured**
+— over a thousand simulated studies in which the patch does nothing it fires on 1.9–3.0% of them,
+against the one-sided 2.5% it claims, and a 34-point real effect is found in 99.8% — which is what
+50% was being claimed on credit for. But **DEC-115 costs two of the six fault types**: F5 and F6 need
+a Verifier turn that is not the last step, which 1.0% [0.1, 3.6] of clean traces have, so table T8
+will have four rows and not six. **The build is complete and verified; none of the experiment has
+been run, and under DEC-116 none of it runs before February 2027.**
 
 The third dataset is **finished**, not in flight: its 280 test labels were opened on 25 December 2026
 and all three of DEC-099's tests are answered. **M7 is 80%**: the Upload page reads a run of your own
