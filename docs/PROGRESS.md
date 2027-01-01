@@ -15,7 +15,7 @@
 > 4. Commit the update: `docs: update progress`. Use real timestamps; never squash or rebase.
 > 5. **Advisor loop (DEC-050):** Claude Code is the only one that commits here. It ends each session with a HANDOFF block; Rehman pastes it to the planning chat (advisor), which sends back doc changes + the next prompt.
 
-**Last updated:** 1 Jan 2027, eighteenth session · **$11.8136 of $20 spent** · 1,645 tests pass ·
+**Last updated:** 1 Jan 2027, nineteenth session · **$11.8136 of $20 spent** · 1,680 tests pass ·
 `agentdoctor freeze` OK · both paper checkers green.
 
 **The project in one line:** a cheap ML step scorer feeds a router that decides, per failed
@@ -33,7 +33,7 @@ file are in `docs/08_spec_freeze.md` and [`PROGRESS_ARCHIVE.md`](PROGRESS_ARCHIV
 | Doc | What it is |
 |---|---|
 | `docs/08_spec_freeze.md` | **Master summary**: frozen scope, stack, versions, gates |
-| `docs/decisions.md` | **All decisions (DEC-001…105, ADR-1…8). Newer entries override older docs**; changing one needs Rehman |
+| `docs/decisions.md` | **All decisions (DEC-001…116, ADR-1…8). Newer entries override older docs**; changing one needs Rehman |
 | `docs/03_data_spec.md` | Data, splits, leakage rules (**§8 overrides earlier sections**) |
 | `docs/04_system_spec.md` | Scorer, router, Diagnoser/Fixer schemas, taxonomy, evaluation tables |
 | `docs/05_dashboard_design.md` · `docs/05b_frontend_spec.md` | The dashboard design (May) and **the front-end spec, fifth version** — built under DEC-102/103; where the text and the prototype differ on looks, the prototype wins |
@@ -57,48 +57,46 @@ file are in `docs/08_spec_freeze.md` and [`PROGRESS_ARCHIVE.md`](PROGRESS_ARCHIV
 | `prompts/diagnoser_v0.md`, `prompts/fewshot_wwp_train.json` | The frozen prompt and its train-split examples. **Do not edit**: a change needs a new version, a new DEC and a new freeze |
 | `results/arm_runs.md` | One row per finished arm run. **No accuracy column, on purpose** (DEC-060) |
 
-## 3. Current status (1 Jan 2027, eighteenth session)
+## 3. Current status (1 Jan 2027, nineteenth session)
 
-**$0 spent, no API call. RQ3 said it was ready and was not: nine faults, all confirmed, all fixed,
-each with a test that failed first.** Each report and DEC carries the detail; this points.
+**$0, no API call. RQ3's five commands were fixed this morning and broke again this afternoon:
+EIGHT MORE PROBLEMS, every one confirmed by RUNNING the code, four of which would have produced a
+result that looked good while the fix did nothing.** Each report and DEC carries the detail.
 
-- 🔴 **TASK 1 — NINE FAULTS IN THE RQ3 PIPELINE, every one confirmed in the code at `bc62899`
-  before anything was changed.** The commands were tested **as commands** — dry run, limit, resume —
-  and **nothing tested that the five of them, run in order, produce a study**. The worst of them:
-  seed sampling **threw away the clean traces it paid for** (so the CLI passed injection an empty
-  tuple); injection kept candidates **without the replay that shows the fault broke the run**;
-  `repair` ran with **no clean seeds**, so every regression count was 0 and **DEC-112 passed with
-  nothing tested**; and `sorted(...)[:cap]` over names starting `F1`…`F6` meant **F5 and F6 would
-  never have been repaired**. Also: a refused call would have **ended the study mid-run**, and the
-  right/wrong diagnosis was keyed on a `run_id` that repeats across fault types.
-- 📐 **DEC-114 — the interval resamples QUESTIONS, not traces.** One question yields up to six
-  injected traces; resampling traces treated them as six independent observations. `n_questions` is
-  now reported beside `n`, injection spreads over as many questions as possible, and **McNemar and
-  Wilcoxon are kept with a note that they ignore the grouping**. Nothing else in DEC-091 or DEC-112
-  moves.
-- 💵 **RQ3 RE-PRICED, AND 03 §3.2 NO LONGER FITS.** A run is **5.865** calls (1,173 over 200), not
-  the round 5, and injection's replay was **not priced at all**. The full plan is **$3.5271**, over
-  the **$3.30** day. **The cap is not raised:** the quoted plan is the largest *balanced* one that
-  fits — **24 per fault type, 96 traces, $3.2881, MDE 15.1 points** against 14.8 at 100.
-- 🛠️ **TASK 2 — `Desk.live()` IS BUILT AND THE REAL COMMAND LINE IS DRIVEN END TO END.** All five
-  seams on `LedgeredClient` → `LlmClient`, with a provider injected **below** it: a refused call, an
-  empty reply, a **killed-and-resumed** run, and **all six fault types in table T8**.
-- ⛔ **THE SPEND FREEZE WAS BEING SWALLOWED.** Every provider wraps `self.client()` in
-  `except Exception: raise classify_error(exc)`, so **DEC-100's refusal came back as a
-  `ProviderError`** and became a `TECHNICAL_FAILURE`. **Running RQ3 a day early would have produced
-  a study of dropped pairs instead of a refusal.** `SpendFrozen` and `MissingApiKey` now pass
-  through. (Also found: `admissibility` reloaded the embedding model on **every** candidate — 320 s
-  for 60 — now cached, same weights, no result moves.)
-- 📄 **TASK 3 — THE PAPER SAID 400 RUNS WHERE IT MEANS 280**, in §1.1, §5.6 and §8; "a framework
-  effect is ruled out" is now "**alone** cannot explain the gap"; §8's "the method" is now **this
-  frozen policy**; §5.6 says the cost claim holds **at the prices we paid**; the abstract is **250
-  words** with 96% and 97% beside 103% and 104%. **406 words freed** for Rehman by moving this
-  paper's history of its own earlier drafts to **Appendix A.5**. Main text **7,094 of 7,500**.
-- 🧪 **TASK 4 — THE FIRST LABELLING ROUND IS STORED: 30 of 31 rows, 24 agreed, kappa 0.745
-  [0.533, 0.914]** (10,000 resamples, seed 42). Reader A and reader B, never the names; the six
-  differences in full; both sha256. **The unfilled row was left alone.** ⚠️ One or both readers saw
-  the strong model's answer first on **2 or 3** runs, so this is an **upper bound** until Rehman
-  confirms which. **Not in the paper.**
+- 🔴 **A MOCKED DESK CANNOT SEE ANY OF THESE, WHICH IS WHY ROUND ONE MISSED THEM.** Round one asked
+  whether the five commands fit together, not **what the harness sent**. All 16 tests in
+  `tests/test_rq3_live_faults_round2.py` (each failing first) drive the **real command line** or
+  `Desk.live()` with a provider below the shared client, and assert on the prompts that left it.
+- 🔴 **THE FOUR THAT FLATTERED THE FIX.** (1) The **regression arm was empty** — it replayed the
+  clean trace out of storage, so **a patch that destroys the app scored 0 regressions**, the count
+  DEC-112 reads. (2) The **candidate was stored, not the replayed failing run**, so the diagnoser and
+  Fixer saw the clean run's correct ending. (3) **Control attempt 0 was the cached gate run** — same
+  prefix, no patch, seed 0 — so the cache returned the run kept *because* it was wrong, leaving two
+  real tries against three. (4) **Every fault type on one question**: 24 traces from 4, and DEC-114
+  resamples questions, so the effective *n* was 4 and the detectable effect **74 points**.
+- 🔴 **AND FOUR MORE.** A **technical failure** was a wrong answer in the live path; a **budget stop,
+  spend freeze, missing key or exhausted rate limit** became a dropped pair in every remaining trace
+  and **exited 0**; **counts were rebuilt from zero**, so a resume re-paid for rejected candidates;
+  and **F5 could land on the last step**, where neither arm can pass. The `inject` projection also
+  omitted the admissibility replay, the larger half of its price.
+- 📐 **DEC-115 — ELIGIBILITY COSTS TWO FAULT TYPES.** A trace is eligible only if **a live model turn
+  follows the injected step**. Measured from the trial ($0, `reports/rq3_eligible_targets.md`): F1
+  **66.0%**, F2 **51.0%**, F3 **80.5%**, F4 **66.0%** of clean traces have a target — **F5 and F6
+  1.0% [0.1, 3.6]**, the Verifier having sent work back in **1 of 200 runs**. Unreachable at any
+  budget. **The design: four types, 36 each, 144 kept, 96 traces, $3.2881, MDE 15.1** — the same
+  money and power as six types; fallback at the scarcest supply (29 → 77 traces → **16.9**).
+  **n_questions = n = 96**, so DEC-114's unit now costs no width.
+- 🧪 **THE NULL TEST SAYS THE RULE IS CALIBRATED.** Over **1,000 simulated studies** with a patch
+  that does nothing it fires on **1.90% / 2.40% / 3.00%** at per-run rates 0.20 / 0.35 / 0.50
+  (2.5% claimed, one-sided); a **34-point** effect is found **99.80%** of the time; at the ~15-point
+  floor, 67.6%. Real arms, real analysis, coin-flip `RunFn`.
+- 📅 **DEC-116 — THE PAID RQ3 RUN MOVES TO FEBRUARY 2027; NOTHING FOR RQ3 RUNS ON 11 JANUARY.**
+  Agrees with DEC-085. DEC-100 lifting is permission, not an instruction. It opens with a **pilot of
+  at most $0.30 ($0.0318 projected) whose traces a person reads**.
+- 📄 **FOUR CORRECTIONS.** The round-one roster is **22 router-fit + 9 prompt-dev**, not "the Test B
+  runs" — a DEC-060 violation that did not happen, **and a test pinned it**. Limit 3's unsupported
+  claim and its "upper bound" reading are gone. `gaia_magentic-one_0031` was confirmed **after the
+  lock**, outside the 30 rows. The abstract's **31% is 32%**.
 
 ## 5. Milestones (re-dated 11 Dec, DEC-045)
 | Milestone | Dates | Status |
@@ -109,13 +107,19 @@ each with a test that failed first.** Each report and DEC carries the detail; th
 | M3 Router (🔒 freeze 7 Feb; ⚡ target 17 Jan) | 18 Jan–7 Feb (⚡ target 4–17 Jan) | ⏳ **85% — 🔒 THE POLICY IS FROZEN, 22 Dec 2026** (`policy-freeze-v1`, post-call cascade τ = 0.80), **47 days before the 7 Feb deadline and 26 days before M3's window even opens**. What remains is applying it, which is M4 |
 | M4 Final runs + results (🔒 novelty re-check 1 Feb; 🔒 frozen 28 Feb; ⚡ target 7 Feb) | 8–28 Feb (⚡ target 18 Jan–7 Feb) | — |
 | M5 Paper draft (🔒 26 Mar 2027, fixed; ⚡ v1 to supervisor 28 Feb) | 1–26 Mar (⚡ from 8 Feb) | — |
-| M6 RQ3 / ResearchDesk | 5 Apr–2 May | ⏳ **50% — THE BUILD IS COMPLETE AND VERIFIED END TO END; NONE OF THE EXPERIMENT HAS BEEN RUN.** Nine faults found on 1 Jan 2027 and fixed (`tests/test_rq3_pipeline_faults.py`), `Desk.live()` built and driven through the **real** CLI against a provider below the shared client, and the rules all decided: **DEC-091**, **DEC-107**, **DEC-112**, **DEC-114**. Re-priced, the day is **$3.2881** at 24 traces per fault type. **The previous 30% was generous**, and 50% is the midpoint between a tested build and a measured result. No paid call before 11 Jan 2027 |
+| M6 RQ3 / ResearchDesk | 5 Apr–2 May | ⏳ **45% — THE BUILD IS COMPLETE AND VERIFIED AGAINST A REAL PROVIDER; NONE OF THE EXPERIMENT HAS BEEN RUN.** Nine faults on 1 Jan 2027 and **eight more the same day**, once the live seams were driven with a fake provider; four would have flattered the fix (`tests/test_rq3_live_faults_round2.py`). The success rule's false-positive rate is now **measured** — 1.9–3.0% over 1,000 null studies against the 2.5% claimed, and a 34-point effect found 99.8% of the time (`tests/test_rq3_null_study.py`). **DEC-115 costs two fault types** (F5 and F6 need a Verifier turn that is not the last step: **1.0% [0.1, 3.6]** of clean traces), so T8 has **four** rows and the design is **36 per type, 96 traces, $3.2881, MDE 15.1** — the same money and power. Rules: **DEC-091**, **107**, **112**, **114**, **115**, **116**. **50% was claiming the null test on credit.** No paid RQ3 call before **February 2027** (DEC-116) |
 | M7 Dashboard | 3–30 May (⚡ started 27 Dec 2026) | ⏳ **80% — ALL SEVEN PAGES BUILT on real data, read-only, hosted on Streamlit** (DEC-103), with 40 tests. Overview, Agent room (both sources), Runs, Diagnosis, Blame, Router and Lab; the three widths pass; nothing on any page is a constant copied from a report. **Upload is built too (DEC-106, 29 Dec)** — read in the browser, mocked answer, three widths checked. What is left: **Repair** (05b §5: added when it works, and it needs RQ3, which waits for 11 Jan 2027), the presented frame rate read with the window in front, and 05b §5.6's "11 of 181", which recomputes as 10 |
 | M8 Final submission | 31 May–27 Jun | — |
 
 ## 5a. % complete (DEC-059 rule 3)
 
-**Overall: 77.0%** · **Paper track (M1–M5): 91.4%** · *(1 Jan 2027, eighteenth session: **M6 30% → 50%**, and nothing else moved.* ⚠️ *The previous figure of 76.2% was arithmetic error, not judgement: DEC-059 rule 3's weights are M1 10, M2–M5 15 each, M6–M8 10 each, and applied to the README's own completion table they give* `10(1.00) + 15(1.00) + 15(1.00) + 15(0.90) + 15(0.70) + 10(0.50) + 10(0.80) + 10(0.00) = 77.0`*. At M6 = 30% that sum gives **75.0%**, which is what the README said all along: 76.2% was never a weighted sum of anything. The arithmetic is now printed in the README.)*
+**Overall: 76.5%** · **Paper track (M1–M5): 91.4%** · *(1 Jan 2027, nineteenth session: **M6 50% →
+45%**, and nothing else moved. The weights are M1 10, M2–M5 15 each, M6–M8 10 each, and applied to
+the README's own completion table they give* `10(1.00) + 15(1.00) + 15(1.00) + 15(0.90) + 15(0.70) +
+10(0.45) + 10(0.80) + 10(0.00) = 76.5`*. The arithmetic is printed in the README. **M6 goes down
+because 50% was claiming this morning's end-to-end test as evidence the pipeline is sound, and eight
+more problems said it was not.** What it gains is the measured null rate; what it loses is two fault
+types DEC-115 shows were never obtainable.)*
 
 ## 6. Budget ledger summary
 
@@ -134,48 +138,52 @@ snapshots — 23 Dec, 22 Dec and before — are in the archive.
 
 ## 4. Next step (do these in order)
 
-0-NEWEST (1 Jan 2027, eighteenth session). **Nothing is blocked. Four things are yours.**
-  - **(a) 🔴 DO NOT TRUST A "READY" REPORT AGAIN WITHOUT AN END-TO-END RUN.** `rq3_readiness.md`
-    said RQ3 was ready on 31 Dec; nine faults say it was not, and the page now carries that
-    correction in its own words. What makes the claim defensible now is
-    `tests/test_rq3_live_end_to_end.py`, not a sentence.
-  - **(b) 💵 RQ3 IS $3.2881, NOT $2.7680, AND THE PLAN IS SMALLER.** 24 traces per fault type and
-    96 RQ3 traces, because the day is $3.30 and the cap is not raised to fit a plan. The smallest
-    detectable effect goes 14.8 → **15.1 points**. §4 and §6 of `reports/rq3_readiness.md` have the
-    commands, the caps and seven stop conditions.
-  - **(c) ✍️ YOU HAVE 406 WORDS** (`REHMAN_REWRITE.md`), freed by moving our own draft history to
-    Appendix A.5. They are for **your five sections and the labelling result** — not for restoring
-    detail an appendix now carries.
-  - **(d) 🧪 TWO THINGS ON THE LABELLING.** Confirm **how many runs, and which**, were read after
-    opening the strong model's answer (the report says 2 or 3 and treats the kappa as an upper
-    bound until you say). Then finish the **real** sheets —
-    `data/exports/AgentDoctor_Labelling_Page_Real.html`, 30 Test A errors — because `--cross`
-    refuses until both sets are complete.
-  - **(e) 🟢 $11.8136 of $20 spent; the lock holds until 11 Jan 2027**, and since 1 Jan it refuses
-    *hard* rather than degrading into a technical failure. The only dated work outstanding is the
-    **1 Feb novelty re-check** and the **28 Feb M4 freeze**.
+0-NEWEST (1 Jan 2027, nineteenth session). **Nothing is blocked. Four things are yours.**
+  - **(a) 🔴 ROUND TWO'S LESSON IS NOT ROUND ONE'S.** Round one's tests drove the five commands;
+    they did not drive a **provider**. Eight problems lived in what the harness sent — which prompt,
+    which seed, whether a live turn happened. **A seam is not tested until a fake provider has seen
+    its prompts.**
+  - **(b) 📅 DEC-116: THE PAID RQ3 RUN IS FEBRUARY 2027, AND NOTHING FOR RQ3 RUNS ON 11 JANUARY.**
+    This agrees with DEC-085; 11 January is DEC-100's freeze lifting, which is permission to spend
+    and not an instruction. It opens with a **pilot of at most $0.30** ($0.0318 projected) **whose
+    traces you read** before the rest is released. A green test suite is what 31 December had.
+  - **(c) 📐 T8 WILL HAVE FOUR ROWS, AND IT IS NOT THE BUDGET.** The Verifier sent work back in **1
+    of 200 trial runs**, so **1.0% [0.1, 3.6]** of clean traces can carry F5 or F6. The design is
+    **36 per type over F1–F4, 96 traces, $3.2881, MDE 15.1** — the same money and power. The only
+    thing that would change it is a Verifier prompt that states its check before answering: a change
+    to the **app**, needing a new version and a new freeze, named in
+    `reports/rq3_eligible_targets.md` §7 and not done.
+  - **(d) 🧪 THE LABELLING, UNCHANGED BUT FOR ONE ROW.** Reader A confirmed `gaia_magentic-one_0031`
+    as `different_mistake` **after the lock**, so it does not enter the 30-row agreement and is
+    available to round two. Still outstanding: **which** 2 or 3 runs were read after the strong
+    answer was opened, and the **real** sheets (`data/exports/AgentDoctor_Labelling_Page_Real.html`,
+    30 Test A errors) — `--cross` refuses until both sets are complete.
+  - **(e) 🟢 $11.8136 of $20 spent.** The only dated work outstanding is the **1 Feb novelty
+    re-check** and the **28 Feb M4 freeze**. RQ3 is after both.
 
 *(Every superseded "Next step" block is in the archive.)*
 
 ## 7. Open questions for Rehman
 
-**No question is open. Q-X closed on 31 Dec 2026 (DEC-111); the rest are answered, held or filed, and all of them are in the archive.**
-
-**✅ Q-X — CLOSED 31 December 2026 by DEC-111: option (a).** The failure on real errors is the paper's **main finding**, not a caveat — the epigraph and abstract lead on the pair, §7 limitation 1 names the transfer failure as the central limitation, and §8 says that non-inferiority at essentially the full cost is not a result. **Option (b)** — a second study fitted on a calibration set drawn from both sources — is **named in §7 as the obvious next study and is not started**; refitting τ was never available (DEC-101 (c)). **The evidence added on 30–31 Dec all points the same way:** the two kinds of error differ measurably (**+14.2** and **+13.0** points of routing value, both clear of zero), holding the framework fixed rules out a pure framework effect and nothing else, a kinder metric rescues neither real set, and the cost correction of DEC-110 makes the third set **104.0%** of always-strong rather than 91%. **Its original wording, with the three options as filed, is in the archive.**
-
-**⏸️ Q-W — HELD 22 Dec on instruction**, and parked rather than closed: leave the committed owner file alone. It stays untracked with `.gitignore` blocking `~$*`. **Its full wording, and the one condition that would reopen it, are in the archive.**
+**No question is open.** Q-X closed on 31 Dec 2026 (**DEC-111**, option (a): the failure on real
+errors is the paper's **main finding**, not a caveat — the epigraph and abstract lead on the pair,
+§7 limitation 1 names the transfer failure as the central limitation, and a second study fitted on a
+mixed calibration set is named in §7 as the obvious next study and **is not started**). **⏸️ Q-W is
+HELD, 22 Dec, on instruction**: leave the committed owner file alone; it stays untracked with
+`.gitignore` blocking `~$*`. **The full wording of both, the three options as filed, and Q-W's one
+reopening condition are in the archive (§7-old and earlier).**
 
 ## 8. Session log (newest first, one line each)
 
-**The last four. The other 38 are in the archive — the window is four rather than five because this file has a 25 KB limit and five of these lines is a third of it.**
+**The last four. The other 39 are in the archive — the window is four rather than five because this file has a 25 KB limit and five of these lines is a third of it.** ⚠️ **THREE of these four lines are SHORTENED here and carried in full in the archive (§8-old).** At 3,955, 3,028 and 2,959 characters the nineteenth, eighteenth and seventeenth sessions' lines would not fit a four-line window inside 25 KB. **Nothing is deleted** — the archive has the whole of each, unchanged.
 
-- **1 Jan 2027 (eighteenth session)** — Claude Code: **🔴 RQ3 SAID IT WAS READY AND WAS NOT: NINE FAULTS, ALL CONFIRMED, ALL FIXED, EACH WITH A TEST THAT FAILED FIRST. $0, no API call.** The five commands were tested **as commands** — dry run, limit, resume — and **nothing tested that the five of them, run in order, produce a study**. Seed sampling **threw away the clean traces it paid for**, so the CLI passed injection an empty tuple; injection kept candidates **without the replay that shows the fault broke the run**, which `inject.py`'s own docstring requires; `repair` ran with **no clean seeds**, so every regression count was 0 and **DEC-112 passed with nothing tested**; `sorted(...)[:cap]` over names starting `F1`…`F6` meant **F5 and F6 would never have been repaired**; a refused call would have **ended the study mid-run** and a `TECHNICAL_FAILURE` was scored as a wrong answer; and the right/wrong diagnosis was keyed on a `run_id` that repeats across fault types. **DEC-114:** the interval resamples **QUESTIONS**, not traces — one question yields up to six — with `n_questions` beside `n`, injection spread over as many questions as possible, and McNemar and Wilcoxon kept **with a note that they ignore the grouping**. **Re-priced at the measured 5.865 calls per run and with injection's replay, 03 §3.2 is $3.5271 and does not fit the $3.30 day; the cap is NOT raised** — the quoted plan is the largest balanced one that does: **24 per fault type, 96 traces, $3.2881, MDE 15.1**. **`Desk.live()` is built and the REAL command line is driven end to end** against a provider below the shared client, with a refused call, an empty reply, a **killed-and-resumed** run and **all six fault types in T8**. ⛔ **The spend freeze was being swallowed into a TECHNICAL_FAILURE** — running RQ3 a day early would have produced a study of dropped pairs instead of a refusal — and `admissibility` reloaded the embedding model on every candidate (320 s for 60). Both fixed. **The paper said 400 runs where it means 280** (§1.1, §5.6, §8); "a framework effect is ruled out" became "**alone** cannot explain the gap"; §8's "the method" became **this frozen policy**; §5.6 now says the cost claim holds **at the prices we paid**; the abstract is **250 words** with 96% and 97% beside 103% and 104%; and **406 words were freed** for Rehman by moving this paper's history of its own earlier drafts to **Appendix A.5** — main text **7,094 of 7,500**, no limitation, negative result or protocol deviation dropped, no emoji left. **The first labelling round is stored: 30 of 31 rows, 24 agreed, kappa 0.745 [0.533, 0.914]**, reader A and reader B, six differences in full, both sha256, the unfilled row left alone, and an **upper bound** until Rehman confirms the 2 or 3 runs read after seeing the strong answer. **Overall 77.0%** from DEC-059's weights, with the arithmetic printed in the README; the previous 76.2% was arithmetic error. 1,645 passed, ruff clean, freeze OK, both paper checkers green, TMLR bundle rebuilt, $0 spent.
+- **1 Jan 2027 (nineteenth session)** — Claude Code: **🔴 THE FIVE COMMANDS WERE FIXED THIS MORNING AND BROKE AGAIN THIS AFTERNOON: EIGHT MORE PROBLEMS, EVERY ONE CONFIRMED BY RUNNING THE CODE, FOUR OF WHICH WOULD HAVE PRODUCED A RESULT THAT LOOKED GOOD WHILE THE FIX DID NOTHING. $0, no API call.** Round one's tests drove a **mocked desk**, which cannot see which prompt reached the provider, which seed the cache was keyed on, or whether a live turn happened — so all eight are reproduced against the **real command line or `Desk.live()`** with a provider below the shared client (`tests/test_rq3_live_faults_round2.py`, 16 tests, each failing first). **The four that flattered the fix:** an **empty regression arm** that scored a patch destroying the app as 0 regressions, the count DEC-112 reads; the **candidate stored instead of the replayed failing run**, so the diagnoser and Fixer saw the clean ending; **control attempt 0 served from the cache as the gate run kept *because* it answered wrongly**, leaving two real tries against three; and **every fault type on one question** — 24 traces from 4, effective *n* of 4 under DEC-114. **And four more:** a technical failure scored as a wrong answer in the live path; a budget stop, spend freeze, missing key or exhausted rate limit written into every remaining trace as a dropped pair with **exit 0**; counts rebuilt from zero so a resume re-paid for rejected candidates; and **F5 landing on the last step**, where neither arm can pass. The `inject` projection also omitted the admissibility replay, the larger half of its price. **DEC-115:** a trace is eligible only if **a live model turn follows the injected step** — measured from the trial ($0), F1 **66.0%**, F2 **51.0%**, F3 **80.5%**, F4 **66.0%** of clean traces have a target and **F5/F6 1.0% [0.1, 3.6]**, the Verifier having sent work back in **1 of 200 runs**. Unreachable at any budget, so the largest honest design is **four types, 36 each, 96 traces, $3.2881, MDE 15.1** — the same money, traces and power. **The null test:** over **1,000 simulated studies** with a patch that does nothing the rule fires on **1.90% / 2.40% / 3.00%** against the one-sided **2.5%** claimed, and a **34-point** effect is found **99.80%** of the time. **DEC-116: the paid RQ3 run moves to FEBRUARY 2027 and nothing for RQ3 runs on 11 January**, opening with a **$0.30 pilot whose traces a person reads**. **Four corrections:** the round-one roster is **22 router-fit + 9 prompt-dev**, not "the Test B runs" — a DEC-060 violation that did not happen, **and a test pinned it**; limit 3's unsupported claim and its "upper bound" reading are withdrawn; `gaia_magentic-one_0031` was confirmed **after the lock**, outside the 30 rows; the abstract's **31% is 32%**. **Overall 76.5%** (M6 50% → 45%). 1,680 passed, ruff clean, freeze OK, both paper checkers green, $0 spent. **The line in full is in the archive (§8-old).**
 
-- **31 Dec 2026 (seventeenth session)** — Claude Code: **⛔ TWO PUBLISHED NUMBERS WERE WRONG IN OUR FAVOUR, AND RQ3 NOW HAS RULES AND A COMMAND LINE. $0, no API call.** **DEC-110:** every cost share on the third dataset divided by **cheap + strong**, but always-strong never makes the cheap call — so the frozen router costs **104.0%**, **not 91%**, and the locally fitted rule **77.3%, not 68%**. It is *more* expensive than the model it exists to avoid; **"barely cheaper" is withdrawn**. Nothing else moves, and re-running the results phase reproduced every other figure bit-for-bit. **`check_paper_consistency.py` now tests the basis of every cost share.** The paper also gained **two price regimes** (paid **38.1 / 103.1 / 104.0%**, like-for-like **31.5 / 96.4 / 97.0%**) and a new **§5.7** carrying the planted-against-real contrast (**+14.2**, **+13.0**), the two secondary metrics §4 promised and no results section reported, the largest gain still possible (**+1.3**, **+2.0**), the same system on both sides and the early warning — all post-hoc, each saying what it does **not** show, in **Appendices P–U**; main text **7,500 of 7,500**, nothing dropped. **DEC-111 closes Q-X on option (a).** **DEC-112:** `rq3.py` failed the whole study if **one** patch broke both clean tasks, but a "stable" task fails a later run **10.8% [4.5, 20.0]** of the time — so the old rule failed a **perfectly clean study 69.0%** of the time. New rule: **at most 5% of patches may break both** (0.12% false alarm), main rule untouched, and it is **not safe above a 16.3% flake rate**, which the plan says rather than raising the ceiling. **DEC-107 accepted with changes:** all **818** refused 400s carry `failed_generation`, so **the repair retry already fires and two attempts are already in force** — the accepted change is **one more** (runs lost **3.05% → 0.10%**) and it costs **$0.00**, because **all 913 refused calls are billed nothing**; the proposal's **$3.2823** was **$0.51 too high**. **DEC-109: Option A accepted as PLANNED, not cleared to spend**, and the **OpenAI batch transport is built** (22 mocked tests, no client constructed). Flags stay off. **DEC-113: RQ3 HAS A COMMAND LINE** — `seeds`, `inject`, `diagnose`, `repair`, `analyse`, every paid step with `--dry-run` (no client constructed), a cap in the code as well as `--limit-usd`, and resume from one artefact per unit of work; `seeds` writes the split **and its sha256**, `inject` **asks git** whether it is committed and exports **5 traces per fault type for a human**, `analyse` refuses dev seeds and reports the verdict, T8, **the dropped pairs**, the sensitivity and the split by right/wrong diagnosis; **`diagnose` is the cheap model only, so RQ3 does not test the router**, said in three places; the day is capped at **$3.30** and **one end-to-end test on mocks proves no client is created**. 1,596 passed, ruff clean, freeze OK, both paper checkers green, TMLR bundle rebuilt, $0 spent.
+
+- **1 Jan 2027 (eighteenth session)** — Claude Code: **🔴 RQ3 SAID IT WAS READY AND WAS NOT: NINE FAULTS, ALL CONFIRMED, ALL FIXED, EACH WITH A TEST THAT FAILED FIRST. $0, no API call.** The five commands were tested **as commands** — dry run, limit, resume — and **nothing tested that the five of them, run in order, produce a study**. Seed sampling **threw away the clean traces it paid for**; injection kept candidates **without the replay that shows the fault broke the run**; `repair` ran with **no clean seeds**, so every regression count was 0 and **DEC-112 passed with nothing tested**; `sorted(...)[:cap]` over names starting `F1`…`F6` meant **F5 and F6 would never have been repaired**; a refused call would have **ended the study mid-run**; and the right/wrong diagnosis was keyed on a `run_id` that repeats across fault types. **DEC-114:** the interval resamples **QUESTIONS**, not traces. **Re-priced at the measured 5.865 calls per run and with injection's replay, 03 §3.2 is $3.5271 and does not fit the $3.30 day; the cap is NOT raised** — the quoted plan was **24 per fault type, 96 traces, $3.2881, MDE 15.1**. **`Desk.live()` is built and the REAL command line is driven end to end.** ⛔ **The spend freeze was being swallowed into a TECHNICAL_FAILURE** — running RQ3 a day early would have produced a study of dropped pairs instead of a refusal — and `admissibility` reloaded the embedding model on every candidate. **The paper said 400 runs where it means 280**; the abstract is **250 words**; **406 words were freed** for Rehman via Appendix A.5; main text **7,094 of 7,500**. **The first labelling round is stored: 30 of 31 rows, 24 agreed, kappa 0.745 [0.533, 0.914]**, both sha256, the unfilled row left alone. 1,645 passed, ruff clean, freeze OK, both paper checkers green, $0 spent. **The line in full is in the archive (§8-old).**
+
+
+- **31 Dec 2026 (seventeenth session)** — Claude Code: **⛔ TWO PUBLISHED NUMBERS WERE WRONG IN OUR FAVOUR, AND RQ3 NOW HAS RULES AND A COMMAND LINE. $0, no API call.** **DEC-110:** every cost share on the third dataset divided by **cheap + strong**, but always-strong never makes the cheap call — so the frozen router costs **104.0%, not 91%**, and the locally fitted rule **77.3%, not 68%**. It is *more* expensive than the model it exists to avoid; **"barely cheaper" is withdrawn.** Every other figure reproduced bit-for-bit, and `check_paper_consistency.py` now tests the **basis** of every cost share. The paper gained **two price regimes** (paid 38.1 / 103.1 / 104.0%, like-for-like 31.5 / 96.4 / 97.0%) and a new **§5.7**; main text **7,500 of 7,500**, nothing dropped. **DEC-111 closes Q-X on option (a).** **DEC-112:** the old regression rule failed a **perfectly clean study 69.0%** of the time at the measured 10.8% flake rate; the new one is a **5% ceiling on the share of patches breaking both** (0.12% false alarm), unsafe above a **16.3%** flake rate, which the plan says rather than raising. **DEC-107 accepted with changes:** all 818 refused 400s carry `failed_generation`, so two attempts were **already** in force; the accepted change is one more, at **$0.00**, and the proposal's $3.2823 was **$0.51 too high**. **DEC-109: Option A accepted as PLANNED, not cleared to spend**, with the OpenAI batch transport built (22 mocked tests). **DEC-113: RQ3 HAS A COMMAND LINE** — `seeds`, `inject`, `diagnose`, `repair`, `analyse`, every paid step with `--dry-run`, a cap in the code as well as `--limit-usd`, and resume from one artefact per unit of work; **`diagnose` is the cheap model only, so RQ3 does not test the router**, said in three places. 1,596 passed, ruff clean, freeze OK, both paper checkers green, $0 spent. **The line in full is in the archive (§8-old).**
+
 
 - **30 Dec 2026 (sixteenth session)** — Claude Code: **🔍 THE GAP BETWEEN PLANTED AND REAL IS MEASURABLE, SURVIVES HOLDING THE SYSTEM FIXED, AND WOULD HAVE BEEN CAUGHT ON DAY ONE WITHOUT LABELS. $0, no API call.** **DEC-108 fixed every comparison, metric, interval and reading BEFORE anything was computed.** Δ vs a matched control is **+13.3 [+8.3, +18.0]** planted against **−0.9** and **+0.3** real; no verdict moves under any price regime, but **103.1% → 96.4%** crosses 100%, so one headline sentence holds **only** under the mixed regime, and **§4 promises two metrics that no results section reports**. Hand-Crafted **is** Magentic-One, so the framework can be held fixed: Δ **+8.9 [+1.5, +15.6]** against **−0.1**. **The scorer is where it breaks — recall@3 89.4% → 18.2%.** DEC-093 §(h)'s label-free rule fires on both real sets in **100% of orders at a median n = 5** and on planted in **0.8%**, while the strict labelled rule never fires in time; Δ is exactly `Cov(escalation, gain)`, **checked against the bootstrap, worst gap 0.21 points**. A second labelling page covers **30 real** Test A errors, roster committed before anybody labels. 🔴 **PROPOSED DEC-109** (not approved, flag off) prices a second strong model from stored tokens: the like-for-like `gpt-6.2-sol` is **$4.12**, over its $2.50 limit; `gpt-6.1-terra` is **$2.06**; and **no OpenAI batch transport is built**. 1,484 passed, ruff clean, freeze OK, both paper checkers green, $0 spent.
-
-- **29 Dec 2026 (fifteenth session)** — Claude Code: **🗂️ PROGRESS.md IS 429 KB → 25 KB WITH THE HISTORY PROVED INTACT, THE UPLOAD PAGE IS BUILT, AND RQ3 TURNS OUT TO HAVE NO COMMAND LINE. $0, no API call.** `docs/PROGRESS_ARCHIVE.md` holds the whole of the old file unchanged and **a test reads the 429 KB version out of git and proves every line is still in one of the two**; rule 0 now says each session replaces §3 and the block it replaces is archived. **The Upload page (DEC-106)** reads the file **in the browser** — DEC-103 leaves no endpoint to post to — takes our own export and the Who&When format, shows steps, agents and problems **before any cost**, prices the call from `pricing.yaml`, and **mocks the answer with three places saying so**; checked in a browser for both schemas, **eight refusals**, a `<script>` payload that did not run, and the three widths. **RQ3 (TASK 3):** the refusals are measured — **200 of 1,173 calls at temperature 0.7, 17.05%**, Researcher ~52% — Groq's own reference shows our request is already the strictest the API offers, and **PROPOSED DEC-107** (not approved) adds a bounded re-ask for **+20% of calls**, built behind a flag that ships **off**. 🔴 **The binding gap is that seed sampling, injection, diagnosis, the arms and the table have no CLI at all**, so DEC-091's seed split cannot be produced. 1,443 passed, ruff clean, freeze OK, both paper checkers green, $0 spent.
-
-
-
