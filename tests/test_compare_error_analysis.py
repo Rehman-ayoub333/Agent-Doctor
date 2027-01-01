@@ -529,6 +529,25 @@ def test_the_round_one_report_is_anonymous_and_carries_both_hashes() -> None:
     assert text.count("`c0c0d75e") == 1 and text.count("`f39c6623") == 1, "both sha256"
     assert "**0.745** [0.533, 0.914]" in text
     assert "24" in text and "30" in text
-    for limit in ("exploratory (DEC-105)", "31 selected planted runs", "before choosing"):
+    for limit in (
+        "exploratory (DEC-105)",
+        #: ⛔ **Corrected 1 Jan 2027.** This pinned "31 selected planted runs", and the sentence it
+        #: pinned said the roster was "the Test B runs" — which it is not. The `set` column says
+        #: `routerfit` and `promptdev`, and the 31 ids are 22 router-fit and 9 prompt-dev with none
+        #: in either test set. The old wording described a DEC-060 violation that did not happen.
+        "31 selected ROUTER-FIT and PROMPT-DEV runs",
+        "before choosing",
+    ):
         assert limit in text, f"the report must state: {limit}"
+    #: The claim itself, not the word: the correction quotes the old sentence and names the sets
+    #: the roster is **not** drawn from, so both have to keep mentioning Test B.
+    assert "roster is the Test B runs" not in text
+    assert "22 router-fit and 9 prompt-dev" in text
+    #: The blindness limit may not be restated as a bound on a number: nothing on either sheet says
+    #: which runs, so there is nothing to correct — only a limit on how the figures may be read.
+    assert "upper bound" not in text
+    #: Reader A's confirmation of the empty row, which arrived after the round was locked and
+    #: therefore does **not** enter the 30-row agreement.
+    assert "gaia_magentic-one_0031" in text
+    assert "does not enter the 30-row agreement" in text.replace("**", "")
     assert "NOT in the paper" in text
