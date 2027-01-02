@@ -95,12 +95,24 @@ ignore = ["B008"]
 [tool.pytest.ini_options]
 minversion = "8.0"
 testpaths = ["tests"]
-# `-m "not live"` is what makes live tests skipped by default (docs/09 rule 6): a bare
+# The repository root, so that `from tests.helpers_rq3 import ...` resolves. Four RQ3 test files
+# import through the `tests.` prefix; the rest use a bare `from helpers import ...`, which works
+# because pytest's prepend import mode already puts `tests/` on the path. Without this line the
+# documented command — `uv run pytest`, which CI runs — fails to COLLECT those four files, while
+# `uv run python -m pytest` passes, because `python -m` puts the working directory on the path and
+# the console script does not. Added 2 January 2027, after the default suite was found red on main.
+pythonpath = ["."]
+# `not live` is what makes live tests skipped by default (docs/09 rule 6): a bare
 # `uv run pytest` can never spend money. Run them deliberately with `uv run pytest -m live`,
 # which overrides this because command-line args come after addopts.
-addopts = "-q --strict-markers -m \"not live\""
+#
+# `not slow` (2 January 2027) drops the seven minutes of `tests/test_rq3_null_study.py` from the
+# default suite. It is NOT optional where it counts: CI and every freeze / FINISH check run
+# `-m "not live"`, which selects it, because it is the test that licenses spending the RQ3 budget.
+addopts = "-q --strict-markers -m \"not live and not slow\""
 markers = [
     "live: hits a real LLM provider; deselected by default, run manually, must cost < $0.01",
+    "slow: minutes rather than seconds; deselected by a bare `pytest`, always run by CI and by every freeze check, both of which run -m \"not live\"",
 ]
 
 [tool.coverage.run]

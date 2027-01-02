@@ -212,7 +212,8 @@ git clone https://github.com/Rehman-ayoub333/Agent-Doctor.git && cd Agent-Doctor
 uv sync                      # the pinned environment
 cp .env.example .env         # then paste your keys into .env
 uv run agentdoctor keys      # set / missing / placeholder, never the value
-uv run pytest                # live API tests are skipped by default
+uv run pytest                # live API tests and the 7-minute `slow` one are skipped by default
+uv run pytest -m "not live"  # what CI runs: the above plus the slow one
 uv run ruff check .
 uv run agentdoctor budget    # spend so far, by purpose and by model
 uv run agentdoctor arms run --arm A1 --set promptdev --dry-run   # project, call nothing

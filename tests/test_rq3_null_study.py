@@ -30,8 +30,13 @@ neither arm's range — is asserted here as well, from the seeds `verify_trace` 
 
 ⏱️ **This file takes about seven minutes**, which is most of the test suite's running time and is
 deliberate: six of its cases are a thousand whole studies each, at DEC-025's 10,000 bootstrap
-resamples, and a cheaper version would be a different measurement. It is the test that licenses
-spending the RQ3 budget, so it runs by default rather than behind a marker.
+resamples, and a cheaper version would be a different measurement.
+
+🐢 **It carries the `slow` marker, so a bare `uv run pytest` skips it** (2 January 2027). It is
+still the test that licenses spending the RQ3 budget, so it is **not** optional where that matters:
+CI runs `-m "not live"`, which selects it, and every freeze / FINISH check runs the same command.
+The marker exists so that seven minutes is not charged to every unrelated edit; run it here with
+`uv run pytest -m slow` or `uv run pytest -m "not live"`.
 """
 
 from __future__ import annotations
@@ -45,6 +50,10 @@ import pytest
 from agentdoctor.researchdesk import desk, replay, rq3, verify
 from agentdoctor.researchdesk.fixer import Patch
 from agentdoctor.researchdesk.trace import Injection, Label, Step, Trace
+
+# Seven minutes of simulated studies: deselected by `pyproject.toml`'s addopts, selected by CI and
+# by every freeze check, both of which run `-m "not live"`. See this file's docstring.
+pytestmark = pytest.mark.slow
 
 #: DEC-115's design: 96 RQ3 traces over four fault types, one question each.
 N_TRACES = 96

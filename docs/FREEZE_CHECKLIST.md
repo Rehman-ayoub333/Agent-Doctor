@@ -27,7 +27,7 @@ It calls nothing and spends nothing, so run it as often as you like.
 | 7 | **`configs/frozen.yaml` has no `policy:` block yet** — this freeze is what writes it, and a second one would overwrite a published operating point | `policy check` | DEC-080 |
 | 8 | **The working tree is committed** — the tag has to name exactly what the suite ran against | `policy check` (`git status --porcelain`) | — |
 | 8a | **No `policy-freeze-v1` tag exists yet** — a repository that already carries it has already frozen a policy | `policy check` (`git tag --list`) | DEC-080 |
-| 9 | **The full suite is green at that commit** — `uv run pytest -q` and CI | *not auto-checked* | — |
+| 9 | **The full suite is green at that commit** — `uv run pytest -q -m "not live"` and CI. **The `-m "not live"` matters**: a bare `pytest` deselects the `slow` marker, and the seven minutes behind it are `tests/test_rq3_null_study.py`, the test that licenses spending the RQ3 budget | *not auto-checked* | — |
 | 10 | **Rehman has seen the proposed thresholds and the curve** — DEC-080 delegated the *date*, never the operating point | *not auto-checked* | DEC-080 |
 
 Items 9 and 10 are printed in the same list, marked `[not auto-checked]`. A Python function cannot

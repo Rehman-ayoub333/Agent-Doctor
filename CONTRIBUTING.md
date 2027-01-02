@@ -33,7 +33,8 @@ Keys live **only** in `.env`, which is git-ignored. See [SECURITY.md](SECURITY.m
 ## Tests
 
 ```bash
-uv run pytest               # the full suite
+uv run pytest               # the everyday suite
+uv run pytest -m "not live" # what CI runs: the above plus the slow test
 uv run ruff check .         # lint
 uv run ruff check . --fix   # lint and fix what is safely fixable
 ```
@@ -44,6 +45,11 @@ A bare `uv run pytest` **cannot spend money**: provider tests carry the `live` m
 ```bash
 uv run pytest -m live       # hits real providers; each live test must cost under $0.01
 ```
+
+It also skips the **`slow`** marker, which today is one file —
+`tests/test_rq3_null_study.py`, seven minutes of simulated studies. **CI runs it on every push**
+(`-m "not live"` selects it) and so does every freeze check, because it is the test that licenses
+spending the RQ3 budget. Run it on its own with `uv run pytest -m slow`.
 
 Two groups of tests skip rather than fail depending on your checkout:
 
