@@ -16,7 +16,7 @@ Link the issue if there is one: Closes #NN
 
 ```bash
 uv run ruff check .
-uv run pytest -q
+uv run pytest -q -m "not live"   # the slow test too; a bare pytest skips it
 uv run agentdoctor freeze
 ```
 
@@ -28,7 +28,8 @@ uv run agentdoctor freeze
 ## Checklist
 
 - [ ] `uv run ruff check .` passes
-- [ ] `uv run pytest -q` passes
+- [ ] `uv run pytest -q -m "not live"` passes — **the marker matters**: a bare `pytest`
+      deselects `slow`, which today is the RQ3 null study
 - [ ] `uv run agentdoctor freeze` reports OK
 - [ ] Tests added or updated for any behaviour change
 - [ ] No API key, `.env` file, database, raw dataset or log is committed

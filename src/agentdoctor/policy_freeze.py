@@ -472,7 +472,11 @@ def readiness(
         Check(
             name="the full test suite is green at this commit",
             ok=False,
-            detail="`uv run pytest -q` and CI on the commit being tagged",
+            # `-m "not live"` rather than a bare `pytest`: addopts deselects the `slow` marker, and
+            # the file behind it is tests/test_rq3_null_study.py, which measures how often the RQ3
+            # success rule fires on a patch that does nothing. A freeze check that skipped it would
+            # be reporting a green suite that never asked the question.
+            detail='`uv run pytest -q -m "not live"` and CI on the commit being tagged',
             mechanical=False,
         )
     )
