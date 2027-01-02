@@ -74,6 +74,19 @@ dashboard = [
 second-strong = [
     "openai==3.76.1",
 ]
+# The MCP server (DEC-117, docs/10_mcp_server_spec.md §3). OPTIONAL, like `dashboard`: a clone
+# that only wants the numbers does not pull the SDK and its five transitive packages
+# (mcp-types, pyjwt, sse-starlette, and pywin32 on Windows). Install it with
+# `uv sync --group mcp`; `agentdoctor mcp` prints that exact line and exits 2 without it.
+#
+# Pinned exactly, like every other dependency here. 2.4.1 is the version whose API the server was
+# written against: `from mcp.server import MCPServer`, which is the version-2 class. The 1.x
+# surface (FastMCP) is a different API, so a floating pin could change the class this imports.
+#
+# CI installs this group, so the MCP tests really run there rather than `importorskip`ping.
+mcp = [
+    "mcp==2.4.1",
+]
 
 [tool.ruff]
 line-length = 100

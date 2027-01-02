@@ -40,7 +40,12 @@ jobs:
       - name: Install the locked environment
         # --frozen fails rather than updating uv.lock, so a dependency cannot drift in CI
         # without the lock file changing in the same commit.
-        run: uv sync --frozen
+        #
+        # --group mcp (DEC-117): `uv sync` installs `dev` only, so without this the MCP tests
+        # would `importorskip` here and the job would report green having run none of them. The
+        # `dashboard` and `second-strong` groups are deliberately NOT installed: their tests
+        # inject fakes and need no SDK, while the MCP tests speak the real protocol.
+        run: uv sync --frozen --group mcp
 
       - name: Lint
         run: uv run ruff check .

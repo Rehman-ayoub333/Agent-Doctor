@@ -337,6 +337,30 @@ def _cmd_dashboard_cache(_args: argparse.Namespace) -> int:
     return cache_main()
 
 
+def _cmd_mcp(_args: argparse.Namespace) -> int:
+    """`agentdoctor mcp` — serve AgentDoctor to an MCP client over stdio (DEC-117).
+
+    ⚠️ **Nothing in this command may write to stdout**: the transport *is* stdout, so a stray
+    `print` corrupts the JSON-RPC stream. The one line printed below goes to stderr, and it is
+    printed only on the path where no server starts at all. Logs go to stderr and to
+    `logs/agentdoctor.jsonl`.
+    """
+    try:
+        from agentdoctor.mcp_server.server import run_stdio
+    except ImportError:
+        # `mcp` is an optional group (spec §3), like `dashboard` and `second-strong`: a clone that
+        # only wants the numbers does not pull it or its five transitive packages.
+        print(
+            "The MCP server needs the optional `mcp` group, which is not installed.\n"
+            "  uv sync --group mcp",
+            file=sys.stderr,
+        )
+        return 2
+
+    run_stdio()
+    return 0
+
+
 def _cmd_dashboard(args: argparse.Namespace) -> int:
     """`agentdoctor dashboard` — start Streamlit on the static-folder host (DEC-103).
 
@@ -999,6 +1023,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--set", dest="set_name", default="testA", help="which run set to list (default testA)"
     )
     p.set_defaults(func=_cmd_dashboard_serve)
+
+    # `agentdoctor mcp` (DEC-117). A portfolio extension: no research question, no model logic,
+    # nothing written. stdio only — no web server and no open port.
+    p = sub.add_parser(
+        "mcp",
+        help=(
+            "serve AgentDoctor to an MCP client (Claude Desktop) over stdio. Read-only, $0 "
+            "unless spending is allowed by the person who starts it"
+        ),
+    )
+    p.set_defaults(func=_cmd_mcp)
 
     researchdesk = sub.add_parser(
         "researchdesk", help="M6 / ResearchDesk (DEC-090: build only, no paid call)"
